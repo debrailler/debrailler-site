@@ -295,26 +295,36 @@
   vertical-align: bottom;
   padding-block: 0.75rem;
 }
-.scores thead span {
+.scores thead .col-title {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+}
+.scores thead .col-title span {
   white-space: nowrap;
   color: var(--accent);
 }
-.scores thead .read-word {
-  color: inherit;
-}
-.scores .divider {
-  font-style: normal;
+.scores thead .col-sub {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8em;
+  color: var(--muted);
+  margin-top: 0.14rem;
 }
 #benchmark {
-  width: 30%;
+  width: 27%;
 }
 #reader {
-  width: 32%;
+  width: 37%;
 }
+#char-accuracy,
 #under-two,
-#under-five,
 .scores td {
   text-align: right;
+}
+#char-accuracy,
+#under-two {
+  width: 18%;
 }
 .scores tbody {
   border-bottom: 1px solid #9caeb7;
@@ -329,65 +339,132 @@
   padding-left: 1.1rem;
   text-wrap: pretty;
 }
-.scores th[scope="rowgroup"] em {
+.scores .bench-title {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.scores .bench-meta {
+  display: block;
+  font-size: 0.84em;
+  line-height: 1.38;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+.scores .bench-meta em {
   font-style: normal;
   font-weight: 700;
+  white-space: nowrap;
+}
+.scores .bench-pill {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.14rem 0.5rem;
+  border-radius: 5px;
+  font-size: 0.74em;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  background: #f5f9f9;
+  color: var(--muted);
+  border: 1px solid #cddadd;
 }
 .scores th[scope="row"] {
   font-weight: 400;
   color: var(--muted);
-  padding-left: clamp(0.8rem, 1.75vw, 1.7rem);
+  padding-left: clamp(0.85rem, 1.5vw, 1.45rem);
 }
-.scores .smaller {
+.scores tr.ours th[scope="row"] {
+  background: #f1f7f7;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.scores tr.ours td:not(.higher):not(.tied) {
+  background: #f1f7f7;
+}
+.scores .reader-name {
+  display: block;
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.scores tr.ours .reader-name {
+  color: #103b4a;
   font-weight: 700;
 }
-.scores tbody th span {
-  color: var(--ink);
+.scores .ours-tag {
+  font-weight: 400;
+  font-size: 0.86em;
+  color: var(--accent);
 }
-.scores th[scope="rowgroup"] span {
+.scores .reader-spec {
+  display: block;
+  font-size: 0.84em;
+  line-height: 1.38;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+.scores .smaller {
+  color: var(--ink);
   font-weight: 700;
 }
 .scores td,
 .scores td .rate,
-.scores td .count,
-.scores thead th span:not(.read-word) {
+.scores td .count {
   font-weight: 400;
 }
 .scores td .rate {
+  display: block;
   white-space: nowrap;
   font-size: 1.16em;
   letter-spacing: -0.02em;
+  color: var(--ink);
 }
 .scores td.higher {
   background: #deefec;
   color: #114f52;
 }
-.scores td.other-higher .rate {
+.scores td.higher .rate {
   font-weight: 700;
+  color: #114f52;
+}
+.scores td.tied {
+  background: #fbf3df;
+  color: #7c520a;
+}
+.scores td.tied .rate {
+  font-weight: 700;
+  color: #7c520a;
 }
 .check {
   display: inline-block;
   width: 0.39em;
   height: 0.71em;
-  margin: 0 0.45em 0.13em 0.12em;
+  margin: 0 0.42em 0.13em 0.1em;
   border: solid var(--accent);
   border-width: 0 0.135em 0.135em 0;
   transform: rotate(43deg);
 }
-.scores td .count {
+.dash {
   display: inline-block;
+  width: 0.54em;
+  height: 0.14em;
+  margin: 0 0.36em 0.25em 0.04em;
+  border-radius: 1px;
+  background: #c58b18;
+}
+.scores td .count {
+  display: block;
   color: var(--muted);
-  font-size: 0.875em;
+  font-size: 0.84em;
   white-space: nowrap;
+  margin-top: 0.12rem;
 }
 
 @media (min-width: 46rem) and (max-width: 67rem) {
   .scores th,
   .scores td {
     padding: 0.74rem 0.56rem;
-  }
-  .scores td .count {
-    display: block;
   }
 }
 
@@ -403,30 +480,33 @@
   .scores {
     display: flex;
     flex-direction: column;
-    font-size: clamp(0.875rem, 3.75vw, 1rem);
+    font-size: clamp(0.84rem, 3.6vw, 0.98rem);
   }
   .scores tr {
     display: grid;
     grid-template-columns: 44% 28% 28%;
-    align-items: center;
+    align-items: stretch;
   }
   .scores th,
   .scores td,
   .scores th[scope="row"] {
-    padding: 0.72rem 0;
+    padding: 0.68rem 0.32rem;
   }
   .scores thead tr {
     align-items: end;
   }
   .scores thead th {
     padding-top: 0;
-    line-height: 1.3;
+    line-height: 1.28;
+  }
+  .scores thead .col-sub {
+    display: none;
   }
   #benchmark {
     grid-column: 1/-1;
     width: auto;
     text-align: left;
-    padding-bottom: 0.35rem;
+    padding: 0 0 0.35rem;
     color: var(--accent);
     font-size: 0.8rem;
     letter-spacing: 0.06em;
@@ -434,30 +514,30 @@
   }
   #reader {
     width: auto;
-    max-width: 10ch;
+    padding-left: 0;
   }
-  .scores thead .read-word {
-    display: block;
-  }
-  .scores .divider {
-    display: none;
-  }
-  .scores #under-two,
-  .scores #under-five {
+  #char-accuracy,
+  #under-two {
+    width: auto;
     padding-left: 0.2rem;
   }
   .scores th[scope="rowgroup"] {
     grid-column: 1/-1;
-    padding: 0.67rem 0.56rem;
-    line-height: 1.4;
+    padding: 0.65rem 0.58rem;
+    line-height: 1.38;
+  }
+  .scores .bench-meta,
+  .scores .bench-pill {
+    display: inline-block;
+    margin-right: 0.35rem;
   }
   .scores th[scope="row"] {
-    line-height: 1.38;
-    padding-right: 0.2rem;
+    line-height: 1.32;
+    padding-left: 0.5rem;
+    padding-right: 0.25rem;
   }
-  .scores th[scope="row"] span,
-  .scores td .count {
-    display: block;
+  .scores tr.ours th[scope="row"] {
+    padding-left: 0.6rem;
   }
   .scores tr:nth-child(2) {
     border-top: 1px solid var(--rule);
@@ -468,22 +548,20 @@
   .scores td {
     display: flex;
     flex-direction: column;
-    align-self: stretch;
     justify-content: center;
-  }
-  .scores td,
-  .scores #under-two,
-  .scores #under-five {
-    padding-right: clamp(0.25rem, 1.65vw, 0.8rem);
+    padding-right: clamp(0.25rem, 1.5vw, 0.7rem);
   }
   .scores td .rate {
-    font-size: clamp(1rem, 4.6vw, 1.12rem);
+    font-size: clamp(0.95rem, 4.2vw, 1.08rem);
   }
   .scores td .check {
-    margin-right: 0.34em;
+    margin-right: 0.3em;
+  }
+  .scores td .dash {
+    margin-right: 0.28em;
   }
   .scores td .count {
-    font-size: 0.86rem;
+    font-size: 0.78rem;
   }
   #measure {
     margin-top: 0.65rem;
