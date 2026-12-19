@@ -564,16 +564,18 @@ Hello, world!</textarea>
           </a>
         </div>
         <p id="measure">
-          The higher rate gets a check for Debrailler or a bold percentage for the other reader. Bold parameter counts show the
-          smaller model in each pair. The cutoffs apply to errors in Braille cells for documents and full photos, and in English
-          characters for crops and strips.
+          Paired offline runs on identical inputs. Debrailler rows are highlighted, a green check marks the higher score in each
+          pair, a yellow dash marks a tie, and bold parameter counts mark the smaller model.
         </p>
         <table class="scores" role="table" aria-labelledby="comparison-title" aria-describedby="measure">
           <caption>
-            Blank or failed reads miss both cutoffs. For the 29 NSCR English samples, both readers got the same crops because
-            BrailleQwen is designed to read cropped Braille, not locate it in a scene. See the
-            <a href="https://github.com/debrailler/debrailler-research" rel="external noreferrer">benchmark notes</a>
-            for dataset overlap and how we scored each test.
+            Blanks and failed calls count as full-length deletions. Document photos were run unrectified (without page-corner
+            warping). For the 36 full-scene NSCR English signs, Debrailler’s 8.9M Stage-1 detector located the Braille regions
+            and supplied the exact same padded crops to both Debrailler Stage 2 and BrailleQwen-2B (verified free of
+            printed-text leakage; 2 scenes included a Stage-1 false-positive box, one rejected by Debrailler Stage 2). A
+            supplementary replay on BrailleBench Grade 1 (BrailleQwen’s development set) is documented in the
+            <a href="https://github.com/debrailler/debrailler-research" rel="external noreferrer">benchmark notes</a
+            >.
           </caption>
           <thead role="rowgroup">
             <tr role="row">
@@ -582,167 +584,122 @@ Hello, world!</textarea>
                 role="columnheader"
                 id="reader"
                 scope="col"
-                aria-label="Reader · parameters. Bold indicates fewer parameters in this pair."
+                aria-label="Reader, size and scope. Bold parameter counts indicate fewer parameters in this pair."
               >
-                Reader · parameters
+                Reader · size &amp; scope
+              </th>
+              <th role="columnheader" id="char-accuracy" scope="col">
+                <span class="col-title">Char accuracy <span>↑</span></span>
+                <span class="col-sub">100% − pooled CER</span>
               </th>
               <th role="columnheader" id="under-two" scope="col">
-                <span class="read-word">Reads</span>
-                under
-                <span>2% ↑</span>
-              </th>
-              <th role="columnheader" id="under-five" scope="col">
-                <span class="read-word">Reads</span>
-                under
-                <span>5% ↑</span>
+                <span class="col-title">Reads &lt;2% err <span>↑</span></span>
+                <span class="col-sub">incl. blanks &amp; fails</span>
               </th>
             </tr>
           </thead>
           <tbody role="rowgroup">
-            <tr role="row">
+            <tr role="row" class="ours">
               <th role="rowheader" id="dataset-1" scope="rowgroup" rowspan="2" headers="benchmark">
-                <span>Documents</span>
-                · Angelina ·
-                <em>cells</em>
+                <span class="bench-title">Documents · Angelina</span>
+                <span class="bench-meta">50 unrectified photos · <em>6-dot cells</em></span>
+                <span class="bench-pill">Seen by brailletools</span>
               </th>
               <th role="rowheader" id="dataset-1-reader-1" scope="row" headers="dataset-1 reader">
-                <span>Debrailler v4</span>
-                <i class="divider">·</i>
-                7.83M
+                <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
+                <span class="reader-spec">7.83M · iPhone offline · 6-dot</span>
               </th>
-              <td role="cell" headers="dataset-1 dataset-1-reader-1 under-two" class="higher">
-                <span class="rate"><span role="img" class="check" aria-label="Higher rate in this pair"></span>60.0%</span>
-                <span class="count">(30/50)</span>
+              <td role="cell" headers="dataset-1 dataset-1-reader-1 char-accuracy" class="higher">
+                <span class="rate"><span role="img" class="check" aria-label="Higher score in this pair"></span>96.5%</span>
+                <span class="count">3.5% CER</span>
               </td>
-              <td role="cell" headers="dataset-1 dataset-1-reader-1 under-five" class="higher">
-                <span class="rate"><span role="img" class="check" aria-label="Higher rate in this pair"></span>76.0%</span>
-                <span class="count">(38/50)</span>
+              <td role="cell" headers="dataset-1 dataset-1-reader-1 under-two" class="higher">
+                <span class="rate"><span role="img" class="check" aria-label="Higher score in this pair"></span>62.0%</span>
+                <span class="count">31 / 50 pages</span>
               </td>
             </tr>
             <tr role="row">
               <th role="rowheader" id="dataset-1-reader-2" scope="row" headers="dataset-1 reader">
-                <span>brailletools</span>
-                <i class="divider">·</i>
-                <strong class="smaller">5.22M</strong>
+                <span class="reader-name">brailletools</span>
+                <span class="reader-spec"><strong class="smaller">5.22M</strong> · JS/ONNX CPU · 6-dot</span>
               </th>
+              <td role="cell" headers="dataset-1 dataset-1-reader-2 char-accuracy">
+                <span class="rate">92.0%</span>
+                <span class="count">8.0% CER</span>
+              </td>
               <td role="cell" headers="dataset-1 dataset-1-reader-2 under-two">
                 <span class="rate">40.0%</span>
-                <span class="count">(20/50)</span>
-              </td>
-              <td role="cell" headers="dataset-1 dataset-1-reader-2 under-five">
-                <span class="rate">60.0%</span>
-                <span class="count">(30/50)</span>
+                <span class="count">20 / 50 pages</span>
               </td>
             </tr>
           </tbody>
           <tbody role="rowgroup">
-            <tr role="row">
+            <tr role="row" class="ours">
               <th role="rowheader" id="dataset-2" scope="rowgroup" rowspan="2" headers="benchmark">
-                <span>Signs</span>
-                · NSCR full photos ·
-                <em>cells</em>
+                <span class="bench-title">Signs · NSCR full photos</span>
+                <span class="bench-meta">112 full scenes · <em>6-dot cells</em></span>
+                <span class="bench-pill">DotNeuralNet overlap</span>
               </th>
               <th role="rowheader" id="dataset-2-reader-1" scope="row" headers="dataset-2 reader">
-                <span>Debrailler v4</span>
-                <i class="divider">·</i>
-                <strong class="smaller">25.62M</strong>
+                <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
+                <span class="reader-spec"><strong class="smaller">25.62M</strong> · iPhone offline · full scene</span>
               </th>
-              <td role="cell" headers="dataset-2 dataset-2-reader-1 under-two" class="higher">
-                <span class="rate"><span role="img" class="check" aria-label="Higher rate in this pair"></span>58.0%</span>
-                <span class="count">(65/112)</span>
+              <td role="cell" headers="dataset-2 dataset-2-reader-1 char-accuracy" class="higher">
+                <span class="rate"><span role="img" class="check" aria-label="Higher score in this pair"></span>87.0%</span>
+                <span class="count">13.0% CER</span>
               </td>
-              <td role="cell" headers="dataset-2 dataset-2-reader-1 under-five" class="higher">
-                <span class="rate"><span role="img" class="check" aria-label="Higher rate in this pair"></span>59.8%</span>
-                <span class="count">(67/112)</span>
+              <td role="cell" headers="dataset-2 dataset-2-reader-1 under-two" class="higher">
+                <span class="rate"><span role="img" class="check" aria-label="Higher score in this pair"></span>58.0%</span>
+                <span class="count">65 / 112 scenes</span>
               </td>
             </tr>
             <tr role="row">
               <th role="rowheader" id="dataset-2-reader-2" scope="row" headers="dataset-2 reader">
-                <span>DotNeuralNet YOLOv8m</span>
-                <i class="divider">·</i>
-                25.91M
+                <span class="reader-name">DotNeuralNet YOLOv8m</span>
+                <span class="reader-spec">25.91M · YOLOv8m · full scene</span>
               </th>
+              <td role="cell" headers="dataset-2 dataset-2-reader-2 char-accuracy">
+                <span class="rate">60.8%</span>
+                <span class="count">39.2% CER</span>
+              </td>
               <td role="cell" headers="dataset-2 dataset-2-reader-2 under-two">
                 <span class="rate">16.1%</span>
-                <span class="count">(18/112)</span>
-              </td>
-              <td role="cell" headers="dataset-2 dataset-2-reader-2 under-five">
-                <span class="rate">16.1%</span>
-                <span class="count">(18/112)</span>
+                <span class="count">18 / 112 scenes</span>
               </td>
             </tr>
           </tbody>
           <tbody role="rowgroup">
-            <tr role="row">
+            <tr role="row" class="ours">
               <th role="rowheader" id="dataset-3" scope="rowgroup" rowspan="2" headers="benchmark">
-                <span>Signs</span>
-                · NSCR English crops ·
-                <em>text</em>
+                <span class="bench-title">Signs · NSCR English</span>
+                <span class="bench-meta">36 full scenes · <em>English text</em></span>
+                <span class="bench-pill">Shared Stage-1 crops</span>
               </th>
               <th role="rowheader" id="dataset-3-reader-1" scope="row" headers="dataset-3 reader">
-                <span>Debrailler v4</span>
-                <i class="divider">·</i>
-                <strong class="smaller">16.74M</strong>
+                <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
+                <span class="reader-spec"><strong class="smaller">25.62M</strong> · iPhone offline · Liblouis</span>
               </th>
-              <td role="cell" headers="dataset-3 dataset-3-reader-1 under-two">
-                <span class="rate">93.1%</span>
-                <span class="count">(27/29)</span>
+              <td role="cell" headers="dataset-3 dataset-3-reader-1 char-accuracy">
+                <span class="rate">94.8%</span>
+                <span class="count">5.2% CER</span>
               </td>
-              <td role="cell" headers="dataset-3 dataset-3-reader-1 under-five">
-                <span class="rate">93.1%</span>
-                <span class="count">(27/29)</span>
+              <td role="cell" headers="dataset-3 dataset-3-reader-1 under-two" class="tied">
+                <span class="rate"><span role="img" class="dash" aria-label="Tied score in this pair"></span>83.3%</span>
+                <span class="count">30 / 36 exact</span>
               </td>
             </tr>
             <tr role="row">
               <th role="rowheader" id="dataset-3-reader-2" scope="row" headers="dataset-3 reader">
-                <span>BrailleQwen-2B</span>
-                <i class="divider">·</i>
-                2.21B
+                <span class="reader-name">Stage 1 + BrailleQwen-2B</span>
+                <span class="reader-spec">2.22B (87×) · GPU VLM · shared crops</span>
               </th>
-              <td role="cell" headers="dataset-3 dataset-3-reader-2 under-two" class="other-higher">
-                <span class="rate"><span class="sr">Higher rate in this pair. </span>100%</span>
-                <span class="count">(29/29)</span>
+              <td role="cell" headers="dataset-3 dataset-3-reader-2 char-accuracy" class="higher">
+                <span class="rate"><span role="img" class="check" aria-label="Higher score in this pair"></span>95.9%</span>
+                <span class="count">4.1% CER</span>
               </td>
-              <td role="cell" headers="dataset-3 dataset-3-reader-2 under-five" class="other-higher">
-                <span class="rate"><span class="sr">Higher rate in this pair. </span>100%</span>
-                <span class="count">(29/29)</span>
-              </td>
-            </tr>
-          </tbody>
-          <tbody role="rowgroup">
-            <tr role="row">
-              <th role="rowheader" id="dataset-4" scope="rowgroup" rowspan="2" headers="benchmark">
-                <span>BrailleBench Grade 1</span>
-                ·
-                <em>English text</em>
-              </th>
-              <th role="rowheader" id="dataset-4-reader-1" scope="row" headers="dataset-4 reader">
-                <span>Debrailler v4</span>
-                <i class="divider">·</i>
-                <strong class="smaller">25.62M</strong>
-              </th>
-              <td role="cell" headers="dataset-4 dataset-4-reader-1 under-two">
-                <span class="rate">57.2%</span>
-                <span class="count">(123/215)</span>
-              </td>
-              <td role="cell" headers="dataset-4 dataset-4-reader-1 under-five">
-                <span class="rate">59.5%</span>
-                <span class="count">(128/215)</span>
-              </td>
-            </tr>
-            <tr role="row">
-              <th role="rowheader" id="dataset-4-reader-2" scope="row" headers="dataset-4 reader">
-                <span>BrailleQwen-2B</span>
-                <i class="divider">·</i>
-                2.21B
-              </th>
-              <td role="cell" headers="dataset-4 dataset-4-reader-2 under-two" class="other-higher">
-                <span class="rate"><span class="sr">Higher rate in this pair. </span>88.4%</span>
-                <span class="count">(190/215)</span>
-              </td>
-              <td role="cell" headers="dataset-4 dataset-4-reader-2 under-five" class="other-higher">
-                <span class="rate"><span class="sr">Higher rate in this pair. </span>90.2%</span>
-                <span class="count">(194/215)</span>
+              <td role="cell" headers="dataset-3 dataset-3-reader-2 under-two" class="tied">
+                <span class="rate"><span role="img" class="dash" aria-label="Tied score in this pair"></span>83.3%</span>
+                <span class="count">30 / 36 exact</span>
               </td>
             </tr>
           </tbody>
