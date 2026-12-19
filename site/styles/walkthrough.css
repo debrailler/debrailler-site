@@ -1,0 +1,222 @@
+#modes {
+  padding-block: clamp(3rem, 5.8vw, 5.8rem);
+}
+#modes {
+  background: linear-gradient(115deg, #203f5c, #142f49 65%);
+  color: #fffefb;
+}
+.kicker {
+  font-size: 0.79rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+.kicker {
+  color: #aadfe1;
+  margin-bottom: 0.62rem;
+}
+.walk-head,
+.walk-controls,
+.walk-select,
+.walk-controls button {
+  display: flex;
+  align-items: center;
+}
+.walk-head {
+  justify-content: space-between;
+  gap: 1.45rem;
+  flex-wrap: wrap;
+}
+.walk-controls[hidden],
+.walk-controls [hidden] {
+  display: none;
+}
+.walk-controls {
+  gap: clamp(0.45rem, 1.3vw, 1.3rem);
+  flex-wrap: wrap;
+  font-size: clamp(0.86rem, 1.45vw, 1rem);
+}
+.walk-select {
+  gap: 0.15rem;
+  padding: 0.18rem;
+  background: #102b41;
+  border: 1px solid #7892a3;
+  border-radius: 1.1rem;
+}
+.walk-controls button {
+  font-weight: 700;
+  justify-content: center;
+  gap: 0.38rem;
+  padding: 0.45rem clamp(0.68rem, 1.2vw, 1rem);
+  border-radius: 0.9rem;
+}
+.walk-controls button[aria-pressed="true"] {
+  background: #d9f2ee;
+  color: #14334d;
+}
+.walk-controls button:focus-visible {
+  outline-color: #bcf7ea;
+}
+.walk-controls button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+#cycle {
+  width: 5.2rem;
+  color: #e3f8f5;
+  padding-inline: 0;
+}
+#cycle svg {
+  fill: currentColor;
+  stroke: none;
+}
+.walk-title {
+  margin-top: 2rem;
+}
+.rotating .walk-title {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.rotating .walkthroughs {
+  display: grid;
+}
+.rotating .walk {
+  grid-area: 1/1;
+  min-width: 0;
+}
+.rotating.switching .walk {
+  transition:
+    opacity 0.34s ease,
+    transform 0.45s var(--ease);
+}
+.rotating .walk[aria-hidden="true"] {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(0.36rem);
+}
+.reduce-motion .walk {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .walk-controls button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Scanner, review and result screens */
+.modes {
+  --flow-gap: 5.65rem;
+  display: grid;
+  gap: var(--flow-gap);
+  margin: clamp(2rem, 4vw, 3.25rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.modes li {
+  display: grid;
+  grid-template-columns: min(45%, 13rem) 1fr;
+  gap: clamp(1rem, 4.6vw, 2.4rem);
+  align-items: center;
+}
+.step-visual {
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+}
+.modes a {
+  display: block;
+  width: 100%;
+  max-width: 14.5rem;
+  border-radius: 13% / 6%;
+  cursor: zoom-in;
+  box-shadow:
+    0 1.2rem 2.8rem -1rem #081421a8,
+    0 0 0 1px #ffffff36;
+}
+.modes img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+.modes a:hover,
+.modes a:focus-visible {
+  outline: 2px solid #aadfe1;
+  outline-offset: 5px;
+}
+.flow-arrow {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + var(--flow-gap) / 2);
+  width: 3.95rem;
+  height: auto;
+  transform: translate(-50%, -50%) rotate(90deg);
+  pointer-events: none;
+  color: #cbf6ed;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.modes h3 {
+  text-wrap: balance;
+}
+.modes p {
+  margin-top: 0.8rem;
+  font-size: clamp(1rem, 1.37vw, 1.16rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.modes p {
+  color: #e1ebee;
+}
+.screen-note {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.screen-note {
+  color: #c7dae5;
+  margin-top: 2.2rem;
+}
+.modes i {
+  font-family: Book, "Noto Serif", Georgia, serif;
+}
+
+@media (min-width: 48rem) {
+  .modes {
+    --flow-gap: 4vw;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .modes li {
+    grid-template-columns: 1fr;
+    align-items: start;
+    align-content: start;
+    gap: 1.8rem;
+  }
+  .modes a {
+    width: 79%;
+  }
+  .modes h3 {
+    padding-top: 1.3rem;
+    border-top: 1px solid #ffffff45;
+  }
+  .flow-arrow {
+    left: calc(100% + var(--flow-gap) / 2);
+    top: 50%;
+    width: clamp(3.55rem, 7.35vw, 7.2rem);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (max-width: 24rem) {
+  .modes h3 {
+    font-size: 1.35rem;
+  }
+}

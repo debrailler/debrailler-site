@@ -1,0 +1,23 @@
+# Interactive illustration
+
+Try `Room 204!` in **Document** and select **Heatmap**, **Fit grid**, **Decode** and **Output**. Switch to **Signs** to see the same text on a mounted plaque. Choose **Locate**, **Crop** and **Cells** to follow the region reader. **View Braille** opens the transcript in a dialog. Close it with Escape or **Close**. **Replay demo** starts over, and **Reset** restores the original text. Switch on **Reduce motion** below the step controls to step manually. The system preference also applies.
+
+## Scope of the illustration
+
+The demo accepts up to 48 characters across four lines. It covers English A–Z and a–z, digits, spaces, line breaks and `. , ; : ! ? ' -`. Each uppercase letter has an indicator. This simplified example omits contractions, language selection and other transcription rules.
+
+`layout.js` generates dot coordinates. `recognition.js` adds small deterministic offsets to simulate measured candidates, fits a regular grid, decodes six-bit cells and converts the resulting masks to text. The Document example projects and straightens a sheet, then groups candidate peaks by tile. Signs builds a scene, finds a region around the simulated dots and combines two synthetic measurements in crop coordinates. The demo knows the rough spacing, row lengths, hard breaks and spaces at soft wraps. It does not process a photo, run the app models or measure their performance. Typed samples stay in memory in this tab.
+
+The modules in `site/scripts/demo/` handle playback, input and the SVG view. `renderer.js` draws a paper or plaque substrate with instanced, tangent-continuous raised dots and contact shading with Three.js on WebGL 2 devices. The scene, mounting wall, right-angle corner and plaque use a common CSS 3D transform with the annotation layer. A change of view keeps the wall and sign aligned. The renderer caps its resolution and schedules frames for changes. A shaded SVG keeps the same controls working without WebGL, after context loss and with reduced motion.
+
+`reveal.js` starts both readers close to an occupied Braille cell. Each dot takes 620 ms to rise and settle. The center lifts first, the shoulders round out and the rim stays on the surface. The shader updates the highlights and shadows as the paper or metal moves. All dots finish before the camera pulls back from 1.65 to 2.78 seconds. In Signs the lettering and mounting screws follow the same view as the Braille. **Pause** holds the current view and **Continue** resumes it. Selecting **Orient** or **Scene**, replaying, resetting or switching readers restarts the opening.
+
+Typing keeps the camera at the full view and raises only newly added dots with a shorter 320 ms rise and staggered starts. Neither schedule changes the order of the recognition data. WebGL stops requesting frames when the surface settles. Reduced motion and devices without WebGL use the completed static SVG.
+
+## Walkthrough rotation
+
+The local `walkthrough.js` carousel starts with Signs. It advances every 11 seconds while visible, outside hover and keyboard focus. Use **Pause** to stop it or select either walkthrough directly. A manual selection keeps rotation paused until you choose **Play** and leave the controls. Both motion preferences disable automatic rotation. The inactive slide is inert and hidden from screen readers. The fallback without JavaScript displays both sequences in full.
+
+## Manual review
+
+Check a narrow phone, desktop, high zoom, keyboard navigation, reduced motion and a WebGL 2 device. Compare the raw cells and decoded text in **Braille & text**. Try pausing mid-opening, editing a sample and switching readers while the camera is moving.
