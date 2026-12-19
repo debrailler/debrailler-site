@@ -6,6 +6,8 @@ The six approved aggregate rows (three paired cohorts) are static HTML. Debraill
 
 The Research repository is the link target for the approved caption until `docs/COMPARISON.md` is available on its main branch. Before release, verify the notes and update the caption link to that file. Keep the separate Research and organization links. The page does not fetch data, models or scripts from GitHub.
 
+Below the paired benchmark table, a compact callout (`#chatgpt-example`) illustrates a single-page comparison against ChatGPT (`GPT-6.2 xhigh`, with and without Python code tools, web search off, 20 Dec 2026) on one private 23-line hand-embossed English page (`644` Braille cells, `624` print characters). Debrailler ran unrectified end-to-end on the same `3072 × 4080` photo (`24` tiles; `0.6 s` local GPU, `5.3 s` 4-thread CPU ONNX). The private photo itself is not published.
+
 ## Future release
 
 Serve only `site/`. Relative URLs work at the domain root and under `/debrailler-site/`. This checkout has no deployment workflow, hosting manifest, domain or DNS configuration.
