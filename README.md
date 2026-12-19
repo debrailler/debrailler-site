@@ -48,3 +48,7 @@ npm run check
 - [Demo behavior and manual checks](docs/demo.md)
 - [Content sources, screenshot provenance and vendor licenses](docs/sources.md)
 - [Benchmark conventions and release checklist](docs/release.md)
+
+## License
+
+The site code is licensed under the [MIT License](LICENSE). See [content sources and third-party assets](docs/sources.md) for the separate licenses and credits for bundled libraries, fonts and artwork.
