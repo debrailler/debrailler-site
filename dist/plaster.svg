@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="216" viewBox="0 0 216 216">
+  <filter id="paint" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".31" numOctaves="3" stitchTiles="stitch" seed="12"/>
+    <feDiffuseLighting surfaceScale="1.05" diffuseConstant=".89" lighting-color="#fff">
+      <feDistantLight azimuth="220" elevation="35"/>
+    </feDiffuseLighting>
+  </filter>
+  <rect width="216" height="216" filter="url(#paint)"/>
+</svg>

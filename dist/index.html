@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Debrailler • Read Braille from a photo</title>
+  <meta name="description" content="Read Braille on pages and signs fully offline on iPhone. Try a simulated scan and see how the raised dots become text.">
+  <meta name="theme-color" content="#fafbf9">
+  <link rel="icon" href="BrailleD.png" type="image/png" sizes="192x192">
+  <link rel="preload" href="fonts/book.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/sans.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="demo.mjs"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#doc">Skip to interactive illustration</a>
+  <header class="frame mast">
+    <a class="brand" href="#top"><img src="BrailleD.png" alt="" width="46" height="46">Debrailler</a>
+    <nav aria-label="Main"><a href="#modes">Inside the app</a><a href="#languages">Languages</a><a href="#comparison">Results</a><a class="github" href="https://github.com/debrailler" rel="external noreferrer"><img src="github-invertocat.svg" width="28" height="28" alt="">GitHub <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main>
+    <section class="frame hero" id="demo" aria-label="Interactive Braille illustration">
+      <div class="introduction">
+        <h1>Read Braille<br>from a <em>photo.</em></h1>
+        <p>Scan pages and signs <strong>fully offline on iPhone.</strong> Read the text without waiting for a server.</p>
+      </div>
+      <div class="editor">
+        <fieldset class="readers">
+          <legend class="sr">Choose a reader for the interactive illustration</legend>
+          <label><input id="doc" type="radio" name="reader" value="document" checked>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h5"/></svg>Document</span>
+          </label>
+          <label><input id="signs" type="radio" name="reader" value="signs">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h12M6 14h.3M10 14h.3M16 14h.3"/></svg>Signs</span>
+          </label>
+        </fieldset>
+        <div class="field-title">
+          <label for="sample">Try your own text</label>
+          <button type="button" class="quiet" id="reset">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.3 11a9 9 0 1 1 2.2 7"/></svg>Reset
+          </button>
+        </div>
+        <div class="field">
+          <textarea id="sample" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="hint message" placeholder="Type a few words…">Hello, world!</textarea>
+          <div class="field-foot">
+            <span id="message" role="status"></span>
+            <span id="counter" aria-hidden="true">13 / 48</span>
+          </div>
+        </div>
+        <p id="hint" class="sr">Enter up to 48 characters on four lines. Use English letters, digits, spaces, periods, commas, semicolons, colons, exclamation marks, question marks, straight apostrophes and hyphens. Edits update the illustration automatically.</p>
+
+        <div class="actions">
+          <button type="button" id="play" class="primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4l12 8-12 8Z"/></svg><span>Play demo</span>
+          </button>
+          <button type="button" id="skip" class="text-action" aria-controls="transcript">Skip to output</button>
+        </div>
+        <span id="render-note" class="sr"></span>
+      </div>
+      <div class="visual" id="visual" data-mode="document" data-stage="0">
+        <div class="scene" id="scene">
+          <div class="camera" aria-hidden="true">
+            <div class="mount" id="stack">
+              <div class="wall"></div>
+              <div class="return-wall"></div>
+              <div class="stack">
+                <div class="sheet backing"></div>
+                <div class="sheet under"></div>
+                <div class="sheet surface">
+                  <svg id="relief" aria-hidden="true" viewBox="0 0 660 408">
+                    <defs>
+                      <radialGradient id="dome" cx=".27" cy=".24" r=".78">
+                        <stop stop-color="white" stop-opacity=".98"/><stop offset=".32" stop-color="white" stop-opacity=".54"/>
+                        <stop offset=".58" stop-color="#a69c8e" stop-opacity=".12"/><stop offset=".83" stop-color="#685945" stop-opacity=".58"/><stop offset="1" stop-color="#685945" stop-opacity="0"/>
+                      </radialGradient>
+                      <radialGradient id="metal" cx=".28" cy=".24" r=".81">
+                        <stop stop-color="white" stop-opacity=".92"/><stop offset=".36" stop-color="#a8c4d8" stop-opacity=".52"/>
+                        <stop offset=".6" stop-color="#1c3043" stop-opacity="0"/><stop offset=".85" stop-color="#021323" stop-opacity=".92"/><stop offset="1" stop-color="#0c1e2c" stop-opacity="0"/>
+                      </radialGradient>
+                      <radialGradient id="shadow">
+                        <stop offset=".58" stop-color="#051628" stop-opacity="0"/><stop offset=".8" stop-color="#051628" stop-opacity=".18"/><stop offset="1" stop-color="#051628" stop-opacity="0"/>
+                      </radialGradient>
+                    </defs>
+                    <g id="shade"></g><g id="caps"></g>
+                  </svg>
+                  <canvas id="paper" width="660" height="408"></canvas>
+                  <div class="grain"></div>
+                  <div class="hardware">
+                    <span class="bolt left"></span><span class="bolt right"></span>
+                    <svg viewBox="0 0 660 408">
+                      <text x="330" y="131" id="legend" text-anchor="middle"></text>
+                      <path d="M76 170H584" stroke="currentColor" stroke-width="1.6" opacity=".48"/>
+                    </svg>
+                  </div>
+                  <svg viewBox="0 0 660 408" class="overlay">
+                    <defs>
+                      <radialGradient id="heat"><stop stop-color="#163f68"/><stop offset=".48" stop-color="#258694" stop-opacity=".84"/><stop offset="1" stop-color="#57bcb2" stop-opacity="0"/></radialGradient>
+                    </defs>
+                    <g id="tiles"></g><g id="heatmap"></g><g id="crop"></g>
+                    <g id="grid-lines"></g><g id="ring-marks"></g><g id="cell-outlines"></g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="result" id="result" aria-hidden="true">
+            <span class="overline">Output</span><span id="printed"></span>
+          </div>
+        </div>
+        <div class="stages" role="group" aria-label="Select a step to pause the illustration there">
+          <button type="button" aria-pressed="true" data-step="0">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true" class="filled"><circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/></svg></span>
+            <span class="step-label">Orient</span>
+          </button>
+          <button type="button" aria-pressed="false" data-step="1">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5M16 4h5v5M3 15v5h5m8 0h5v-5M4 12h16"/></svg></span>
+            <span class="step-label">Heatmap</span>
+          </button>
+          <button type="button" aria-pressed="false" data-step="2">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16M15 4v16M3 9.3h18M3 14.7h18"/></svg></span>
+            <span class="step-label">Fit grid</span>
+          </button>
+          <button type="button" aria-pressed="false" data-step="3">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H4v18h5M15 3h5v18h-5M9 8h.1M14 8h.1M9 12h.1M14 16h.1"/></svg></span>
+            <span class="step-label">Decode</span>
+          </button>
+          <button type="button" aria-pressed="false" data-step="4">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h16v3M12 5v14M8 19h8"/></svg></span>
+            <span class="step-label">Output</span>
+          </button>
+        </div>
+        <p id="caption">Straighten the page.</p>
+        <div class="annotations">
+          <span class="badge">Simulated scan</span>
+          <label class="motion-option"><input id="reduce" type="checkbox"> Reduce motion</label>
+        </div>
+        <p id="announce" class="sr" role="status" aria-atomic="true"></p>
+      </div>
+      <noscript><p>Enable JavaScript to try the interactive Braille illustration.</p></noscript>
+    </section>
+    <dialog class="transcript" id="transcript" aria-labelledby="transcript-title">
+      <form method="dialog">
+        <h2 id="transcript-title">Braille &amp; text</h2>
+        <button type="submit" autofocus>Close</button>
+      </form>
+      <dl><dt>Raw Braille</dt><dd id="raw" dir="ltr"></dd><dt>Decoded text</dt><dd id="decoded" dir="ltr"></dd></dl>
+      <p>This illustration uses a small set of uncontracted English Braille and simulated dot positions.</p>
+    </dialog>
+    <section class="principles" aria-label="Privacy and source code">
+      <div class="frame">
+        <div>
+          <svg aria-hidden="true" width="40" height="40" viewBox="0 0 32 32">
+            <path d="M16 2.8c4.1 2.4 7.9 3.7 11 4.2v8c0 6.6-4.6 11.6-11 14.4C9.6 26.6 5 21.6 5 15V7c3.1-.5 6.9-1.8 11-4.2Z"/>
+            <path d="m10.7 15.6 3.5 3.6 7.2-7.3"/>
+          </svg>
+          <h2>Private on your iPhone</h2>
+          <p>Scanning and translation work entirely offline. Debrailler never uploads your photos or text. The app collects no data or telemetry.</p>
+        </div>
+        <div>
+          <svg aria-hidden="true" width="40" height="40" viewBox="0 0 32 32">
+            <path d="m9.5 9-7 7 7 7M22.5 9l7 7-7 7M19.2 4 12.8 28"/>
+          </svg>
+          <h2>Open source</h2>
+          <p>The iPhone app uses the MIT license. Its repository is private while we prepare it for release.</p>
+          <a class="github" href="https://github.com/debrailler" rel="external noreferrer"><img src="github-invertocat.svg" width="28" height="28" alt="">Debrailler on GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+    <section id="modes" aria-labelledby="modes-title">
+      <div class="frame">
+        <p class="kicker">Inside the iPhone app</p>
+        <div class="walk-head">
+          <h2 id="modes-title">From camera to text</h2>
+          <div class="walk-controls" hidden>
+            <div class="walk-select" role="group" aria-label="Choose a walkthrough">
+              <button type="button" data-walk="signs" aria-controls="walk-signs" aria-pressed="true">Signs</button>
+              <button type="button" data-walk="document" aria-controls="walk-document" aria-pressed="false">Document</button>
+            </div>
+            <button type="button" id="cycle" aria-label="Pause walkthrough rotation">
+              <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
+              <span>Pause</span>
+            </button>
+          </div>
+        </div>
+        <p class="sr" role="status" id="walk-status"></p>
+        <div class="walkthroughs">
+          <div class="walk" id="walk-signs" role="group" aria-label="Signs walkthrough">
+            <h3 class="walk-title">Signs</h3>
+            <ol class="modes" role="list" aria-label="Reading a sign">
+              <li>
+                <div class="step-visual">
+                  <a href="sign-start.webp" aria-label="Enlarge the Sign and Packaging scanner screenshot">
+                    <img src="sign-start.webp" width="780" height="1688" loading="lazy" decoding="async"
+                      alt="Debrailler with Sign / Packaging selected and options to scan or import a photo.">
+                  </a>
+                  <svg class="flow-arrow" aria-hidden="true" viewBox="0 0 72 34"><path d="M4 17h63M54 4l13 13-13 13"/></svg>
+                </div>
+                <div><h3>Choose a sign</h3>
+                  <p>Select Sign / Packaging. Take a photo or import one from Photos.</p>
+                </div>
+              </li>
+              <li>
+                <div class="step-visual">
+                  <a href="sign-review.webp" aria-label="Enlarge the photo review screenshot">
+                    <img src="sign-review.webp" width="780" height="1688" loading="lazy" decoding="async"
+                      alt="The review screen shows the number 112 with four Braille cells beneath it.">
+                  </a>
+                  <svg class="flow-arrow" aria-hidden="true" viewBox="0 0 72 34"><path d="M4 17h63M54 4l13 13-13 13"/></svg>
+                </div>
+                <div><h3>Check the dots</h3>
+                  <p>Make sure the whole line is in focus. Tap Translate sign to read it offline.</p>
+                </div>
+              </li>
+              <li>
+                <div class="step-visual">
+                  <a href="sign-result.webp" aria-label="Enlarge the translation screenshot">
+                    <img src="sign-result.webp" width="780" height="1688" loading="lazy" decoding="async"
+                      alt="Debrailler reads 112. Raw Braille shows the number indicator and the three digits.">
+                  </a>
+                </div>
+                <div><h3>Read the result</h3>
+                  <p>The number sign and three digits read <i>112</i>. Copy or share either the text or the Braille.</p>
+                </div>
+              </li>
+            </ol>
+            <p class="screen-note">Select a screen to enlarge it. Sign photo by Immanuel Giel, Wikimedia Commons (CC0).</p>
+          </div>
+          <div class="walk" id="walk-document" role="group" aria-label="Document walkthrough">
+            <h3 class="walk-title">Document</h3>
+            <ol class="modes" role="list" aria-label="Reading an embossed page">
+              <li>
+                <div class="step-visual">
+                  <a href="document-start.webp" aria-label="Enlarge the Document scanner screenshot">
+                    <img src="document-start.webp" width="780" height="1688" loading="lazy" decoding="async"
+                      alt="Debrailler with Document / Book Page selected and options to scan or import a photo.">
+                  </a>
+                  <svg class="flow-arrow" aria-hidden="true" viewBox="0 0 72 34"><path d="M4 17h63M54 4l13 13-13 13"/></svg>
+                </div>
+                <div><h3>Choose a page</h3>
+                  <p>Select Document / Book Page. Take a photo or import one from Photos.</p>
+                </div>
+              </li>
+              <li>
+                <div class="step-visual">
+                  <a href="document-review.webp" aria-label="Enlarge the page review screenshot">
+                    <img src="document-review.webp" width="780" height="1688" loading="lazy" decoding="async"
+                      alt="The review screen shows an embossed page on a wooden table, with the top sheet outlined.">
+                  </a>
+                  <svg class="flow-arrow" aria-hidden="true" viewBox="0 0 72 34"><path d="M4 17h63M54 4l13 13-13 13"/></svg>
+                </div>
+                <div><h3>Check the page</h3>
+                  <p>Use Adjust corners to frame the top sheet, then tap Translate page.</p>
+                </div>
+              </li>
+              <li>
+                <div class="step-visual">
+                  <a href="document-result.webp" aria-label="Enlarge the translated page screenshot">
+                    <img src="document-result.webp" width="780" height="1688" loading="lazy" decoding="async"
+                      alt="The result shows the Russian alphabet and a short exercise, with Raw Braille expanded below.">
+                  </a>
+                </div>
+                <div><h3>Read the page</h3>
+                  <p>Read the Russian alphabet and the exercise below it. Copy the text or the Braille.</p>
+                </div>
+              </li>
+            </ol>
+            <p class="screen-note">Select a screen to enlarge it. The Document reader uses a project photo of a Braille exercise on a wooden table.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="frame languages" id="languages" aria-labelledby="languages-title">
+      <div>
+        <h2 id="languages-title">Braille in <em>six languages</em></h2>
+        <p><strong>Both readers are language-agnostic.</strong> They read the raised dots first. Debrailler then translates the six-dot cells using your saved Braille code.</p>
+        <p>Debrailler can automatically detect a likely language and suggest a different code. Tap the suggestion to switch for this scan. For short or ambiguous labels, you can choose the code yourself.</p>
+        <p>In English, a single <span class="cell" aria-label="dots one and two">⠃</span> can mean <i>b</i> in uncontracted Braille or <i>but</i> in contracted Braille.</p>
+      </div>
+      <div>
+        <table aria-label="Examples from the app’s Braille translation tests">
+          <thead><tr><th scope="col">Language</th><th scope="col">Braille</th><th scope="col">Text</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">English</th><td>⠃</td><td><span>but</span></td></tr>
+            <tr><th scope="row">French</th><td>⠃⠚</td><td lang="fr"><span>bonjour</span></td></tr>
+            <tr><th scope="row">German</th><td>⠨⠱⠥⠇⠑</td><td lang="de"><span>Schule</span></td></tr>
+            <tr><th scope="row">Russian</th><td>⠞⠗⠁⠍⠺⠁⠯</td><td lang="ru"><span>трамвай</span></td></tr>
+            <tr><th scope="row">Spanish</th><td>⠝⠊⠻⠕</td><td lang="es"><span>niño</span></td></tr>
+            <tr><th scope="row">Chinese</th><td>⠝⠓⠖⠄</td><td lang="zh-Latn-pinyin"><span>nǐhǎo</span></td></tr>
+          </tbody>
+        </table>
+        <p class="language-note">English (UEB) and French support contracted and uncontracted Braille. German supports uncontracted and partially contracted Braille. Russian uses literary Braille and Spanish uses Grade 1.</p>
+        <p class="language-note">Current and two-cell Chinese Braille translate to Pinyin. Simplified Chinese characters require the optional Jieba dictionary.</p>
+      </div>
+    </section>
+    <section class="store" aria-labelledby="store-title">
+      <div class="frame">
+        <img src="BrailleD.png" alt="" width="76" height="76" loading="lazy">
+        <div>
+          <h2 id="store-title">Debrailler for iPhone</h2>
+          <p>Read Braille on pages and signs, even in airplane mode.</p>
+        </div>
+        <div class="store-action">
+          <button type="button" disabled aria-describedby="store-status">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>
+            <span>Download on the <strong>App Store</strong></span>
+          </button>
+          <p id="store-status">Preview only</p>
+        </div>
+      </div>
+    </section>
+    <section class="frame comparison" id="comparison" aria-labelledby="comparison-title">
+      <div class="results-title">
+        <h2 id="comparison-title">Reading accuracy</h2>
+        <a class="github" href="https://github.com/debrailler/debrailler-research" rel="external noreferrer" aria-label="Research repo on GitHub"><img src="github-invertocat.svg" width="28" height="28" alt="">Research repo <span aria-hidden="true">↗</span></a>
+      </div>
+      <p id="measure">The higher rate gets a check for Debrailler or a bold percentage for the other reader. Bold parameter counts show the smaller model in each pair. The cutoffs apply to errors in Braille cells for documents and full photos, and in English characters for crops and strips.</p>
+      <table class="scores" role="table" aria-labelledby="comparison-title" aria-describedby="measure">
+        <caption>Blank or failed reads miss both cutoffs. For the 29 NSCR English samples, both readers got the same crops because BrailleQwen is designed to read cropped Braille, not locate it in a scene. See the <a href="https://github.com/debrailler/debrailler-research" rel="external noreferrer">benchmark notes</a> for dataset overlap and how we scored each test.</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" id="benchmark" scope="col">Benchmark</th>
+            <th role="columnheader" id="reader" scope="col" aria-label="Reader · parameters. Bold indicates fewer parameters in this pair.">Reader · parameters</th>
+            <th role="columnheader" id="under-two" scope="col"><span class="read-word">Reads</span> under <span>2% ↑</span></th>
+            <th role="columnheader" id="under-five" scope="col"><span class="read-word">Reads</span> under <span>5% ↑</span></th>
+          </tr>
+        </thead>
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th role="rowheader" id="dataset-1" scope="rowgroup" rowspan="2" headers="benchmark"><span>Documents</span> · Angelina · <em>cells</em></th>
+              <th role="rowheader" id="dataset-1-reader-1" scope="row" headers="dataset-1 reader"><span>Debrailler v4</span> <i class="divider">·</i> 7.83M</th>
+              <td role="cell" headers="dataset-1 dataset-1-reader-1 under-two" class="higher"><span class="rate"><span role="img" class="check" aria-label="Higher rate in this pair"></span>60.0%</span> <span class="count">(30/50)</span></td>
+              <td role="cell" headers="dataset-1 dataset-1-reader-1 under-five" class="higher"><span class="rate"><span role="img" class="check" aria-label="Higher rate in this pair"></span>76.0%</span> <span class="count">(38/50)</span></td>
+            </tr>
+            <tr role="row">
+              <th role="rowheader" id="dataset-1-reader-2" scope="row" headers="dataset-1 reader"><span>brailletools</span> <i class="divider">·</i> <strong class="smaller">5.22M</strong></th>
+              <td role="cell" headers="dataset-1 dataset-1-reader-2 under-two"><span class="rate">40.0%</span> <span class="count">(20/50)</span></td>
+              <td role="cell" headers="dataset-1 dataset-1-reader-2 under-five"><span class="rate">60.0%</span> <span class="count">(30/50)</span></td>
+            </tr>
+          </tbody>
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th role="rowheader" id="dataset-2" scope="rowgroup" rowspan="2" headers="benchmark"><span>Signs</span> · NSCR full photos · <em>cells</em></th>
+              <th role="rowheader" id="dataset-2-reader-1" scope="row" headers="dataset-2 reader"><span>Debrailler v4</span> <i class="divider">·</i> <strong class="smaller">25.62M</strong></th>
+              <td role="cell" headers="dataset-2 dataset-2-reader-1 under-two" class="higher"><span class="rate"><span role="img" class="check" aria-label="Higher rate in this pair"></span>58.0%</span> <span class="count">(65/112)</span></td>
+              <td role="cell" headers="dataset-2 dataset-2-reader-1 under-five" class="higher"><span class="rate"><span role="img" class="check" aria-label="Higher rate in this pair"></span>59.8%</span> <span class="count">(67/112)</span></td>
+            </tr>
+            <tr role="row">
+              <th role="rowheader" id="dataset-2-reader-2" scope="row" headers="dataset-2 reader"><span>DotNeuralNet YOLOv8m</span> <i class="divider">·</i> 25.91M</th>
+              <td role="cell" headers="dataset-2 dataset-2-reader-2 under-two"><span class="rate">16.1%</span> <span class="count">(18/112)</span></td>
+              <td role="cell" headers="dataset-2 dataset-2-reader-2 under-five"><span class="rate">16.1%</span> <span class="count">(18/112)</span></td>
+            </tr>
+          </tbody>
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th role="rowheader" id="dataset-3" scope="rowgroup" rowspan="2" headers="benchmark"><span>Signs</span> · NSCR English crops · <em>text</em></th>
+              <th role="rowheader" id="dataset-3-reader-1" scope="row" headers="dataset-3 reader"><span>Debrailler v4</span> <i class="divider">·</i> <strong class="smaller">16.74M</strong></th>
+              <td role="cell" headers="dataset-3 dataset-3-reader-1 under-two"><span class="rate">93.1%</span> <span class="count">(27/29)</span></td>
+              <td role="cell" headers="dataset-3 dataset-3-reader-1 under-five"><span class="rate">93.1%</span> <span class="count">(27/29)</span></td>
+            </tr>
+            <tr role="row">
+              <th role="rowheader" id="dataset-3-reader-2" scope="row" headers="dataset-3 reader"><span>BrailleQwen-2B</span> <i class="divider">·</i> 2.21B</th>
+              <td role="cell" headers="dataset-3 dataset-3-reader-2 under-two" class="other-higher"><span class="rate"><span class="sr">Higher rate in this pair. </span>100%</span> <span class="count">(29/29)</span></td>
+              <td role="cell" headers="dataset-3 dataset-3-reader-2 under-five" class="other-higher"><span class="rate"><span class="sr">Higher rate in this pair. </span>100%</span> <span class="count">(29/29)</span></td>
+            </tr>
+          </tbody>
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th role="rowheader" id="dataset-4" scope="rowgroup" rowspan="2" headers="benchmark"><span>BrailleBench Grade 1</span> · <em>English text</em></th>
+              <th role="rowheader" id="dataset-4-reader-1" scope="row" headers="dataset-4 reader"><span>Debrailler v4</span> <i class="divider">·</i> <strong class="smaller">25.62M</strong></th>
+              <td role="cell" headers="dataset-4 dataset-4-reader-1 under-two"><span class="rate">57.2%</span> <span class="count">(123/215)</span></td>
+              <td role="cell" headers="dataset-4 dataset-4-reader-1 under-five"><span class="rate">59.5%</span> <span class="count">(128/215)</span></td>
+            </tr>
+            <tr role="row">
+              <th role="rowheader" id="dataset-4-reader-2" scope="row" headers="dataset-4 reader"><span>BrailleQwen-2B</span> <i class="divider">·</i> 2.21B</th>
+              <td role="cell" headers="dataset-4 dataset-4-reader-2 under-two" class="other-higher"><span class="rate"><span class="sr">Higher rate in this pair. </span>88.4%</span> <span class="count">(190/215)</span></td>
+              <td role="cell" headers="dataset-4 dataset-4-reader-2 under-five" class="other-higher"><span class="rate"><span class="sr">Higher rate in this pair. </span>90.2%</span> <span class="count">(194/215)</span></td>
+            </tr>
+          </tbody>
+      </table>
+    </section>
+  </main>
+  <footer class="frame"><a class="brand" href="#top"><img src="BrailleD.png" alt="" width="36" height="36">Debrailler</a><a class="github" href="https://github.com/debrailler" rel="external noreferrer"><img src="github-invertocat.svg" width="28" height="28" alt="">GitHub <span aria-hidden="true">↗</span></a><a href="#demo">Back to demo</a></footer>
+</body>
+</html>
