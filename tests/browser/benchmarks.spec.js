@@ -164,3 +164,42 @@ test("the table preserves reader highlights, exact fractions, checks, and tie da
     }
   }
 });
+
+test("the single-page ChatGPT callout stays inside comparison with verified rows and footnote", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const callout = page.locator("#comparison aside#chatgpt-example");
+  await expect(callout.locator("#chatgpt-title")).toHaveText("Why not just ask ChatGPT?");
+  await expect(callout.locator(".callout-intro")).toContainText("hand-embossed English page");
+
+  const mini = callout.locator("table.mini-scores");
+  await expect(mini.locator('th[scope="col"]')).toHaveCount(4);
+  await expect(mini.locator("tbody tr")).toHaveCount(3);
+  await expect(mini.locator("tbody tr.ours")).toHaveCount(1);
+
+  const row0 = mini.locator("tbody tr").nth(0);
+  await expect(row0.locator(".reader-name")).toHaveText("Debrailler v4 (ours)");
+  await expect(row0.locator(".reader-spec")).toContainText("unrectified");
+  await expect(row0.locator("td").nth(0).locator(".rate")).toHaveText("99.5%");
+  await expect(row0.locator("td").nth(1)).toHaveClass(/higher/);
+  await expect(row0.locator("td").nth(1).locator(".rate")).toHaveText("0.6 s");
+  await expect(row0.locator("td").nth(1).locator(".check")).toHaveCount(1);
+
+  const row1 = mini.locator("tbody tr").nth(1);
+  await expect(row1.locator(".reader-name")).toHaveText("ChatGPT (GPT-6.2 xhigh)");
+  await expect(row1.locator("td").nth(0)).toHaveClass(/higher/);
+  await expect(row1.locator("td").nth(0).locator(".rate")).toHaveText("99.8%");
+  await expect(row1.locator("td").nth(0).locator(".check")).toHaveCount(1);
+  await expect(row1.locator("td").nth(1).locator(".rate")).toHaveText("7m 29s");
+
+  const row2 = mini.locator("tbody tr").nth(2);
+  await expect(row2.locator("td").nth(0).locator(".rate")).toHaveText("80.3%");
+  await expect(row2.locator("td").nth(1).locator(".rate")).toHaveText("13m 44s");
+
+  await expect(callout.locator("p.callout-note")).toHaveCount(2);
+  await expect(callout.locator("p.callout-footnote")).toContainText(
+    "*GPT-6.2 with Python tools made zero dot-reading errors",
+  );
+});
