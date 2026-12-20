@@ -165,41 +165,119 @@ test("the table preserves reader highlights, exact fractions, checks, and tie da
   }
 });
 
-test("the single-page ChatGPT callout stays inside comparison with verified rows and footnote", async ({
+test("the two-tab ChatGPT callout stays inside comparison with verified print-accuracy rows, failure cross, and switcher", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const callout = page.locator("#comparison aside#chatgpt-example");
   await expect(callout.locator("#chatgpt-title")).toHaveText("Why not just ask ChatGPT?");
-  await expect(callout.locator(".callout-intro")).toContainText("hand-embossed English page");
+  await expect(callout.locator(".callout-badge")).toHaveText("2 single-page examples · Dec 2026");
+  await expect(callout.locator(".callout-intro")).toContainText("cannot reliably read");
 
-  const mini = callout.locator("table.mini-scores");
-  await expect(mini.locator('th[scope="col"]')).toHaveCount(4);
-  await expect(mini.locator("tbody tr")).toHaveCount(3);
-  await expect(mini.locator("tbody tr.ours")).toHaveCount(1);
+  const ruTab = callout.locator("#tab-example-ru");
+  const enTab = callout.locator("#tab-example-en");
+  const ruPanel = callout.locator("#example-ru");
+  const enPanel = callout.locator("#example-en");
 
-  const row0 = mini.locator("tbody tr").nth(0);
-  await expect(row0.locator(".reader-name")).toHaveText("Debrailler v4 (ours)");
-  await expect(row0.locator(".reader-spec")).toContainText("unrectified");
-  await expect(row0.locator("td").nth(0).locator(".rate")).toHaveText("99.5%");
-  await expect(row0.locator("td").nth(1)).toHaveClass(/higher/);
-  await expect(row0.locator("td").nth(1).locator(".rate")).toHaveText("0.6 s");
-  await expect(row0.locator("td").nth(1).locator(".check")).toHaveCount(1);
+  await expect(ruTab).toHaveAttribute("aria-selected", "true");
+  await expect(enTab).toHaveAttribute("aria-selected", "false");
+  await expect(ruPanel).toBeVisible();
+  await expect(enPanel).toBeHidden();
 
-  const row1 = mini.locator("tbody tr").nth(1);
-  await expect(row1.locator(".reader-name")).toHaveText("ChatGPT (GPT-6.2 xhigh)");
-  await expect(row1.locator("td").nth(0)).toHaveClass(/higher/);
-  await expect(row1.locator("td").nth(0).locator(".rate")).toHaveText("99.8%");
-  await expect(row1.locator("td").nth(0).locator(".check")).toHaveCount(1);
-  await expect(row1.locator("td").nth(1).locator(".rate")).toHaveText("7m 29s");
+  // Tab 1: Russian full page (E2E iPhone test, auto-rectified)
+  await expect(ruPanel.locator(".example-context")).toContainText(
+    "E2E iPhone test · auto-rectification",
+  );
+  const ruTable = ruPanel.locator("table.mini-scores");
+  await expect(ruTable.locator('th[scope="col"]')).toHaveCount(4);
+  await expect(ruTable.locator("tbody tr")).toHaveCount(3);
+  await expect(ruTable.locator("tbody tr.ours")).toHaveCount(1);
 
-  const row2 = mini.locator("tbody tr").nth(2);
-  await expect(row2.locator("td").nth(0).locator(".rate")).toHaveText("80.3%");
-  await expect(row2.locator("td").nth(1).locator(".rate")).toHaveText("13m 44s");
+  const ruRow0 = ruTable.locator("tbody tr").nth(0);
+  await expect(ruRow0.locator(".reader-name")).toHaveText("Debrailler v4 (ours)");
+  await expect(ruRow0.locator(".reader-spec")).toContainText("auto-rectified");
+  await expect(ruRow0.locator("td").nth(0)).toHaveClass(/tied/);
+  await expect(ruRow0.locator("td").nth(0).locator(".rate")).toHaveText("100.0%");
+  await expect(ruRow0.locator("td").nth(0).locator(".dash")).toHaveCount(1);
+  await expect(ruRow0.locator("td").nth(1)).toHaveClass(/higher/);
+  await expect(ruRow0.locator("td").nth(1).locator(".rate")).toHaveText("< 1 s");
+  await expect(ruRow0.locator("td").nth(1).locator(".check")).toHaveCount(1);
 
-  await expect(callout.locator("p.callout-note")).toHaveCount(2);
-  await expect(callout.locator("p.callout-footnote")).toContainText(
+  const ruRow1 = ruTable.locator("tbody tr").nth(1);
+  await expect(ruRow1.locator("td").nth(0)).toHaveClass(/tied/);
+  await expect(ruRow1.locator("td").nth(0).locator(".rate")).toHaveText("100.0%");
+  await expect(ruRow1.locator("td").nth(0).locator(".dash")).toHaveCount(1);
+  await expect(ruRow1.locator("td").nth(1).locator(".rate")).toHaveText("> 4 min");
+
+  const ruRow2 = ruTable.locator("tbody tr").nth(2);
+  await expect(ruRow2.locator("td").nth(0)).toHaveClass(/fail/);
+  await expect(ruRow2.locator("td").nth(0).locator(".rate")).toHaveText("0%");
+  await expect(ruRow2.locator("td").nth(0).locator(".cross")).toHaveCount(1);
+  await expect(ruRow2.locator("td").nth(1).locator(".rate")).toHaveText("> 2 min");
+
+  // Switch to Tab 2: English partial page (unrectified)
+  await enTab.click();
+  await expect(enTab).toHaveAttribute("aria-selected", "true");
+  await expect(ruTab).toHaveAttribute("aria-selected", "false");
+  await expect(enPanel).toBeVisible();
+  await expect(ruPanel).toBeHidden();
+
+  await expect(enPanel.locator(".example-context")).toContainText("Unrectified partial page");
+  const enTable = enPanel.locator("table.mini-scores");
+  await expect(enTable.locator("tbody tr")).toHaveCount(3);
+  await expect(enTable.locator("tbody tr.ours")).toHaveCount(1);
+
+  const enRow0 = enTable.locator("tbody tr").nth(0);
+  await expect(enRow0.locator(".reader-name")).toHaveText("Debrailler v4 (ours)");
+  await expect(enRow0.locator(".reader-spec")).toContainText("unrectified");
+  await expect(enRow0.locator("td").nth(0).locator(".rate")).toHaveText("99.4%");
+  await expect(enRow0.locator("td").nth(1)).toHaveClass(/higher/);
+  await expect(enRow0.locator("td").nth(1).locator(".rate")).toHaveText("< 1 s");
+  await expect(enRow0.locator("td").nth(1).locator(".check")).toHaveCount(1);
+
+  const enRow1 = enTable.locator("tbody tr").nth(1);
+  await expect(enRow1.locator("td").nth(0)).toHaveClass(/higher/);
+  await expect(enRow1.locator("td").nth(0).locator(".rate")).toHaveText("99.8%");
+  await expect(enRow1.locator("td").nth(0).locator(".check")).toHaveCount(1);
+  await expect(enRow1.locator("td").nth(1).locator(".rate")).toHaveText("> 7 min");
+
+  const enRow2 = enTable.locator("tbody tr").nth(2);
+  await expect(enRow2.locator("td").nth(0).locator(".rate")).toHaveText("79.6%");
+  await expect(enRow2.locator("td").nth(1).locator(".rate")).toHaveText("> 13 min");
+
+  await expect(enPanel.locator("p.callout-note")).toHaveCount(2);
+  await expect(enPanel.locator("p.callout-footnote")).toContainText(
     "*GPT-6.2 with Python tools made zero dot-reading errors",
   );
+
+  // Keyboard navigation returns to Tab 1
+  await enTab.press("ArrowLeft");
+  await expect(ruTab).toHaveAttribute("aria-selected", "true");
+  await expect(ruPanel).toBeVisible();
+
+  // Switching tabs keeps both the table top position and callout height completely stable
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await ruTab.click();
+    const ruTableBox = await ruTable.boundingBox();
+    const ruCalloutBox = await callout.boundingBox();
+    await enTab.click();
+    const enTableBox = await enTable.boundingBox();
+    const enCalloutBox = await callout.boundingBox();
+    expect(Math.abs(enTableBox.y - ruTableBox.y)).toBeLessThan(1);
+    expect(Math.abs(enCalloutBox.height - ruCalloutBox.height)).toBeLessThan(1);
+  }
+});
+
+test("both ChatGPT comparison examples remain visible without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto(baseURL);
+  await expect(page.locator("#chatgpt-example .callout-controls")).toBeHidden();
+  await expect(page.locator("#example-ru")).toBeVisible();
+  await expect(page.locator("#example-en")).toBeVisible();
+  await page.close();
 });

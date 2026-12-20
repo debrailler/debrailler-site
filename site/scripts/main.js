@@ -1,4 +1,5 @@
 import { setupDemo } from "./demo/controller.js";
+import { setupExamples } from "./examples.js";
 import { setupWalkthrough } from "./walkthrough.js";
 
 const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -18,6 +19,7 @@ function syncMotion() {
 syncMotion();
 const refreshDemo = setupDemo(prefersReducedMotion);
 const refreshWalkthrough = setupWalkthrough(document.getElementById("modes"), prefersReducedMotion);
+setupExamples(document.getElementById("chatgpt-example"));
 
 function motionChanged() {
   syncMotion();

@@ -6,7 +6,12 @@ The six approved aggregate rows (three paired cohorts) are static HTML. Debraill
 
 The Research repository is the link target for the approved caption until `docs/COMPARISON.md` is available on its main branch. Before release, verify the notes and update the caption link to that file. Keep the separate Research and organization links. The page does not fetch data, models or scripts from GitHub.
 
-Below the paired benchmark table, a compact callout (`#chatgpt-example`) illustrates a single-page comparison against ChatGPT (`GPT-6.2 xhigh`, with and without Python code tools, web search off, 20 Dec 2026) on one private 23-line hand-embossed English page (`644` Braille cells, `624` print characters). Debrailler ran unrectified end-to-end on the same `3072 × 4080` photo (`24` tiles; `0.6 s` local GPU, `5.3 s` 4-thread CPU ONNX). The private photo itself is not published.
+Below the paired benchmark table, a compact two-tab callout (`#chatgpt-example`) illustrates two single-page comparisons against ChatGPT (`GPT-6.2 xhigh`, with and without Python code tools, web search off, 20 Dec 2026), both scored on translated print text and displaying `< 1 s` for Debrailler alongside rounded multi-minute ChatGPT times:
+
+- **Russian · full page (E2E iPhone test · auto-rectification):** One untouched 24 MP (`4284 × 5712`) 27-line Russian page with all four corners visible (`687` Braille cells, `800` translated print characters). Debrailler ran the shipping Release app end-to-end on iPhone 15 Pro (`iPhone16,1`) with automatic four-corner detection untouched (`0 / 800` edits, `100.0%`; `0.47 s` internal pipeline across `24` tiles, `~0.75 s` external tap-to-text). ChatGPT with Python tools tied at `100.0%` (`0 / 800` edits after comma-spacing normalization) in `> 4 min`; vision-only refused after `> 2 min` (`0%`).
+- **English · partial page (unrectified):** One private `3072 × 4080` 23-line hand-embossed English page with a clipped corner (`644` Braille cells, `624` translated print characters). Debrailler ran unrectified across `24` tiles (`4 / 624` print edits = `99.4%`; `0.6 s` local GPU, `5.3 s` 4-thread CPU ONNX). ChatGPT with Python tools scored `99.8%` (`1 / 624` print edit, standalone `⠦` rendered as `?` instead of `"`) in `7m 29s` (`> 7 min`); vision-only scored `79.6%` (`127 / 624` print edits after Liblouis back-translation) in `13m 44s` (`> 13 min`).
+
+The private photos themselves are not published.
 
 ## Future release
 

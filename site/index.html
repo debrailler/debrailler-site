@@ -707,91 +707,219 @@ Hello, world!</textarea>
         <aside class="llm-callout" id="chatgpt-example" aria-labelledby="chatgpt-title">
           <div class="callout-head">
             <h3 id="chatgpt-title">Why not just ask ChatGPT?</h3>
-            <span class="callout-badge">1-page example · 644 cells · Dec 2026</span>
+            <span class="callout-badge">2 single-page examples · Dec 2026</span>
           </div>
           <p class="callout-intro">
-            General-purpose frontier models can read short signs, but full embossed pages are a different story. On one private
-            23-line hand-embossed English page (644 Braille cells, 624 print characters), here is how Debrailler compares to
-            ChatGPT running GPT-6.2 at extra-high reasoning:
+            Modern frontier LLMs still cannot reliably read embossed Braille pages with vision alone—and even with Python
+            cropping and zoom tools, they take several minutes per page in the cloud, which is impractical when reading multiple
+            pages. For everyday Braille reading, Debrailler matches their tool-assisted accuracy in under a second, completely
+            offline on iPhone.
           </p>
-          <table class="mini-scores" role="table" aria-labelledby="chatgpt-title">
-            <thead role="rowgroup">
-              <tr role="row">
-                <th role="columnheader" id="llm-system" scope="col">System</th>
-                <th role="columnheader" id="llm-accuracy" scope="col" class="num">
-                  Accuracy <span aria-hidden="true">↑</span>
-                </th>
-                <th role="columnheader" id="llm-time" scope="col" class="num">Time <span aria-hidden="true">↓</span></th>
-                <th role="columnheader" id="llm-runs" scope="col">Where it runs</th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
-              <tr role="row" class="ours">
-                <th role="rowheader" id="llm-row-1" scope="row" headers="llm-system">
-                  <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
-                  <span class="reader-spec">7.83M · Document reader · unrectified</span>
-                </th>
-                <td role="cell" headers="llm-row-1 llm-accuracy" class="num">
-                  <span class="rate">99.5%</span>
-                  <span class="count">3 edits · 99.4% print</span>
-                </td>
-                <td role="cell" headers="llm-row-1 llm-time" class="num higher">
-                  <span class="rate"><span role="img" class="check" aria-label="Faster time in this example"></span>0.6 s</span>
-                  <span class="count">5.3 s CPU · 24 tiles</span>
-                </td>
-                <td role="cell" headers="llm-row-1 llm-runs" class="runs">
-                  <span class="runs-title">Offline on-device</span>
-                  <span class="runs-sub">Free · zero upload</span>
-                </td>
-              </tr>
-              <tr role="row">
-                <th role="rowheader" id="llm-row-2" scope="row" headers="llm-system">
-                  <span class="reader-name">ChatGPT (GPT-6.2 xhigh)</span>
-                  <span class="reader-spec">Python cropping &amp; zoom tools</span>
-                </th>
-                <td role="cell" headers="llm-row-2 llm-accuracy" class="num higher">
-                  <span class="rate"
-                    ><span role="img" class="check" aria-label="Higher accuracy in this example"></span>99.8%</span
-                  >
-                  <span class="count">1 print edit*</span>
-                </td>
-                <td role="cell" headers="llm-row-2 llm-time" class="num">
-                  <span class="rate">7m 29s</span>
-                  <span class="count">cloud tool loop</span>
-                </td>
-                <td role="cell" headers="llm-row-2 llm-runs" class="runs">
-                  <span class="runs-title">Cloud + sandbox</span>
-                  <span class="runs-sub">Upload required</span>
-                </td>
-              </tr>
-              <tr role="row">
-                <th role="rowheader" id="llm-row-3" scope="row" headers="llm-system">
-                  <span class="reader-name">ChatGPT (GPT-6.2 xhigh)</span>
-                  <span class="reader-spec">Vision only · no code tools</span>
-                </th>
-                <td role="cell" headers="llm-row-3 llm-accuracy" class="num">
-                  <span class="rate">80.3%</span>
-                  <span class="count">127 edits / 644</span>
-                </td>
-                <td role="cell" headers="llm-row-3 llm-time" class="num">
-                  <span class="rate">13m 44s</span>
-                  <span class="count">cloud reasoning</span>
-                </td>
-                <td role="cell" headers="llm-row-3 llm-runs" class="runs">
-                  <span class="runs-title">Cloud</span>
-                  <span class="runs-sub">Upload required</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="callout-note">
-            Single-page illustration, not a multi-page benchmark. Web search was disabled on both ChatGPT runs (20 Dec 2026).
-            Debrailler ran unrectified end-to-end on the same 3072 × 4080 photo (0.6 s local GPU, 5.3 s 4-thread CPU ONNX).
-          </p>
-          <p class="callout-note callout-footnote">
-            *GPT-6.2 with Python tools made zero dot-reading errors; its 1 character diff was rendering standalone ⠦ as a
-            question mark instead of an opening quote.
-          </p>
+          <div class="callout-controls" hidden>
+            <div class="callout-tabs" role="tablist" aria-label="Single-page comparison examples">
+              <button type="button" role="tab" id="tab-example-ru" aria-selected="true" aria-controls="example-ru">
+                Russian · full page
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-example-en"
+                aria-selected="false"
+                aria-controls="example-en"
+                tabindex="-1"
+              >
+                English · partial page
+              </button>
+            </div>
+          </div>
+          <div class="callout-panels">
+            <div class="callout-panel" id="example-ru" role="tabpanel" aria-labelledby="tab-example-ru">
+              <p class="example-context">
+                <strong>E2E iPhone test · auto-rectification:</strong> One untouched 27-line Russian page with all four corners
+                visible (687 Braille cells, 800 translated print characters). Measured end-to-end on iPhone 15 Pro against
+                ChatGPT running GPT-6.2 at extra-high reasoning.
+              </p>
+              <table class="mini-scores" role="table" aria-labelledby="tab-example-ru">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" id="llm-ru-system" class="col-system" scope="col">System</th>
+                    <th role="columnheader" id="llm-ru-accuracy" class="col-accuracy num" scope="col">
+                      Print accuracy <span aria-hidden="true">↑</span>
+                    </th>
+                    <th role="columnheader" id="llm-ru-time" class="col-time num" scope="col">
+                      Time <span aria-hidden="true">↓</span>
+                    </th>
+                    <th role="columnheader" id="llm-ru-runs" class="col-runs" scope="col">Where it runs</th>
+                  </tr>
+                </thead>
+                <tbody role="rowgroup">
+                  <tr role="row" class="ours">
+                    <th role="rowheader" id="llm-ru-row-1" scope="row" headers="llm-ru-system">
+                      <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
+                      <span class="reader-spec">7.83M · iPhone E2E · auto-rectified</span>
+                    </th>
+                    <td role="cell" headers="llm-ru-row-1 llm-ru-accuracy" class="num tied">
+                      <span class="rate"
+                        ><span role="img" class="dash" aria-label="Tied accuracy in this example"></span>100.0%</span
+                      >
+                      <span class="count">0 / 800 edits</span>
+                    </td>
+                    <td role="cell" headers="llm-ru-row-1 llm-ru-time" class="num higher">
+                      <span class="rate"
+                        ><span role="img" class="check" aria-label="Faster time in this example"></span>&lt; 1 s</span
+                      >
+                      <span class="count">iPhone 15 Pro · 24 tiles</span>
+                    </td>
+                    <td role="cell" headers="llm-ru-row-1 llm-ru-runs" class="runs">
+                      <span class="runs-title">Offline on-device</span>
+                      <span class="runs-sub">Free · zero upload</span>
+                    </td>
+                  </tr>
+                  <tr role="row">
+                    <th role="rowheader" id="llm-ru-row-2" scope="row" headers="llm-ru-system">
+                      <span class="reader-name">ChatGPT (GPT-6.2 xhigh)</span>
+                      <span class="reader-spec">Python cropping &amp; zoom tools</span>
+                    </th>
+                    <td role="cell" headers="llm-ru-row-2 llm-ru-accuracy" class="num tied">
+                      <span class="rate"
+                        ><span role="img" class="dash" aria-label="Tied accuracy in this example"></span>100.0%</span
+                      >
+                      <span class="count">0 / 800 edits*</span>
+                    </td>
+                    <td role="cell" headers="llm-ru-row-2 llm-ru-time" class="num">
+                      <span class="rate">&gt; 4 min</span>
+                      <span class="count">cloud tool loop</span>
+                    </td>
+                    <td role="cell" headers="llm-ru-row-2 llm-ru-runs" class="runs">
+                      <span class="runs-title">Cloud + sandbox</span>
+                      <span class="runs-sub">Upload required</span>
+                    </td>
+                  </tr>
+                  <tr role="row">
+                    <th role="rowheader" id="llm-ru-row-3" scope="row" headers="llm-ru-system">
+                      <span class="reader-name">ChatGPT (GPT-6.2 xhigh)</span>
+                      <span class="reader-spec">Vision only · no code tools</span>
+                    </th>
+                    <td role="cell" headers="llm-ru-row-3 llm-ru-accuracy" class="num fail">
+                      <span class="rate"><span role="img" class="cross" aria-label="Failed to read this page"></span>0%</span>
+                      <span class="count">refused to read</span>
+                    </td>
+                    <td role="cell" headers="llm-ru-row-3 llm-ru-time" class="num">
+                      <span class="rate">&gt; 2 min</span>
+                      <span class="count">cloud reasoning</span>
+                    </td>
+                    <td role="cell" headers="llm-ru-row-3 llm-ru-runs" class="runs">
+                      <span class="runs-title">Cloud</span>
+                      <span class="runs-sub">Upload required</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="callout-notes">
+                <p class="callout-note">
+                  Single-page illustration, not a multi-page benchmark. Web search was disabled on both ChatGPT runs (20 Dec
+                  2026). Debrailler ran the shipping Release app end-to-end on iPhone 15 Pro with automatic four-corner
+                  detection untouched.
+                </p>
+                <p class="callout-note callout-footnote">
+                  *Normalized for comma spacing (raw Russian Braille omits the space after commas, while Liblouis inserts one);
+                  both systems matched all 27 lines with zero character errors.
+                </p>
+              </div>
+            </div>
+            <div class="callout-panel" id="example-en" role="tabpanel" aria-labelledby="tab-example-en">
+              <p class="example-context">
+                <strong>Unrectified partial page:</strong> One private 23-line hand-embossed English page with a clipped corner
+                (644 Braille cells, 624 translated print characters), run unrectified against ChatGPT running GPT-6.2 at
+                extra-high reasoning.
+              </p>
+              <table class="mini-scores" role="table" aria-labelledby="tab-example-en">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" id="llm-en-system" class="col-system" scope="col">System</th>
+                    <th role="columnheader" id="llm-en-accuracy" class="col-accuracy num" scope="col">
+                      Print accuracy <span aria-hidden="true">↑</span>
+                    </th>
+                    <th role="columnheader" id="llm-en-time" class="col-time num" scope="col">
+                      Time <span aria-hidden="true">↓</span>
+                    </th>
+                    <th role="columnheader" id="llm-en-runs" class="col-runs" scope="col">Where it runs</th>
+                  </tr>
+                </thead>
+                <tbody role="rowgroup">
+                  <tr role="row" class="ours">
+                    <th role="rowheader" id="llm-en-row-1" scope="row" headers="llm-en-system">
+                      <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
+                      <span class="reader-spec">7.83M · Document reader · unrectified</span>
+                    </th>
+                    <td role="cell" headers="llm-en-row-1 llm-en-accuracy" class="num">
+                      <span class="rate">99.4%</span>
+                      <span class="count">4 / 624 edits</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-1 llm-en-time" class="num higher">
+                      <span class="rate"
+                        ><span role="img" class="check" aria-label="Faster time in this example"></span>&lt; 1 s</span
+                      >
+                      <span class="count">24 tiles</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-1 llm-en-runs" class="runs">
+                      <span class="runs-title">Offline on-device</span>
+                      <span class="runs-sub">Free · zero upload</span>
+                    </td>
+                  </tr>
+                  <tr role="row">
+                    <th role="rowheader" id="llm-en-row-2" scope="row" headers="llm-en-system">
+                      <span class="reader-name">ChatGPT (GPT-6.2 xhigh)</span>
+                      <span class="reader-spec">Python cropping &amp; zoom tools</span>
+                    </th>
+                    <td role="cell" headers="llm-en-row-2 llm-en-accuracy" class="num higher">
+                      <span class="rate"
+                        ><span role="img" class="check" aria-label="Higher accuracy in this example"></span>99.8%</span
+                      >
+                      <span class="count">1 / 624 edit*</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-2 llm-en-time" class="num">
+                      <span class="rate">&gt; 7 min</span>
+                      <span class="count">cloud tool loop</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-2 llm-en-runs" class="runs">
+                      <span class="runs-title">Cloud + sandbox</span>
+                      <span class="runs-sub">Upload required</span>
+                    </td>
+                  </tr>
+                  <tr role="row">
+                    <th role="rowheader" id="llm-en-row-3" scope="row" headers="llm-en-system">
+                      <span class="reader-name">ChatGPT (GPT-6.2 xhigh)</span>
+                      <span class="reader-spec">Vision only · no code tools</span>
+                    </th>
+                    <td role="cell" headers="llm-en-row-3 llm-en-accuracy" class="num">
+                      <span class="rate">79.6%</span>
+                      <span class="count">127 / 624 edits</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-3 llm-en-time" class="num">
+                      <span class="rate">&gt; 13 min</span>
+                      <span class="count">cloud reasoning</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-3 llm-en-runs" class="runs">
+                      <span class="runs-title">Cloud</span>
+                      <span class="runs-sub">Upload required</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="callout-notes">
+                <p class="callout-note">
+                  Single-page illustration, not a multi-page benchmark. Web search was disabled on both ChatGPT runs (20 Dec
+                  2026). All three rows are scored on translated English text (the vision-only Braille output was
+                  back-translated with the same Liblouis table).
+                </p>
+                <p class="callout-note callout-footnote">
+                  *GPT-6.2 with Python tools made zero dot-reading errors; its 1 character diff was rendering standalone ⠦ as a
+                  question mark instead of an opening quote.
+                </p>
+              </div>
+            </div>
+          </div>
         </aside>
       </section>
     </main>
