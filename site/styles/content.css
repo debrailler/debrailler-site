@@ -478,8 +478,11 @@
 /* A document and the corresponding cells, between the two comparisons. */
 .core-break {
   margin-top: clamp(1.8rem, 3vw, 2.8rem);
-  border-top: 1px solid var(--rule);
-  padding-top: clamp(1.7rem, 3vw, 2.7rem);
+  --accent: #b8eee8;
+  padding: clamp(1.3rem, 2.4vw, 2.25rem) clamp(1.1rem, 3.2vw, 3rem);
+  border-radius: 0.75rem;
+  background: var(--ink);
+  color: #fffdf6;
   display: flex;
   flex-direction: column-reverse;
   align-items: start;
@@ -489,7 +492,7 @@
   font-size: clamp(1.8rem, 2.8vw, 2.5rem);
 }
 .core-break p {
-  color: var(--muted);
+  color: #e1ebee;
   margin-top: 0.6rem;
   max-width: 59ch;
   font-size: clamp(1rem, 1.3vw, 1.125rem);
@@ -498,21 +501,34 @@
 }
 .core-break .github {
   max-width: 100%;
-  margin: 0.5rem 0 0 -0.24rem;
+  margin-top: 0.5rem;
   font-size: clamp(0.94rem, 1.25vw, 1.05rem);
   line-height: 1.4;
   white-space: normal;
+  text-wrap: balance;
+}
+.core-break .github:hover {
+  color: var(--paper);
+}
+.core-break .github:focus-visible {
+  outline-color: var(--accent);
 }
 .core-break .github img {
   flex: none;
+  background: var(--paper);
+  border-radius: 50%;
+  margin-right: 0.48rem;
 }
 .core-art {
   width: min(65%, 13.5rem);
   height: auto;
 }
+.core-art > path {
+  stroke: var(--accent);
+}
 @media (max-width: 21rem) {
-  .core-break .github {
-    font-size: 0.88rem;
+  .core-break h3 {
+    font-size: 1.64rem;
   }
 }
 @media (min-width: 44rem) {
