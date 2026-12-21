@@ -40,3 +40,40 @@ To reproduce the Three.js subset in an isolated build folder, install `three@0.1
 ```sh
 ./node_modules/.bin/esbuild three-exports.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=three.mjs
 ```
+
+## Braille you run into
+
+The carousel has four manually selected examples. Open a photograph for the larger display file. Use the arrow buttons, thumbnails, horizontal swipes or Left, Right, Home and End. Without JavaScript all four figures remain in order. Reduced motion disables the entrance transition. The iPhone walkthrough above the gallery is separate.
+
+### Photo and reading credits
+
+1. **Garden basin in Austin.** [Braille basin - Austin, Texas - DSC09177.jpg](https://commons.wikimedia.org/wiki/File:Braille_basin_-_Austin,_Texas_-_DSC09177.jpg) by Daderot, Wikimedia Commons. The manifest describes it as public domain. The File page records the photographer’s [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/) and separately identifies the depicted text as public domain. The opening excerpt reads “The courtyard connecting the two museums…” in contracted English (`en-ueb-g2.ctb`). The ellipsis marks the end of the excerpt. Full-frame display resized from 4508 × 2777 to 1680 × 1035.
+2. **Braille homework.** The same approved tabletop photograph and iOS simulator run documented under Document above. The excerpt `⠁⠇⠋⠁⠺⠊⠞` reads `алфавит`. The existing display file is unchanged.
+3. **National Museum of Australia, Canberra.** [NationalMuseumOfAustraliaBrailleOnExteriorPanelsMate.jpg](https://commons.wikimedia.org/wiki/File:NationalMuseumOfAustraliaBrailleOnExteriorPanelsMate.jpg) by AYArktos, Wikimedia Commons. The original and the resized display version are under [CC BY-SA 2.5 Generic](https://creativecommons.org/licenses/by-sa/2.5/). The four cells `⠍⠁⠞⠑` read `mate` in uncontracted English (`en-ueb-g1.ctb`). Full frame resized from 2048 × 1536 to 1480 × 1110.
+4. **Roman pool plaque in Lugo.** [Lugo 05-07.JPG](https://commons.wikimedia.org/wiki/File:Lugo_05-07.JPG) by P.Lameiro, Wikimedia Commons. The original and this cropped display adaptation are under [CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/). The first line reads `Piscina De La Plaza De Santa María` in Spanish (`es-g1.ctb`). The reader received the original 4272 × 2848 photo. The display crop retains all eight Braille lines, removing QR codes above and institutional marks below. It spans 4272 × 1758 pixels from (0, 824), resized to 2100 × 864.
+
+The three Commons images were converted to WebP and stripped of metadata. Small navigation thumbnails use CSS cover framing. The active photographs use contain framing. Photo-specific terms apply separately from the site code license. No endorsement is implied.
+
+**Publication review remains open.** The photo credits cover the photographs. They do not establish independent clearance of any protected basin design, façade artwork, plaque layout or underlying inscription. Confirm the applicable rights or exceptions for those elements before public marketing use. This branch is for private review.
+
+### Reading evidence
+
+The basin, façade and plaque used full, unaltered Commons originals with their orientation applied. Each original matched the recorded Wikimedia SHA-1. The local v4 clean release candidate ran on Linux CPU with the region detector and fused factorized and hybrid cell readers. Liblouis back-translated the emitted cells with the iOS app’s tables listed above. No iPhone validation or unseen-set accuracy claim is made for these three readings. The browser only presents the selected outputs.
+
+The Austin and Canberra cells matched the reference. Lugo had one disputed cell. On an enlarged view of the first line, the cell after the third word’s capital indicator has dots 1, 2 and 3 only, at approximately x = 1435 and y = 1270, 1300, 1330 in the original. The upper-right site is empty. The following word, Plaza, has an upper-right dot at the corresponding site in its P. This supports the reader’s `⠨⠇⠁` (La), where the reference says `⠨⠏⠁` (Pa). The reference remains unchanged.
+
+| Original or pinned component | SHA-256                                                            |
+| ---------------------------- | ------------------------------------------------------------------ |
+| Commons 53119307             | `8fa9d3fe30acf7491ccdf9e3fe5fd0c67b0374e2c7a9c20b88b13280370fe152` |
+| Commons 857807               | `db54edcdc9c0dff77dec7afa7e58335043efd81216748fca51c89b70fc99532a` |
+| Commons 32216126             | `4c1cf2abec04fb6805a3aa616ed75c0ed589c2beebf3c6e9426034c54cb7fd5e` |
+| Reader settings              | `ba8cf39d7c0714fb83197361d5a5a168c050840d29cb60d677b87869ce5e54cf` |
+| Stage 1 region detector      | `93c7c43f8fda0f11f50002fee20065d17a71d61862d675452085a5bef07f29de` |
+| Stage 2 factorized reader    | `a2efb42dfbd14ef0b787a01aab99edff6d0394726a3299048ae59ffa7cd5b707` |
+| Stage 2 hybrid reader        | `0439d9c91b9a79bd67f7e76e1320bb89b83f97eab3ace8f12652a31ebcf17b86` |
+
+The asset tests pin all four display copies. Private inference files and comparison photos are excluded.
+
+## Illustrated scan guide
+
+The four static SVGs adapt the lighting, framing, sign and translation compositions in Debrailler’s `ScanGuide` and `PaperArtwork` at iOS revision `5bf10c059636ea38d640762007ddf8d3111d4486`. Their page uses the guide’s four lines of Braille and the door plaque spells `exit`. The pictograms and letterforms are original SVG paths. No SF Symbols, platform fonts or screenshots are embedded. Adjacent headings and instructions carry the meaning without the graphics, JavaScript or motion.

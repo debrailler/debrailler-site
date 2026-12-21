@@ -18,9 +18,11 @@ test("the approved sections, examples and disabled store preview remain in place
     "demo",
     "Privacy and source code",
     "modes",
+    "scan-examples",
     "languages",
     "store-title",
     "comparison",
+    "before-you-scan",
   ]);
   await expect(page.locator('td[lang="ru"]')).toHaveText("трамвай");
   await expect(page.locator('td[lang="zh-Latn-pinyin"]')).toHaveText("nǐhǎo");

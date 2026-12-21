@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 212" fill="none">
+  <title>Light from the top edge</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#E8EEF1"/>
+      <stop offset="1" stop-color="#CED9E4"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".45" y2="1">
+      <stop stop-color="#FFF7E5"/>
+      <stop offset="1" stop-color="#F3E5C9"/>
+    </linearGradient>
+    <filter id="shade" x="-25%" width="155%" y="-25%" height="165%">
+      <feDropShadow dx="2" dy="5" stdDeviation="4" flood-color="#172F49" flood-opacity=".24"/>
+    </filter>
+    <g id="page">
+      <rect width="144" height="144" rx="3" fill="url(#paper)" filter="url(#shade)"/>
+      <g stroke="#334E68" stroke-width="3.2" stroke-linecap="round">
+    <path d="M24 28h0M24 33h0M39 28h0M39 33h0M39 38h0M44 33h0M54 28h0M69 33h0M74 28h0M84 28h0M84 33h0M84 38h0M99 28h0M99 33h0M99 38h0M114 28h0M119 33h0"/>
+    <path d="M24 53h0M54 53h0M54 58h0M54 63h0M59 53h0M69 53h0M84 53h0M84 58h0M89 53h0M89 58h0M99 53h0M104 58h0"/>
+    <path d="M24 83h0M24 88h0M29 78h0M29 83h0M39 78h0M39 88h0M44 83h0M69 78h0M69 83h0M69 88h0M74 83h0M84 78h0M89 83h0M99 78h0M114 78h0M119 78h0M119 83h0"/>
+    <path d="M24 108h0M24 113h0M29 103h0M29 108h0M39 103h0M39 113h0M44 108h0M54 103h0M59 103h0M59 108h0M69 103h0M84 103h0M84 113h0M89 103h0M89 108h0M89 113h0"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="344" height="212" fill="url(#bg)"/>
+  <linearGradient id="beam" x2="0" y2="1">
+    <stop stop-color="#FFF8CE" /><stop offset="1" stop-color="#FFF8CE" stop-opacity=".06"/>
+  </linearGradient>
+  <path fill="url(#beam)" d="M137 14H207L302 212H42Z"/>
+  <rect x="92" y="56" width="150" height="130" rx="3" fill="#A2B3C7" transform="rotate(-8 167 121)" filter="url(#shade)"/>
+  <use href="#page" transform="translate(100 50) scale(1 .9)"/>
+  <g stroke="#314E6A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="172" cy="23" r="8" fill="#F6D88F"/>
+    <path d="M172 6v4m0 26v4m-17-17h4m26 0h4m-29-12 3 3m18 18 3 3m0-24-3 3m-18 18-3 3"/>
+    <path d="M140 55V43h12m40 0h12v12"/>
+  </g>
+</svg>

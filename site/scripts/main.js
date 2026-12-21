@@ -1,5 +1,6 @@
 import { setupDemo } from "./demo/controller.js";
 import { setupExamples } from "./examples.js";
+import { setupFieldCarousel } from "./field-carousel.js";
 import { setupWalkthrough } from "./walkthrough.js";
 
 const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -20,6 +21,7 @@ syncMotion();
 const refreshDemo = setupDemo(prefersReducedMotion);
 const refreshWalkthrough = setupWalkthrough(document.getElementById("modes"), prefersReducedMotion);
 setupExamples(document.getElementById("chatgpt-example"));
+setupFieldCarousel(document.getElementById("scan-examples"));
 
 function motionChanged() {
   syncMotion();

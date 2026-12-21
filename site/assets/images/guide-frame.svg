@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 212" fill="none">
+  <title>Fit all four corners in the camera</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#E8EEF1"/>
+      <stop offset="1" stop-color="#CED9E4"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".45" y2="1">
+      <stop stop-color="#FFF7E5"/>
+      <stop offset="1" stop-color="#F3E5C9"/>
+    </linearGradient>
+    <filter id="shade" x="-25%" width="155%" y="-25%" height="165%">
+      <feDropShadow dx="2" dy="5" stdDeviation="4" flood-color="#172F49" flood-opacity=".24"/>
+    </filter>
+    <g id="page">
+      <rect width="144" height="144" rx="3" fill="url(#paper)" filter="url(#shade)"/>
+      <g stroke="#334E68" stroke-width="3.2" stroke-linecap="round">
+    <path d="M24 28h0M24 33h0M39 28h0M39 33h0M39 38h0M44 33h0M54 28h0M69 33h0M74 28h0M84 28h0M84 33h0M84 38h0M99 28h0M99 33h0M99 38h0M114 28h0M119 33h0"/>
+    <path d="M24 53h0M54 53h0M54 58h0M54 63h0M59 53h0M69 53h0M84 53h0M84 58h0M89 53h0M89 58h0M99 53h0M104 58h0"/>
+    <path d="M24 83h0M24 88h0M29 78h0M29 83h0M39 78h0M39 88h0M44 83h0M69 78h0M69 83h0M69 88h0M74 83h0M84 78h0M89 83h0M99 78h0M114 78h0M119 78h0M119 83h0"/>
+    <path d="M24 108h0M24 113h0M29 103h0M29 108h0M39 103h0M39 113h0M44 108h0M54 103h0M59 103h0M59 108h0M69 103h0M84 103h0M84 113h0M89 103h0M89 108h0M89 113h0"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="344" height="212" fill="url(#bg)"/>
+  <rect x="67" y="30" width="192" height="166" rx="24" fill="#23384F" transform="rotate(-7 163 113)" filter="url(#shade)"/>
+  <rect x="76" y="22" width="192" height="166" rx="24" fill="#3C5876"/>
+  <use href="#page" transform="translate(123 47) scale(.68 .79)"/>
+  <path stroke="#FFFAE8" stroke-linecap="round" stroke-width="3" d="M108 54V36h18m92 0h18v18m0 99v18h-18m-92 0h-18v-18"/>
+  <path stroke="#ADB8C7" stroke-linecap="round" stroke-width="3" d="M160 180h24"/>
+</svg>

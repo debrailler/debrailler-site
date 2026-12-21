@@ -29,3 +29,15 @@ for (const [file, hash] of Object.entries(screens)) {
     assert.equal(assetHash(`images/${file}`), hash);
   });
 }
+
+const fieldPhotos = {
+  "field-page.webp": "b11d4718669ea07549817c6953033d26f7f64b598d9caf9318431e1bede6f772",
+  "field-austin.webp": "ef5413a45677e93a8d86674c3233199cb98597aa0e4b87405e18c335195b9bcc",
+  "field-canberra.webp": "369bc6c1b75d22582b0b74ffdc2152ba3cf104951d90af1aab4c020610a4ee52",
+  "field-lugo.webp": "e185441b05ec41d23591e64dcf2afd7e8992bff455114272cc08feb38dca68ad",
+};
+for (const [file, hash] of Object.entries(fieldPhotos)) {
+  test(`${file} matches the reviewed carousel display copy`, () => {
+    assert.equal(assetHash(`images/${file}`), hash);
+  });
+}
