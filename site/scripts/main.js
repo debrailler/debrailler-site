@@ -19,14 +19,13 @@ function syncMotion() {
 
 syncMotion();
 const refreshDemo = setupDemo(prefersReducedMotion);
-const refreshWalkthrough = setupWalkthrough(document.getElementById("modes"), prefersReducedMotion);
+setupWalkthrough(document.getElementById("modes"));
 setupExamples(document.getElementById("chatgpt-example"));
 setupFieldCarousel(document.getElementById("scan-examples"));
 
 function motionChanged() {
   syncMotion();
   refreshDemo();
-  refreshWalkthrough();
 }
 
 systemMotion.addEventListener("change", motionChanged);

@@ -139,7 +139,7 @@ test("the system motion setting respects an existing manual preference", async (
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.locator("#reduce")).toBeEnabled();
   await expect(page.locator("#reduce")).toBeChecked();
-  await expect(page.locator("#cycle")).toBeHidden();
+  await expect(page.locator("body")).toHaveClass(/reduce-motion/);
 });
 
 test("mobile diagrams match the reviewed document and sign views", async ({ page }) => {

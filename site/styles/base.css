@@ -26,6 +26,7 @@
   font-display: swap;
 }
 :root {
+  --frame-width: min(89%, 80rem);
   --paper: #fafbf9;
   --ink: #172f49;
   --muted: #44576a;
@@ -121,7 +122,7 @@ button svg.filled {
   padding: 0.7rem 1rem;
 }
 .frame {
-  width: min(89%, 80rem);
+  width: var(--frame-width);
   margin-inline: auto;
 }
 main {
@@ -227,8 +228,8 @@ footer .brand {
 }
 
 @media (min-width: 42rem) {
-  .frame {
-    width: min(88%, 80rem);
+  :root {
+    --frame-width: min(88%, 80rem);
   }
   .mast {
     padding-block: 1.25rem;

@@ -283,7 +283,7 @@ Hello, world!</textarea>
               <path d="m9.5 9-7 7 7 7M22.5 9l7 7-7 7M19.2 4 12.8 28" />
             </svg>
             <h2>Open source</h2>
-            <p>The iPhone app uses the MIT license. Its repository is private while we prepare it for release.</p>
+            <p>Debrailler for iPhone is open source under the MIT license. Browse the code on GitHub.</p>
             <a class="github" href="https://github.com/debrailler" rel="external noreferrer">
               <img src="assets/icons/github-invertocat.svg" width="28" height="28" alt="" />
               Debrailler on GitHub
@@ -297,17 +297,9 @@ Hello, world!</textarea>
           <p class="kicker">Inside the iPhone app</p>
           <div class="walk-head">
             <h2 id="modes-title">From camera to text</h2>
-            <div class="walk-controls" hidden>
-              <div class="walk-select" role="group" aria-label="Choose a walkthrough">
-                <button type="button" data-walk="signs" aria-controls="walk-signs" aria-pressed="true">Signs</button>
-                <button type="button" data-walk="document" aria-controls="walk-document" aria-pressed="false">Document</button>
-              </div>
-              <button type="button" id="cycle" aria-label="Pause walkthrough rotation">
-                <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M5 4h5v16H5zM14 4h5v16h-5z" />
-                </svg>
-                <span>Pause</span>
-              </button>
+            <div class="walk-controls" hidden role="group" aria-label="Choose a walkthrough">
+              <button type="button" data-walk="signs" aria-controls="walk-signs" aria-pressed="true">Signs</button>
+              <button type="button" data-walk="document" aria-controls="walk-document" aria-pressed="false">Document</button>
             </div>
           </div>
           <p class="sr" role="status" id="walk-status"></p>
@@ -316,66 +308,58 @@ Hello, world!</textarea>
               <h3 class="walk-title">Signs</h3>
               <ol class="modes" role="list" aria-label="Reading a sign">
                 <li>
-                  <div class="step-visual">
-                    <a href="assets/images/sign-start.webp" aria-label="Enlarge the Sign and Packaging scanner screenshot">
-                      <img
-                        src="assets/images/sign-start.webp"
-                        width="780"
-                        height="1688"
-                        loading="lazy"
-                        decoding="async"
-                        alt="Debrailler with Sign / Packaging selected and options to scan or import a photo."
-                      />
-                    </a>
-                    <svg class="flow-arrow" aria-hidden="true" viewBox="0 0 72 34">
-                      <path d="M4 17h63M54 4l13 13-13 13" />
-                    </svg>
-                  </div>
+                  <a
+                    class="step-visual"
+                    href="assets/images/sign-start.webp"
+                    aria-label="Enlarge the Sign and Packaging scanner screenshot"
+                  >
+                    <img
+                      src="assets/images/sign-start.webp"
+                      width="780"
+                      height="1688"
+                      loading="lazy"
+                      decoding="async"
+                      alt="Debrailler with Sign / Packaging selected and options to scan or import a photo."
+                    />
+                  </a>
+                  <span class="step-number" aria-hidden="true"><span>1</span></span>
                   <div>
                     <h3>Choose a sign</h3>
                     <p>Select Sign / Packaging. Take a photo or import one from Photos.</p>
                   </div>
                 </li>
                 <li>
-                  <div class="step-visual">
-                    <a href="assets/images/sign-review.webp" aria-label="Enlarge the photo review screenshot">
-                      <img
-                        src="assets/images/sign-review.webp"
-                        width="780"
-                        height="1688"
-                        loading="lazy"
-                        decoding="async"
-                        alt="The review screen shows the number 112 with four Braille cells beneath it."
-                      />
-                    </a>
-                    <svg class="flow-arrow" aria-hidden="true" viewBox="0 0 72 34">
-                      <path d="M4 17h63M54 4l13 13-13 13" />
-                    </svg>
-                  </div>
+                  <a class="step-visual" href="assets/images/sign-review.webp" aria-label="Enlarge the photo review screenshot">
+                    <img
+                      src="assets/images/sign-review.webp"
+                      width="780"
+                      height="1688"
+                      loading="lazy"
+                      decoding="async"
+                      alt="The review screen shows the number 112 with four Braille cells beneath it."
+                    />
+                  </a>
+                  <span class="step-number" aria-hidden="true"><span>2</span></span>
                   <div>
                     <h3>Check the dots</h3>
-                    <p>Make sure the whole line is in focus. Tap Translate sign to read it offline.</p>
+                    <p>Keep the full line in focus. Tap Translate sign to read it offline.</p>
                   </div>
                 </li>
                 <li>
-                  <div class="step-visual">
-                    <a href="assets/images/sign-result.webp" aria-label="Enlarge the translation screenshot">
-                      <img
-                        src="assets/images/sign-result.webp"
-                        width="780"
-                        height="1688"
-                        loading="lazy"
-                        decoding="async"
-                        alt="Debrailler reads 112. Raw Braille shows the number indicator and the three digits."
-                      />
-                    </a>
-                  </div>
+                  <a class="step-visual" href="assets/images/sign-result.webp" aria-label="Enlarge the translation screenshot">
+                    <img
+                      src="assets/images/sign-result.webp"
+                      width="780"
+                      height="1688"
+                      loading="lazy"
+                      decoding="async"
+                      alt="Debrailler reads 112. Raw Braille shows the number indicator and the three digits."
+                    />
+                  </a>
+                  <span class="step-number" aria-hidden="true"><span>3</span></span>
                   <div>
                     <h3>Read the result</h3>
-                    <p>
-                      The number sign and three digits read
-                      <i>112</i>. Copy or share either the text or the Braille.
-                    </p>
+                    <p>The sign reads <i>112</i>. Copy or share the text or the Braille.</p>
                   </div>
                 </li>
               </ol>
@@ -385,63 +369,66 @@ Hello, world!</textarea>
               <h3 class="walk-title">Document</h3>
               <ol class="modes" role="list" aria-label="Reading an embossed page">
                 <li>
-                  <div class="step-visual">
-                    <a href="assets/images/document-start.webp" aria-label="Enlarge the Document scanner screenshot">
-                      <img
-                        src="assets/images/document-start.webp"
-                        width="780"
-                        height="1688"
-                        loading="lazy"
-                        decoding="async"
-                        alt="Debrailler with Document / Book Page selected and options to scan or import a photo."
-                      />
-                    </a>
-                    <svg class="flow-arrow" aria-hidden="true" viewBox="0 0 72 34">
-                      <path d="M4 17h63M54 4l13 13-13 13" />
-                    </svg>
-                  </div>
+                  <a
+                    class="step-visual"
+                    href="assets/images/document-start.webp"
+                    aria-label="Enlarge the Document scanner screenshot"
+                  >
+                    <img
+                      src="assets/images/document-start.webp"
+                      width="780"
+                      height="1688"
+                      loading="lazy"
+                      decoding="async"
+                      alt="Debrailler with Document / Book Page selected and options to scan or import a photo."
+                    />
+                  </a>
+                  <span class="step-number" aria-hidden="true"><span>1</span></span>
                   <div>
                     <h3>Choose a page</h3>
                     <p>Select Document / Book Page. Take a photo or import one from Photos.</p>
                   </div>
                 </li>
                 <li>
-                  <div class="step-visual">
-                    <a href="assets/images/document-review.webp" aria-label="Enlarge the page review screenshot">
-                      <img
-                        src="assets/images/document-review.webp"
-                        width="780"
-                        height="1688"
-                        loading="lazy"
-                        decoding="async"
-                        alt="The review screen shows an embossed page on a wooden table, with the top sheet outlined."
-                      />
-                    </a>
-                    <svg class="flow-arrow" aria-hidden="true" viewBox="0 0 72 34">
-                      <path d="M4 17h63M54 4l13 13-13 13" />
-                    </svg>
-                  </div>
+                  <a
+                    class="step-visual"
+                    href="assets/images/document-review.webp"
+                    aria-label="Enlarge the page review screenshot"
+                  >
+                    <img
+                      src="assets/images/document-review.webp"
+                      width="780"
+                      height="1688"
+                      loading="lazy"
+                      decoding="async"
+                      alt="The review screen shows an embossed page on a wooden table, with the top sheet outlined."
+                    />
+                  </a>
+                  <span class="step-number" aria-hidden="true"><span>2</span></span>
                   <div>
                     <h3>Check the page</h3>
-                    <p>Use Adjust corners to frame the top sheet, then tap Translate page.</p>
+                    <p>Frame the top sheet with Adjust corners. Tap Translate page.</p>
                   </div>
                 </li>
                 <li>
-                  <div class="step-visual">
-                    <a href="assets/images/document-result.webp" aria-label="Enlarge the translated page screenshot">
-                      <img
-                        src="assets/images/document-result.webp"
-                        width="780"
-                        height="1688"
-                        loading="lazy"
-                        decoding="async"
-                        alt="The result shows the Russian alphabet and a short exercise, with Raw Braille expanded below."
-                      />
-                    </a>
-                  </div>
+                  <a
+                    class="step-visual"
+                    href="assets/images/document-result.webp"
+                    aria-label="Enlarge the translated page screenshot"
+                  >
+                    <img
+                      src="assets/images/document-result.webp"
+                      width="780"
+                      height="1688"
+                      loading="lazy"
+                      decoding="async"
+                      alt="The result shows the Russian alphabet and a short exercise, with Raw Braille expanded below."
+                    />
+                  </a>
+                  <span class="step-number" aria-hidden="true"><span>3</span></span>
                   <div>
                     <h3>Read the page</h3>
-                    <p>Read the Russian alphabet and the exercise below it. Copy the text or the Braille.</p>
+                    <p>Read the Russian alphabet exercise. Copy the text or the Braille.</p>
                   </div>
                 </li>
               </ol>
@@ -455,23 +442,21 @@ Hello, world!</textarea>
       <section class="field-notes" id="scan-examples" aria-labelledby="scan-examples-title">
         <div class="frame">
           <header class="field-heading">
-            <div>
-              <p class="kicker">From the camera roll</p>
-              <h2 id="scan-examples-title">Braille you <em>run into.</em></h2>
-              <p class="field-line">There are cathedrals everywhere for those with the fingers to feel.</p>
-            </div>
-            <div class="photo-controls" hidden>
-              <button type="button" data-prev aria-label="Previous photo">
-                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
-              </button>
-              <span class="photo-index" aria-hidden="true">01 / 04</span>
-              <button type="button" data-next aria-label="Next photo">
-                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
-              </button>
-            </div>
+            <p class="kicker">From the camera roll</p>
+            <h2 id="scan-examples-title">Braille you <em>run into.</em></h2>
+            <p class="field-line">There are cathedrals everywhere for those with the fingers to feel.</p>
           </header>
           <p class="sr" aria-atomic="true" data-announcement></p>
           <div class="photo-slides">
+            <div class="photo-controls" hidden>
+              <button type="button" data-prev aria-label="Previous photo">
+                <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+              </button>
+              <span class="photo-index" aria-hidden="true">01 / 04</span>
+              <button type="button" data-next aria-label="Next photo">
+                <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+              </button>
+            </div>
             <figure class="photo-slide" id="photo-austin" aria-labelledby="title-austin">
               <a class="photo-open" href="assets/images/field-austin.webp" aria-label="Enlarge photo: Garden basin in Austin">
                 <img
@@ -586,23 +571,6 @@ Hello, world!</textarea>
               </figcaption>
             </figure>
           </div>
-          <div class="field-bottom">
-            <div class="photo-choices" role="group" aria-label="Choose a photo" hidden>
-              <button type="button" aria-label="Show Garden basin in Austin" aria-controls="photo-austin">
-                <img src="assets/images/field-austin.webp" width="68" height="48" loading="lazy" alt="" />
-              </button>
-              <button type="button" aria-label="Show Braille homework" aria-controls="photo-page">
-                <img src="assets/images/field-page.webp" width="68" height="48" loading="lazy" alt="" />
-              </button>
-              <button type="button" aria-label="Show National Museum of Australia" aria-controls="photo-canberra">
-                <img src="assets/images/field-canberra.webp" width="68" height="48" loading="lazy" alt="" />
-              </button>
-              <button type="button" aria-label="Show Roman pool plaque in Lugo" aria-controls="photo-lugo">
-                <img src="assets/images/field-lugo.webp" width="68" height="48" loading="lazy" alt="" />
-              </button>
-            </div>
-            <p>The basin, museum and plaque are examples from the Signs reader running on Linux.</p>
-          </div>
         </div>
       </section>
       <section class="frame languages" id="languages" aria-labelledby="languages-title">
@@ -618,15 +586,6 @@ Hello, world!</textarea>
           <p>
             Debrailler can automatically detect a likely language and suggest a different code. Tap the suggestion to switch for
             this scan. For short or ambiguous labels, you can choose the code yourself.
-          </p>
-          <p>
-            In English, a single
-            <span class="cell" aria-label="dots one and two">⠃</span>
-            can mean
-            <i>b</i>
-            in uncontracted Braille or
-            <i>but</i>
-            in contracted Braille.
           </p>
         </div>
         <div>
@@ -702,7 +661,7 @@ Hello, world!</textarea>
           </div>
         </div>
       </section>
-      <section class="frame comparison" id="comparison" aria-labelledby="comparison-title">
+      <section class="comparison" id="comparison" aria-labelledby="comparison-title">
         <div class="results-title">
           <h2 id="comparison-title">Reading accuracy</h2>
           <a
@@ -857,16 +816,78 @@ Hello, world!</textarea>
             </tr>
           </tbody>
         </table>
+        <aside class="core-break" id="developers" aria-labelledby="core-title">
+          <div>
+            <h3 id="core-title">Build with <em>Debrailler</em></h3>
+            <p>
+              Read Braille in your own tools. Debrailler Core pairs a decoding library with separately packaged models,
+              including a portable ONNX model for documents.
+            </p>
+            <a class="github" href="https://github.com/debrailler/debrailler-core" rel="external noreferrer">
+              <img src="assets/icons/github-invertocat.svg" width="28" height="28" alt="" />
+              Explore Debrailler Core on GitHub
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <svg class="core-art" viewBox="0 0 316 144" width="316" height="144" aria-hidden="true" focusable="false">
+            <g transform="rotate(-8 66 72)">
+              <rect x="13" y="19" width="106" height="112" rx="7" fill="#d6dfda" />
+              <rect x="13" y="15" width="106" height="112" rx="7" fill="#fffdf6" stroke="#b8c6c5" />
+              <rect x="20" y="22" width="92" height="89" rx="3" fill="#23415b" />
+              <path d="M40 39 90 34 97 97 47 102z" fill="#102d45" />
+              <g transform="rotate(-5 66 68)">
+                <rect x="40" y="33" width="52" height="66" rx="1.5" fill="#f0e5ce" />
+                <path
+                  fill="none"
+                  stroke="#957e60"
+                  stroke-width="2.7"
+                  stroke-linecap="round"
+                  d="M48 44h0m6 0h0m7 0h0m0 6h0m7-6h0m6 0h0m0 6h0m7-6h0m0 6h0M48 79h0m0 6h0m6-6h0m7 6h0m7-6h0m0 6h0m6-6h0m7 6h0"
+                />
+                <rect x="43" y="55" width="46" height="19" rx="3" fill="#fffaf0" stroke="#216573" />
+                <path stroke="#174455" stroke-width="3.4" stroke-linecap="round" d="M49 60h0m14 0h0m0 5h0m14-5h0m6 0h0" />
+              </g>
+              <path
+                stroke="#c5e9e5"
+                fill="none"
+                stroke-width="2"
+                stroke-linecap="round"
+                d="M29 42V32h10m54 0h10v10m0 50v10H93m-54 0H29V92"
+              />
+            </g>
+            <path
+              d="M133 72h38m-8-8 8 8-8 8"
+              fill="none"
+              stroke="#216573"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <g fill="#ddece9" stroke="#afcecb">
+              <rect x="186" y="43" width="38" height="58" rx="7" />
+              <rect x="231" y="43" width="38" height="58" rx="7" />
+              <rect x="276" y="43" width="38" height="58" rx="7" />
+            </g>
+            <g stroke-linecap="round">
+              <path
+                stroke="#a9c8c5"
+                stroke-width="6"
+                d="M213 56h0M197 72h0m16 0h0M197 88h0m16 0h0M258 56h0m0 16h0M242 88h0m16 0h0M287 72h0m16 0h0M287 88h0m16 0h0"
+              />
+              <path stroke="#172f49" stroke-width="10" d="M197 56h0M242 56h0m0 16h0M287 56h0m16 0h0" />
+            </g>
+          </svg>
+        </aside>
         <aside class="llm-callout" id="chatgpt-example" aria-labelledby="chatgpt-title">
           <div class="callout-head">
             <h3 id="chatgpt-title">Why not just ask ChatGPT?</h3>
             <span class="callout-badge">2 single-page examples · Dec 2026</span>
           </div>
           <p class="callout-intro">
-            Modern frontier LLMs still cannot reliably read embossed Braille pages with vision alone—and even with Python
-            cropping and zoom tools, they take several minutes per page in the cloud, which is impractical when reading multiple
-            pages. For everyday Braille reading, Debrailler matches their tool-assisted accuracy in under a second, completely
-            offline on iPhone.
+            Modern frontier LLMs still cannot reliably read embossed Braille pages with vision alone. Even with Python tools for
+            cropping and zooming, they take several minutes per page in the cloud. That makes reading multiple pages
+            impractical. For everyday Braille reading, Debrailler matches their tool-assisted accuracy in under a second,
+            completely offline on iPhone.
           </p>
           <div class="callout-controls" hidden>
             <div class="callout-tabs" role="tablist" aria-label="Single-page comparison examples">
@@ -1075,10 +1096,14 @@ Hello, world!</textarea>
           </div>
           <p class="callout-note">
             <a
+              class="github"
               href="https://github.com/debrailler/debrailler-research/blob/main/docs/CHATGPT_COMPARISON.md"
               rel="external noreferrer"
-              >How we ran these tests</a
             >
+              <img src="assets/icons/github-invertocat.svg" width="28" height="28" alt="" />
+              How we ran these tests
+              <span aria-hidden="true">↗</span>
+            </a>
           </p>
         </aside>
       </section>
@@ -1141,8 +1166,8 @@ Hello, world!</textarea>
           <div class="guide-foot">
             <p><strong>Already have a photo?</strong> Choose a reader and tap <strong>Import from Photos</strong>.</p>
             <p>
-              <strong>In airplane mode?</strong> Your iPhone scans and translates offline. Debrailler doesn’t upload your photos
-              or text.
+              <strong>No connection?</strong> Your iPhone scans and translates offline. Debrailler doesn’t upload your photos or
+              text.
             </p>
           </div>
         </div>
