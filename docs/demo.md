@@ -14,9 +14,9 @@ The modules in `site/scripts/demo/` handle playback, input and the SVG view. `re
 
 Typing keeps the camera at the full view and raises only newly added dots with a shorter 320 ms rise and staggered starts. Neither schedule changes the order of the recognition data. WebGL stops requesting frames when the surface settles. Reduced motion and devices without WebGL use the completed static SVG.
 
-## Walkthrough rotation
+## Screenshot walkthroughs
 
-The local `walkthrough.js` carousel starts with Signs. It advances every 11 seconds while visible, outside hover and keyboard focus. Use **Pause** to stop it or select either walkthrough directly. A manual selection keeps rotation paused until you choose **Play** and leave the controls. Both motion preferences disable automatic rotation. The inactive slide is inert and hidden from screen readers. The fallback without JavaScript displays both sequences in full.
+The walkthrough starts with Signs. Choose Document or Signs to switch between the two sequences. Selection stays put until you change it. Each numbered step links to the full screenshot. The inactive sequence keeps its place in the layout but leaves the reading and tab order. Without JavaScript, both sequences appear in full.
 
 ## Manual review
 

@@ -82,17 +82,6 @@
   color: var(--muted);
   max-width: 55ch;
 }
-.languages i {
-  font-family: Book, "Noto Serif", Georgia, serif;
-}
-.languages i {
-  color: var(--ink);
-  font-size: 1.1em;
-}
-.cell {
-  font-family: system-ui, sans-serif;
-  color: var(--accent);
-}
 .languages table {
   text-align: left;
   border-collapse: collapse;
@@ -745,6 +734,15 @@
   color: var(--muted);
   text-wrap: pretty;
 }
+.callout-note .github {
+  color: var(--accent);
+  margin-left: -0.25rem;
+  white-space: normal;
+  max-width: 100%;
+}
+.callout-note .github img {
+  flex-shrink: 0;
+}
 .callout-footnote {
   margin-top: 0.35rem;
 }
@@ -954,14 +952,6 @@
 .guide-heading {
   margin-bottom: clamp(1.6rem, 3vw, 2.75rem);
 }
-.field-heading,
-.field-bottom {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.15rem 2rem;
-}
 .field-line {
   margin-top: 0.55rem;
   color: var(--muted);
@@ -975,24 +965,28 @@
 .guide-heading .kicker {
   color: var(--accent);
 }
-.photo-controls:not([hidden]),
-.photo-choices:not([hidden]) {
+.photo-controls:not([hidden]) {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  justify-content: space-between;
+  gap: 0.65rem;
+  width: min(100%, 14rem);
+  justify-self: center;
+  z-index: 1;
 }
 .photo-controls button {
-  width: 2.85rem;
-  height: 2.85rem;
-  border-radius: 50%;
-  border: 1px solid #839590;
+  width: 3.2rem;
+  height: 3.2rem;
   display: grid;
   place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid transparent;
 }
 .photo-controls button:hover,
 .photo-controls button:focus-visible {
-  color: var(--paper);
-  background-color: var(--ink);
+  background: var(--accent);
 }
 .photo-index {
   font-size: 1rem;
@@ -1016,7 +1010,7 @@
   touch-action: pan-y pinch-zoom;
 }
 .has-slides .photo-slide {
-  grid-area: 1/1;
+  grid-area: 2/1;
   grid-template-rows: auto 1fr;
 }
 .photo-slide[aria-hidden="true"] {
@@ -1125,53 +1119,6 @@
 .photo-credit a {
   color: var(--accent);
 }
-.field-bottom {
-  border-top: 1px solid #bdc3be;
-  padding-top: 1.2rem;
-  margin-top: clamp(1.45rem, 3vw, 2.5rem);
-}
-.field-bottom p {
-  font-size: 0.94rem;
-  color: var(--muted);
-  max-width: 48ch;
-  text-wrap: pretty;
-}
-.photo-choices button {
-  border: 2px solid transparent;
-  padding: 3px;
-  border-radius: 0.52rem;
-  width: clamp(3.5rem, 17.75vw, 5.5rem);
-}
-.photo-choices img {
-  display: block;
-  width: 100%;
-  height: clamp(2.6rem, 11.5vw, 3.6rem);
-  border-radius: 0.22rem;
-  object-fit: cover;
-}
-.photo-choices button[aria-pressed="true"] {
-  border-color: var(--accent);
-}
-.photo-choices button:hover {
-  background: #d0dcd9;
-}
-@media (max-width: 38rem) {
-  .field-heading {
-    margin-bottom: 1rem;
-  }
-  .photo-controls:not([hidden]) {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .photo-choices:not([hidden]) {
-    gap: 0.38rem;
-    width: 100%;
-    justify-content: space-between;
-  }
-  .photo-choices button {
-    width: 23%;
-  }
-}
 @media (min-width: 50rem) {
   .photo-slide,
   .has-slides .photo-slide {
@@ -1182,9 +1129,47 @@
   .photo-open {
     height: clamp(23rem, 35vw, 31rem);
   }
-  .field-bottom p {
-    max-width: 46%;
-    text-align: right;
+}
+
+/* When supported, share rows between the live controls and the overlapping
+   figures. The control row stays in place as captions change length. */
+@supports (grid-template-rows: subgrid) {
+  .has-slides .photo-slides {
+    grid-template-rows: auto auto 1fr;
+    gap: 1.1rem;
+  }
+  .has-slides .photo-slide {
+    grid-area: 1 / 1 / -1 / -1;
+    grid-template-rows: subgrid;
+    gap: inherit;
+  }
+  .photo-controls {
+    grid-area: 2 / 1;
+  }
+  .has-slides figcaption {
+    grid-row: 3;
+    justify-content: start;
+  }
+  @media (min-width: 50rem) {
+    .has-slides .photo-slides {
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      grid-template-rows: 1fr auto auto 1fr;
+      gap: 0 clamp(2rem, 4vw, 4.5rem);
+    }
+    .has-slides .photo-slide {
+      grid-template-columns: subgrid;
+    }
+    .has-slides .photo-open {
+      grid-area: 1 / 1 / -1;
+    }
+    .photo-controls:not([hidden]) {
+      grid-column: 2;
+      justify-self: start;
+      margin-bottom: clamp(1.4rem, 2.4vw, 2.25rem);
+    }
+    .has-slides figcaption {
+      grid-column: 2;
+    }
   }
 }
 .guide-foot {

@@ -25,23 +25,15 @@ test("four selected readings, correct credits and unchanged section order", asyn
   await expect(photos.locator(".field-line")).toHaveText(
     "There are cathedrals everywhere for those with the fingers to feel.",
   );
-  expect(
-    await photos
-      .locator(".photo-choices button")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => [
-          node.getAttribute("aria-controls"),
-          node.querySelector("img").getAttribute("src"),
-        ]),
-      ),
-  ).toEqual(images.map((k) => ["photo-" + k, "assets/images/field-" + k + ".webp"]));
+  await expect(photos.locator(".field-bottom, .photo-choices")).toHaveCount(0);
+  await expect(photos.getByRole("button")).toHaveCount(2);
   await expect(photos.locator(".read-text")).toHaveText(readings);
   await expect(photos.locator(".photo-credit a[rel~=license]")).toHaveText([
     "CC0 1.0",
     "CC BY-SA 2.5",
     "CC BY-SA 3.0",
   ]);
-  await expect(photos).toContainText("on Linux");
+  await expect(photos).not.toContainText("on Linux");
   await expect(photos).toContainText("iOS simulator");
   await expect(photos.locator("#photo-lugo .read-dots")).toContainText("⠨⠙⠑ ⠨⠇⠁ ⠨⠏⠇⠁⠵⠁");
   await expect(photos.locator("#photo-lugo .photo-credit")).toContainText("Cropped and resized");
@@ -56,7 +48,7 @@ test("four selected readings, correct credits and unchanged section order", asyn
   }
 });
 
-test("manual arrows, position, thumbnails, keyboard and full-size photo", async ({ page }) => {
+test("manual arrows, position, keyboard focus and full-size photo", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#scan-examples");
   const photos = page.locator("#scan-examples");
@@ -71,9 +63,7 @@ test("manual arrows, position, thumbnails, keyboard and full-size photo", async 
       readings[index],
     );
     await expect(photos.getByRole("figure")).toHaveCount(1);
-    await expect(photos.getByRole("button", { pressed: true })).toHaveAccessibleName(
-      "Show " + titles[index],
-    );
+    await expect(photos.getByRole("figure")).toHaveAccessibleName(titles[index]);
   }
   await check(0);
   await prev.click();
@@ -86,12 +76,11 @@ test("manual arrows, position, thumbnails, keyboard and full-size photo", async 
   await check(0);
   await next.press("ArrowRight");
   await check(1);
-  const thumb = photos.getByRole("button", { name: "Show " + titles[2] });
-  await thumb.click();
+  await next.press("Enter");
   await check(2);
-  await thumb.press("ArrowLeft");
+  await photos.getByRole("link", { name: /Enlarge photo/ }).press("ArrowLeft");
   await check(1);
-  await expect(photos.getByRole("button", { name: "Show " + titles[1] })).toBeFocused();
+  await expect(next).toBeFocused();
   await expect(photos.locator("[data-announcement]")).toContainText(readings[1]);
   const active = photos.getByRole("link", { name: /Enlarge photo/ });
   await active.focus();
@@ -144,6 +133,17 @@ test("all four frames are stable and static with reduced motion", async ({ page 
   for (const w of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width: w, height: 844 });
     const start = await root.boundingBox();
+    const controls = root.locator(".photo-controls");
+    const relativeControls = async () => {
+      const nav = await controls.boundingBox();
+      const gallery = await root.boundingBox();
+      return [nav.x - gallery.x, nav.y - gallery.y];
+    };
+    const startControls = await relativeControls();
+    for (const button of await controls.getByRole("button").all()) {
+      const box = await button.boundingBox();
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    }
     for (let i = 0; i < 4; i++) {
       await root.locator("[data-next]").click();
       const stats = await root.evaluate((el) => [
@@ -152,6 +152,7 @@ test("all four frames are stable and static with reduced motion", async ({ page 
         globalThis.document.documentElement.scrollWidth - globalThis.innerWidth,
       ]);
       expect(stats).toEqual([start.height, 0, 0]);
+      expect(await relativeControls()).toEqual(startControls);
     }
   }
 });
@@ -176,12 +177,13 @@ test("the illustrated guide and four photos work without scripts or motion", asy
     "translates offline",
   ])
     await expect(guide).toContainText(phrase);
+  await expect(guide).toContainText("No connection?");
+  await expect(guide).not.toContainText("In airplane mode?");
   await expect(guide.locator("img[alt='']")).toHaveCount(4);
   const photos = page.locator("#scan-examples");
   await expect(photos.locator(".read-text")).toHaveText(readings);
   await expect(photos.getByRole("figure")).toHaveCount(4);
   await expect(photos.locator(".photo-controls")).toBeHidden();
-  await expect(photos.locator(".photo-choices")).toBeHidden();
   for (const w of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width: w, height: 880 });
     for (const section of [photos, guide]) {

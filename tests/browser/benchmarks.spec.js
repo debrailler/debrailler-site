@@ -175,6 +175,11 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   await expect(callout.locator(".callout-badge")).toHaveText("2 single-page examples · Dec 2026");
   await expect(callout.locator(".callout-intro")).toContainText("cannot reliably read");
 
+  const intro = callout.locator(".callout-intro");
+  await expect(intro).toContainText("with vision alone. Even with Python");
+  await expect(intro).toContainText("several minutes per page in the cloud");
+  await expect(intro).toContainText("in under a second, completely offline on iPhone");
+  await expect(intro).not.toContainText("—");
   const ruTab = callout.locator("#tab-example-ru");
   const enTab = callout.locator("#tab-example-en");
   const ruPanel = callout.locator("#example-ru");
@@ -257,6 +262,10 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   await expect(ruPanel).toBeVisible();
 
   const methods = callout.getByRole("link", { name: "How we ran these tests" });
+  await expect(methods).toHaveAccessibleName("How we ran these tests");
+  await expect(methods.locator("img")).toHaveAttribute("src", "assets/icons/github-invertocat.svg");
+  await expect(methods.locator("img")).toHaveAttribute("alt", "");
+  await expect(methods.locator("span[aria-hidden=true]")).toHaveText("↗");
   await expect(methods).toHaveAttribute(
     "href",
     "https://github.com/debrailler/debrailler-research/blob/main/docs/CHATGPT_COMPARISON.md",

@@ -33,7 +33,7 @@ The preview includes the six optimized screenshots only. Select a screen to see 
 
 The bundled `site/vendor/three.mjs` uses Three.js 0.180.0 under the MIT license. The required notices are beside it. Fraunces, DM Sans and Noto Serif are served locally with their SIL Open Font Licenses in `site/assets/fonts/`. All six translated samples use the same text face, `examples.woff2`, a WOFF2 subset of Noto Serif Regular 2.015. The subset covers the full Russian alphabet and all sample glyphs including `й`, `ñ`, `ǐ` and `ǎ`. Its copyright line matches the accompanying OFL.
 
-The [GitHub brand guide](https://brand.github.com/foundations/logo) permits the Invertocat on links to GitHub profiles and projects. The four GitHub buttons use the original `GitHub Logos/SVG/GitHub_Invertocat_Black_Clearspace.svg` from [GitHub’s download](https://brand.github.com/GitHub_Logos.zip), saved unchanged as `site/assets/icons/github-invertocat.svg`. Its SHA-256 is `b5e2f4b3f953f075de7016faa952d6ce3ec7492aa7b32408505ec25857962d89`. GitHub and the Invertocat are trademarks of GitHub, Inc. The mark is decorative beside the link text. Debrailler uses its own app icon for every brand placement.
+The [GitHub brand guide](https://brand.github.com/foundations/logo) permits the Invertocat on links to GitHub profiles and projects. The GitHub links, including the shared comparison methodology link, use the original `GitHub Logos/SVG/GitHub_Invertocat_Black_Clearspace.svg` from [GitHub’s download](https://brand.github.com/GitHub_Logos.zip), saved unchanged as `site/assets/icons/github-invertocat.svg`. Its SHA-256 is `b5e2f4b3f953f075de7016faa952d6ce3ec7492aa7b32408505ec25857962d89`. GitHub and the Invertocat are trademarks of GitHub, Inc. The mark is decorative beside the link text. Debrailler uses its own app icon for every brand placement.
 
 To reproduce the Three.js subset in an isolated build folder, install `three@0.180.0` and `esbuild@0.25.11`. Copy `tools/three-exports.mjs` there and run the following command using that folder's installed esbuild. Normalize line endings to LF, trim trailing whitespace from the generated shader lines, and copy the output and Three.js license to `site/vendor/` after testing.
 
@@ -43,7 +43,7 @@ To reproduce the Three.js subset in an isolated build folder, install `three@0.1
 
 ## Braille you run into
 
-The carousel has four manually selected examples. Open a photograph for the larger display file. Use the arrow buttons, thumbnails, horizontal swipes or Left, Right, Home and End. Without JavaScript all four figures remain in order. Reduced motion disables the entrance transition. The iPhone walkthrough above the gallery is separate.
+The carousel has four manually selected examples. Open a photograph for the larger display file. Use the arrow buttons, horizontal swipes or Left, Right, Home and End. Without JavaScript all four figures remain in order. Reduced motion disables the entrance transition. The iPhone walkthrough above the gallery is separate.
 
 ### Photo and reading credits
 
@@ -52,13 +52,13 @@ The carousel has four manually selected examples. Open a photograph for the larg
 3. **National Museum of Australia, Canberra.** [NationalMuseumOfAustraliaBrailleOnExteriorPanelsMate.jpg](https://commons.wikimedia.org/wiki/File:NationalMuseumOfAustraliaBrailleOnExteriorPanelsMate.jpg) by AYArktos, Wikimedia Commons. The original and the resized display version are under [CC BY-SA 2.5 Generic](https://creativecommons.org/licenses/by-sa/2.5/). The four cells `⠍⠁⠞⠑` read `mate` in uncontracted English (`en-ueb-g1.ctb`). Full frame resized from 2048 × 1536 to 1480 × 1110.
 4. **Roman pool plaque in Lugo.** [Lugo 05-07.JPG](https://commons.wikimedia.org/wiki/File:Lugo_05-07.JPG) by P.Lameiro, Wikimedia Commons. The original and this cropped display adaptation are under [CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/). The first line reads `Piscina De La Plaza De Santa María` in Spanish (`es-g1.ctb`). The reader received the original 4272 × 2848 photo. The display crop retains all eight Braille lines, removing QR codes above and institutional marks below. It spans 4272 × 1758 pixels from (0, 824), resized to 2100 × 864.
 
-The three Commons images were converted to WebP and stripped of metadata. Small navigation thumbnails use CSS cover framing. The active photographs use contain framing. Photo-specific terms apply separately from the site code license. No endorsement is implied.
+The three Commons images were converted to WebP and stripped of metadata. The active photographs use contain framing. Photo-specific terms apply separately from the site code license. No endorsement is implied.
 
 **Publication review remains open.** The photo credits cover the photographs. They do not establish independent clearance of any protected basin design, façade artwork, plaque layout or underlying inscription. Confirm the applicable rights or exceptions for those elements before public marketing use. This branch is for private review.
 
 ### Reading evidence
 
-The basin, façade and plaque used full, unaltered Commons originals with their orientation applied. Each original matched the recorded Wikimedia SHA-1. The local v4 clean release candidate ran on Linux CPU with the region detector and fused factorized and hybrid cell readers. Liblouis back-translated the emitted cells with the iOS app’s tables listed above. No iPhone validation or unseen-set accuracy claim is made for these three readings. The browser only presents the selected outputs.
+The basin, museum and plaque are examples from the Signs reader running on Linux. The three reads used full, unaltered Commons originals with their orientation applied. Each original matched the recorded Wikimedia SHA-1. The local v4 clean release candidate ran on Linux CPU with the region detector and fused factorized and hybrid cell readers. Liblouis back-translated the emitted cells with the iOS app’s tables listed above. No iPhone validation or unseen-set accuracy claim is made for these three readings. The browser only presents the selected outputs.
 
 The Austin and Canberra cells matched the reference. Lugo had one disputed cell. On an enlarged view of the first line, the cell after the third word’s capital indicator has dots 1, 2 and 3 only, at approximately x = 1435 and y = 1270, 1300, 1330 in the original. The upper-right site is empty. The following word, Plaza, has an upper-right dot at the corresponding site in its P. This supports the reader’s `⠨⠇⠁` (La), where the reference says `⠨⠏⠁` (Pa). The reference remains unchanged.
 

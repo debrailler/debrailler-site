@@ -2,12 +2,10 @@
 export function setupFieldCarousel(root) {
   if (!root) return;
   const controls = root.querySelector(".photo-controls");
-  const rail = root.querySelector(".photo-choices");
   const deck = root.querySelector(".photo-slides");
   const slides = [...deck.querySelectorAll("figure")];
-  const thumbs = [...rail.querySelectorAll("button")];
-  if (slides.length < 2 || slides.length !== thumbs.length) return;
 
+  if (slides.length < 2) return;
   const previous = controls.querySelector("[data-prev]");
   const next = controls.querySelector("[data-next]");
   const count = controls.querySelector(".photo-index");
@@ -24,7 +22,6 @@ export function setupFieldCarousel(root) {
     slides.forEach((slide, i) => {
       slide.inert = i !== current;
       slide.setAttribute("aria-hidden", String(slide.inert));
-      thumbs[i].setAttribute("aria-pressed", String(i === current));
     });
     count.textContent = pad(current + 1) + " / " + pad(slides.length);
     const slide = slides[current];
@@ -40,7 +37,6 @@ export function setupFieldCarousel(root) {
   }
   previous.addEventListener("click", () => select(current - 1));
   next.addEventListener("click", () => select(current + 1));
-  thumbs.forEach((button, i) => button.addEventListener("click", () => select(i)));
   root.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const keys = {
@@ -52,7 +48,6 @@ export function setupFieldCarousel(root) {
     if (!Object.hasOwn(keys, event.key)) return;
     event.preventDefault();
     select(keys[event.key]);
-    if (rail.contains(event.target)) thumbs[current].focus({ preventScroll: true });
   });
 
   // Leave vertical panning and pinch zoom to the browser. A tap follows the image link.
@@ -60,6 +55,7 @@ export function setupFieldCarousel(root) {
   let swiped = false;
   deck.addEventListener("pointerdown", (e) => {
     swiped = false;
+    if (controls.contains(e.target)) return;
     start =
       e.isPrimary && e.pointerType !== "mouse"
         ? { x: e.clientX, y: e.clientY, id: e.pointerId }
@@ -104,5 +100,5 @@ export function setupFieldCarousel(root) {
   // Seed the initial position silently. Announce only user-initiated changes.
   select(0);
   announcement.setAttribute("aria-live", "polite");
-  controls.hidden = rail.hidden = false;
+  controls.hidden = false;
 }

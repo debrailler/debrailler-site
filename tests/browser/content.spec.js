@@ -30,6 +30,11 @@ test("the approved sections, examples and disabled store preview remain in place
     "Tap the suggestion to switch for this scan.",
   );
 
+  await expect(page.locator("#languages")).not.toContainText("In English, a single");
+  await expect(page.locator(".principles")).toContainText(
+    "Debrailler for iPhone is open source under the MIT license. Browse the code on GitHub.",
+  );
+  await expect(page.locator(".principles")).not.toContainText("private while");
   const store = page.locator(".store");
   await expect(store.locator("button")).toBeDisabled();
   await expect(store.locator("button")).toHaveAttribute("aria-describedby", "store-status");
@@ -54,11 +59,18 @@ test("only explicit links leave the site", async ({ page, baseURL }) => {
   const org = "https://github.com/debrailler";
   const links = page.locator("a.github");
   const destinations = await links.evaluateAll((nodes) => nodes.map((link) => link.href));
-  expect(destinations).toEqual([org, org, org + "/debrailler-research", org]);
-  await expect(page.locator('img[src="assets/icons/github-invertocat.svg"]')).toHaveCount(4);
+  const research = org + "/debrailler-research";
+  const methods = research + "/blob/main/docs/CHATGPT_COMPARISON.md";
+  expect(destinations).toEqual([org, org, research, methods, org]);
+  await expect(page.locator('img[src="assets/icons/github-invertocat.svg"]')).toHaveCount(5);
+  const labels = {
+    [org]: "GitHub",
+    [research]: "Research repo",
+    [methods]: "How we ran these tests",
+  };
   for (const [index, href] of destinations.entries()) {
     const link = links.nth(index);
-    await expect(link).toContainText(href === org ? "GitHub" : "Research repo");
+    await expect(link).toContainText(labels[href]);
     await expect(link.locator("img")).toHaveAttribute("src", "assets/icons/github-invertocat.svg");
     await expect(link.locator("img")).toHaveAttribute("alt", "");
     await expect(link.locator('span[aria-hidden="true"]')).toHaveText("↗");
@@ -70,11 +82,10 @@ test("all six linked screenshots have captions, attribution and the correct sequ
 }) => {
   await page.goto("/");
   const story = page.locator("#modes");
-  await expect(story.locator("#cycle")).toHaveAttribute("aria-label", "Pause walkthrough rotation");
+  await expect(story.locator("#cycle,.flow-arrow")).toHaveCount(0);
   await expect(story).toContainText("project photo of a Braille exercise on a wooden table");
   await expect(story).toContainText("Immanuel Giel, Wikimedia Commons (CC0)");
   await expect(story.locator("img")).toHaveCount(6);
-  await expect(story.locator(".flow-arrow")).toHaveCount(4);
   expect(await story.innerHTML()).not.toMatch(
     /illustrated sample|Library sign|library\.jpg|document\.webp/,
   );
@@ -84,7 +95,7 @@ test("all six linked screenshots have captions, attribution and the correct sequ
       "walk-" + mode,
     );
     const panel = story.locator("#walk-" + mode);
-    await expect(panel.locator(".flow-arrow")).toHaveCount(2);
+    await expect(panel.locator(".step-number")).toHaveText(["1", "2", "3"]);
     const prefix = mode === "signs" ? "sign" : "document";
     for (const [index, step] of ["start", "review", "result"].entries()) {
       const file = `assets/images/${prefix}-${step}.webp`;
