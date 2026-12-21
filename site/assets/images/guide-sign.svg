@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 212" fill="none">
+  <title>A sign viewed straight on</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#3F5872"/>
+      <stop offset="1" stop-color="#23384F"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".45" y2="1">
+      <stop stop-color="#FFF7E5"/>
+      <stop offset="1" stop-color="#F3E5C9"/>
+    </linearGradient>
+    <filter id="shade" x="-25%" width="155%" y="-25%" height="165%">
+      <feDropShadow dx="2" dy="5" stdDeviation="4" flood-color="#172F49" flood-opacity=".24"/>
+    </filter>
+
+  </defs>
+  <rect width="344" height="212" fill="url(#bg)"/>
+  <rect x="46" y="50" width="256" height="122" rx="10" fill="#A1B2C5" filter="url(#shade)"/>
+  <rect x="44" y="45" width="256" height="122" rx="10" fill="url(#paper)"/>
+  <g fill="#A1B2C5"><circle cx="60" cy="60" r="3.3"/><circle cx="284" cy="60" r="3.3"/></g>
+  <g stroke="#314E6A" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#B1C4CE" stroke-width="4" d="M83 132V80h39v52Z"/>
+    <path fill="#314E6A" stroke-width="3" d="M83 80l25-7v66l-25-7Z"/>
+    <circle cx="101" cy="106" r="2.6" fill="#FFF6E3" stroke="none"/>
+    <g stroke-width="6.5">
+    <path d="M161 96h0M171 106h0M189 96h0M189 116h0M199 96h0M199 116h0M217 106h0M227 96h0M245 106h0M245 116h0M255 96h0M255 106h0"/>
+    </g>
+  </g>
+</svg>
