@@ -59,13 +59,15 @@ test("only explicit links leave the site", async ({ page, baseURL }) => {
   const org = "https://github.com/debrailler";
   const links = page.locator("a.github");
   const destinations = await links.evaluateAll((nodes) => nodes.map((link) => link.href));
+  const core = org + "/debrailler-core";
   const research = org + "/debrailler-research";
   const methods = research + "/blob/main/docs/CHATGPT_COMPARISON.md";
-  expect(destinations).toEqual([org, org, research, methods, org]);
-  await expect(page.locator('img[src="assets/icons/github-invertocat.svg"]')).toHaveCount(5);
+  expect(destinations).toEqual([org, org, research, core, methods, org]);
+  await expect(page.locator('img[src="assets/icons/github-invertocat.svg"]')).toHaveCount(6);
   const labels = {
     [org]: "GitHub",
     [research]: "Research repo",
+    [core]: "Explore Debrailler Core on GitHub",
     [methods]: "How we ran these tests",
   };
   for (const [index, href] of destinations.entries()) {
@@ -124,5 +126,34 @@ test("both walkthroughs remain available without JavaScript", async ({ browser, 
   await expect(page.locator(".walk-controls")).toBeHidden();
   await expect(page.locator("#walk-signs")).toBeVisible();
   await expect(page.locator("#walk-document")).toBeVisible();
+  await page.close();
+});
+
+test("Core sits between the scores and the shared comparison, even without scripts", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto(baseURL + "#developers");
+  const core = page.getByRole("complementary", { name: "Build with Debrailler", exact: true });
+  await expect(core).toBeVisible();
+  await expect(
+    page.locator("#comparison > table.scores + #developers + #chatgpt-example"),
+  ).toHaveCount(1);
+  await expect(core.getByRole("heading", { level: 3 })).toHaveText("Build with Debrailler");
+  await expect(core).toContainText("portable ONNX model for documents");
+  await expect(core.locator("svg[aria-hidden=true][focusable=false]")).toHaveCount(1);
+  const link = core.getByRole("link", { name: "Explore Debrailler Core on GitHub", exact: true });
+  await expect(link).toHaveAttribute("href", "https://github.com/debrailler/debrailler-core");
+  await expect(link).toHaveAttribute("rel", "external noreferrer");
+  await link.focus();
+  await expect(link).toBeFocused();
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const box = await link.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
   await page.close();
 });

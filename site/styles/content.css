@@ -475,6 +475,60 @@
   margin-top: 0.12rem;
 }
 
+/* A document and the corresponding cells, between the two comparisons. */
+.core-break {
+  margin-top: clamp(1.8rem, 3vw, 2.8rem);
+  border-top: 1px solid var(--rule);
+  padding-top: clamp(1.7rem, 3vw, 2.7rem);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: start;
+  gap: 1.1rem;
+}
+.core-break h3 {
+  font-size: clamp(1.8rem, 2.8vw, 2.5rem);
+}
+.core-break p {
+  color: var(--muted);
+  margin-top: 0.6rem;
+  max-width: 59ch;
+  font-size: clamp(1rem, 1.3vw, 1.125rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.core-break .github {
+  max-width: 100%;
+  margin: 0.5rem 0 0 -0.24rem;
+  font-size: clamp(0.94rem, 1.25vw, 1.05rem);
+  line-height: 1.4;
+  white-space: normal;
+}
+.core-break .github img {
+  flex: none;
+}
+.core-art {
+  width: min(65%, 13.5rem);
+  height: auto;
+}
+@media (max-width: 21rem) {
+  .core-break .github {
+    font-size: 0.88rem;
+  }
+}
+@media (min-width: 44rem) {
+  .core-break {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+  .core-art {
+    flex: none;
+    width: min(32%, 20rem);
+    margin-right: 3%;
+  }
+}
+
 .llm-callout {
   margin-top: clamp(2rem, 4vw, 3.2rem);
   border: 1px solid #cddadd;
