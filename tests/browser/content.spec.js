@@ -148,8 +148,18 @@ test("Core sits between the scores and the shared comparison, even without scrip
   await expect(link).toHaveAttribute("rel", "external noreferrer");
   await link.focus();
   await expect(link).toBeFocused();
-  for (const width of [320, 390, 768, 1280]) {
+  for (const width of [320, 390, 768, 1280, 1680]) {
     await page.setViewportSize({ width, height: 900 });
+    const band = await core.boundingBox();
+    const table = await page.locator("#comparison > .scores").boundingBox();
+    const heading = await core.getByRole("heading").boundingBox();
+    const art = await core.locator("svg").boundingBox();
+    const callout = await page.locator("#chatgpt-example").boundingBox();
+    expect(band.x).toBe(0);
+    expect(band.width).toBe(width);
+    expect(heading.x).toBeCloseTo(table.x, 0);
+    expect(callout.x).toBeCloseTo(table.x, 0);
+    if (width >= 768) expect(art.x + art.width).toBeCloseTo(table.x + table.width, 0);
     const box = await link.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
