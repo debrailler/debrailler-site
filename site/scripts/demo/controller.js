@@ -4,7 +4,7 @@ import { recognize } from "../braille/recognition.js";
 import { createSurface } from "../rendering/surface.js";
 import { drawDiagram } from "./diagram.js";
 import { createPlayback, getPlaybackLabel } from "./playback.js";
-import { readers } from "./steps.js";
+import { describeStep, readers } from "./steps.js";
 
 const icons = {
   play: "M7 4l12 8-12 8Z",
@@ -17,9 +17,25 @@ function showValidation(input, error) {
   document.getElementById("counter").textContent =
     count > MAX_CHARACTERS ? "Over limit" : `${count} / ${MAX_CHARACTERS}`;
   const message = document.getElementById("message");
-  message.textContent = error;
+  if (message.textContent !== error) message.textContent = error;
   message.classList.toggle("invalid", Boolean(error && input.value));
-  input.setAttribute("aria-invalid", String(Boolean(error && input.value.trim())));
+  input.setAttribute("aria-invalid", String(Boolean(error)));
+}
+
+function showDots(rows) {
+  const list = document.getElementById("dot-list");
+  list.replaceChildren();
+  for (const row of rows) {
+    const item = document.createElement("li");
+    const cells = row.map((mask, index) => {
+      const dots = [1, 2, 3, 4, 5, 6].filter((dot) => mask & (1 << (dot - 1)));
+      if (!dots.length) return `Cell ${index + 1} is blank.`;
+      const label = dots.length === 1 ? "Dot" : "Dots";
+      return `Cell ${index + 1}. ${label} ${dots.join(", ")}.`;
+    });
+    item.textContent = cells.join(" ") || "Blank row.";
+    list.append(item);
+  }
 }
 
 function showTranscript(result) {
@@ -35,6 +51,7 @@ function showTranscript(result) {
 export function setupDemo(prefersReducedMotion) {
   const input = document.getElementById("sample");
   const visual = document.getElementById("visual");
+  const scene = document.getElementById("scene");
   const caption = document.getElementById("caption");
   const announcement = document.getElementById("announce");
   const stepButtons = [...visual.querySelectorAll(".stages button")];
@@ -57,10 +74,14 @@ export function setupDemo(prefersReducedMotion) {
       button.setAttribute("aria-pressed", String(Boolean(step && position === index)));
       button.classList.toggle("past", position < index);
     });
-    if (announce && step) {
-      announcement.textContent = atEnd
-        ? `Decoded text. ${result.text}`
-        : `${step.label}. ${step.caption}`;
+    if (step) {
+      const reader = readers[mode];
+      const position = `Step ${index + 1} of ${reader.steps.length}`;
+      const summary = `${reader.name}. ${position}. ${step.label}. ${describeStep(step, result)}`;
+      scene.setAttribute("aria-label", summary);
+      if (announce) announcement.textContent = summary;
+    } else {
+      scene.setAttribute("aria-label", caption.textContent);
     }
 
     play.querySelector("span").textContent = getPlaybackLabel(state);
@@ -69,6 +90,7 @@ export function setupDemo(prefersReducedMotion) {
     icon.setAttribute("d", atEnd ? icons.replay : action);
     icon.setAttribute("fill", atEnd ? "none" : "currentColor");
     skip.textContent = atEnd ? "View Braille" : "Skip to output";
+    skip.setAttribute("aria-controls", atEnd ? "transcript" : "scene");
     if (atEnd) skip.setAttribute("aria-haspopup", "dialog");
     else skip.removeAttribute("aria-haspopup");
   }
@@ -92,6 +114,7 @@ export function setupDemo(prefersReducedMotion) {
 
   function selectReader(nextMode) {
     if (mode === nextMode || !Object.hasOwn(readers, nextMode)) return;
+    const initial = !mode;
     mode = nextMode;
     visual.dataset.mode = mode;
     const reader = readers[mode];
@@ -101,10 +124,7 @@ export function setupDemo(prefersReducedMotion) {
       button.querySelector(".step-label").textContent = step.label;
     });
     updateSample({ opening: true });
-    if (result) {
-      const summary = prefersReducedMotion() ? `Decoded text. ${result.text}` : caption.textContent;
-      announcement.textContent = `${reader.name} reader. ${summary}`;
-    }
+    if (!initial && result) announcement.textContent = scene.getAttribute("aria-label");
   }
 
   input.addEventListener("input", (event) => {
@@ -114,15 +134,17 @@ export function setupDemo(prefersReducedMotion) {
   document.getElementById("reset").addEventListener("click", () => {
     input.value = input.defaultValue;
     updateSample({ opening: true });
-    input.focus({ preventScroll: true });
+    input.focus();
   });
   stepButtons.forEach((button, index) =>
     button.addEventListener("click", () => playback.select(index)),
   );
   play.addEventListener("click", playback.toggle);
   skip.addEventListener("click", () => {
-    if (playback.atEnd()) document.getElementById("transcript").showModal();
-    else playback.showOutput();
+    if (!playback.atEnd()) return playback.showOutput();
+    showDots(result.cells);
+    skip.focus({ preventScroll: true });
+    document.getElementById("transcript").showModal();
   });
   for (const radio of document.querySelectorAll("input[name=reader]")) {
     radio.addEventListener("change", () => {
@@ -131,7 +153,7 @@ export function setupDemo(prefersReducedMotion) {
   }
 
   selectReader(document.querySelector("input[name=reader]:checked").value);
-  surface.observe(document.getElementById("scene"), playback.setVisible);
+  surface.observe(scene, playback.setVisible);
 
   return function motionChanged() {
     surface.motionChanged();

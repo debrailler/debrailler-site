@@ -11,7 +11,7 @@ test("both readers share the sample and the accessible transcript", async ({ pag
   await expect(page.locator("#printed")).toHaveText("Room 204!");
   await expect(page.locator("#play")).toHaveText("First step");
   await page.locator("#play").click();
-  await expect(page.locator("#caption")).toHaveText("Straighten the page.");
+  await expect(page.locator("#scene")).toHaveAccessibleName(/Document.*Step 1 of 5.*Orient/);
   await page.locator("#play").click();
   await expect(page.locator("#heatmap")).toHaveCSS("opacity", "1");
   await expect(page.locator("#tiles rect")).toHaveCount(6);
@@ -36,6 +36,59 @@ test("both readers share the sample and the accessible transcript", async ({ pag
   expect(requests.some((url) => url.includes("three.mjs"))).toBe(false);
 });
 
+test("each reader describes its stages, cell positions and decoded text without animation", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const demo = page.locator("#demo");
+  const scene = demo.getByRole("img");
+  const status = demo.locator("#announce");
+  const sample = demo.getByRole("textbox", { name: /own text/i });
+  await expect(status).toHaveRole("status");
+  await expect(status).toBeEmpty();
+  await sample.fill("a b\nA");
+  await expect(status).toBeEmpty();
+  await expect(scene).toHaveAccessibleName(/5 cells in 2 rows/);
+  const steps = demo.getByRole("group", { name: /scan steps/i });
+  for (const reader of ["Document", "Signs"]) {
+    if (reader === "Signs") {
+      await demo.getByRole("radio", { name: "Document" }).press("ArrowRight");
+      await expect(demo.getByRole("radio", { name: reader })).toBeChecked();
+      await expect(status).toContainText(reader);
+    }
+    const play = demo.locator("#play");
+    for (let i = 1; i <= 5; i++) {
+      await play.press("Space");
+      const active = steps.getByRole("button", { pressed: true });
+      await expect(active).toHaveAccessibleName(/\S/);
+      const label = await active.innerText();
+      await expect(status).toContainText(reader + ". Step " + i + " of 5. " + label);
+      await expect(scene).toHaveAccessibleName(await status.innerText());
+      if (i === 2 && reader === "Document")
+        await expect(status).toContainText("5 dots across 6 tiles");
+      if (i === 4) await expect(status).toContainText("5 dots into 5 cells in 2 rows");
+    }
+    await expect(status).toContainText("a b A");
+    await page.keyboard.press("Tab");
+    const view = demo.getByRole("button", { name: /View Braille/ });
+    await expect(view).toBeFocused();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: /Braille.*text/i });
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+    await expect(dialog.locator("#raw")).toHaveText("⠁⠀⠃\n⠠⠁");
+    await page.keyboard.press("Tab");
+    if (!(await dialog.locator("details").evaluate((node) => node.open)))
+      await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("listitem")).toHaveText([
+      /Dot 1.*blank.*Dots 1, 2/,
+      /Dot 6.*Dot 1/,
+    ]);
+    await page.keyboard.press("Escape");
+    await expect(view).toBeFocused();
+  }
+});
+
 test("invalid input clears both renderers and Reset restores the sample", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -44,6 +97,8 @@ test("invalid input clears both renderers and Reset restores the sample", async 
   await expect(page.locator("#counter")).toHaveText("Over limit");
   await expect(input).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#raw")).toBeEmpty();
+  await expect(page.locator("#scene")).not.toHaveAccessibleName(/Hello/);
+  await expect(page.locator("#announce")).toBeEmpty();
   await expect(page.locator("#printed")).toBeEmpty();
   await expect(page.locator("#caps circle")).toHaveCount(0);
   await expect(page.locator(".stages button:disabled")).toHaveCount(5);
@@ -121,6 +176,7 @@ test("the SVG demo advances, pauses on selection and resumes without WebGL", asy
   await expect(page.locator("#relief")).toBeVisible();
   await page.clock.fastForward(1900);
   await expect(page.locator("#visual")).toHaveAttribute("data-stage", "heatmap");
+  await expect(page.locator("#announce")).toBeEmpty();
   await page.locator('[data-step="fit-grid"]').click();
   await page.clock.fastForward(20000);
   await expect(page.locator("#play")).toHaveText("Continue");
@@ -129,6 +185,7 @@ test("the SVG demo advances, pauses on selection and resumes without WebGL", asy
   await page.clock.runFor(4100);
   await expect(page.locator("#visual")).toHaveAttribute("data-stage", "output");
   await expect(page.locator("#play")).toHaveText("Replay demo");
+  await expect(page.locator("#announce")).toContainText("Hello, world!");
 });
 
 test("the system motion setting respects an existing manual preference", async ({ page }) => {

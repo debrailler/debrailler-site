@@ -341,6 +341,17 @@ textarea {
 .transcript p {
   color: var(--muted);
 }
+.transcript summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding-block: 0.65rem;
+}
+#dot-list {
+  padding-left: 1.65rem;
+}
+#dot-list li + li {
+  margin-top: 0.5rem;
+}
 #raw {
   font-family: system-ui, sans-serif;
   font-size: 1.35rem;

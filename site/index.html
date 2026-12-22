@@ -25,6 +25,17 @@
     <link rel="stylesheet" href="styles/walkthrough.css" />
     <link rel="stylesheet" href="styles/content.css" />
     <script type="module" src="scripts/main.js"></script>
+    <noscript>
+      <style>
+        .hero {
+          display: block;
+        }
+        .hero .editor,
+        .hero .visual {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <a class="skip" href="#demo-title">Skip to main content</a>
@@ -120,12 +131,12 @@ Hello, world!</textarea>
               </svg>
               <span>Play demo</span>
             </button>
-            <button type="button" id="skip" class="text-action" aria-controls="transcript">Skip to output</button>
+            <button type="button" id="skip" class="text-action" aria-controls="scene">Skip to output</button>
           </div>
           <span id="render-note" class="sr"></span>
         </div>
         <div class="visual" id="visual" data-mode="document" data-stage="orient">
-          <div class="scene" id="scene">
+          <div class="scene" id="scene" role="img" aria-label="Simulated Braille scan">
             <div class="camera" aria-hidden="true">
               <div class="mount" id="stack">
                 <div class="wall"></div>
@@ -193,7 +204,7 @@ Hello, world!</textarea>
               <span id="printed"></span>
             </div>
           </div>
-          <div class="stages" role="group" aria-label="Select a step to pause the illustration there">
+          <div class="stages" role="group" aria-label="Scan steps. Choose a step to pause the illustration.">
             <button type="button" aria-pressed="true">
               <span>
                 <svg viewBox="0 0 24 24" aria-hidden="true" class="filled">
@@ -263,6 +274,14 @@ Hello, world!</textarea>
           <dt>Decoded text</dt>
           <dd id="decoded" dir="ltr"></dd>
         </dl>
+        <details>
+          <summary>Raised dots by cell</summary>
+          <p>
+            Read each row from left to right. Dots 1, 2 and 3 run down the left column of a cell. Dots 4, 5 and 6 run down the
+            right.
+          </p>
+          <ol id="dot-list"></ol>
+        </details>
         <p>This illustration uses a small set of uncontracted English Braille and simulated dot positions.</p>
       </dialog>
       <section class="principles" aria-label="Privacy and source code">

@@ -1,6 +1,6 @@
 # Interactive illustration
 
-Try `Room 204!` in **Document** and select **Heatmap**, **Fit grid**, **Decode** and **Output**. Switch to **Signs** to see the same text on a mounted plaque. Choose **Locate**, **Crop** and **Cells** to follow the region reader. **View Braille** opens the transcript in a dialog. Close it with Escape or **Close**. **Replay demo** starts over, and **Reset** restores the original text. Switch on **Reduce motion** below the step controls to step manually. The system preference also applies.
+Try `Room 204!` in **Document** and select **Heatmap**, **Fit grid**, **Decode** and **Output**. Switch to **Signs** to see the same text on a mounted plaque. Choose **Locate**, **Crop** and **Cells** to follow the region reader. **View Braille** opens the transcript in a dialog. Close it with Escape or **Close**. **Replay demo** starts over, and **Reset** restores the original text. The scene description follows the selected step in both readers. Typing and initial autoplay stay quiet. A manually selected step announces its position and what the illustration shows. Open **Raised dots by cell** in the transcript for dot numbers and blank cells grouped by displayed row. Switch on **Reduce motion** below the step controls to step manually. The system preference also applies.
 
 ## Scope of the illustration
 

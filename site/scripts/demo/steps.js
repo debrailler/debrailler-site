@@ -28,3 +28,30 @@ export const readers = {
     ],
   },
 };
+
+// Describe the same measurements and layout used by the SVG and WebGL views.
+export function describeStep(step, result) {
+  const count = (n, term) => `${n} ${term}${n === 1 ? "" : "s"}`;
+  const dots = count(result.points.length, "dot");
+  const rows = count(result.cells.length, "row");
+  const layout = `${count(result.cells.flat().length, "cell")} in ${rows}`;
+  switch (step.id) {
+    case "orient":
+      return `An embossed sheet with ${layout} straightens.`;
+    case "scene":
+      return `A wall plaque shows “${result.text}” above ${layout}.`;
+    case "heatmap":
+      return `The heatmap highlights ${dots} across ${result.tiles.length} tiles.`;
+    case "locate":
+      return "A box surrounds the Braille below the printed label.";
+    case "crop":
+      return "The view zooms in on the dots and excludes the printed label.";
+    case "fit-grid":
+      return `Grid lines align ${layout}.`;
+    case "decode":
+    case "cells":
+      return `${step.caption} The outlines group ${dots} into ${layout}.`;
+    case "output":
+      return `Decoded text “${result.text}” from ${layout}. Choose View Braille for dot positions.`;
+  }
+}
