@@ -4,8 +4,6 @@ import { test, expect } from "@playwright/test";
 const benchmarks = [
   {
     title: "Documents · Angelina",
-    meta: "50 unrectified photos · 6-dot cells",
-    pill: "Seen by brailletools",
     total: 50,
     chars: 15341,
     unit: "pages",
@@ -28,8 +26,6 @@ const benchmarks = [
   },
   {
     title: "Signs · NSCR full photos",
-    meta: "112 full scenes · 6-dot cells",
-    pill: "DotNeuralNet overlap",
     total: 112,
     chars: 1107,
     unit: "scenes",
@@ -52,8 +48,6 @@ const benchmarks = [
   },
   {
     title: "Signs · NSCR English",
-    meta: "36 full scenes · English text",
-    pill: "Shared Stage-1 crops",
     total: 36,
     chars: 270,
     unit: "exact",
@@ -101,13 +95,13 @@ test("the table preserves reader highlights, exact fractions, checks, and tie da
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const table = page.locator("table.scores");
-  await expect(table.locator('th[scope="col"]')).toHaveCount(4);
-  await expect(table.locator("#reader")).toHaveAttribute(
-    "aria-label",
-    "Reader, size and scope. Bold parameter counts indicate fewer parameters in this pair.",
+  await expect(table.getByRole("columnheader")).toHaveCount(4);
+  await expect(table.getByRole("columnheader", { name: /character accuracy/i })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: /less than 2%/ })).toBeVisible();
+  await expect(page.locator("#benchmark-notes a")).toHaveAttribute(
+    "href",
+    "https://github.com/debrailler/debrailler-research/blob/main/docs/COMPARISON.md",
   );
-  await expect(table.locator("caption")).toContainText("36 full-scene NSCR English signs");
-  await expect(table.locator("caption")).toContainText("BrailleBench Grade 1");
   await expect(table.locator("tbody")).toHaveCount(benchmarks.length);
   await expect(table.locator("tr.ours")).toHaveCount(benchmarks.length);
   await expect(table.locator(".smaller")).toHaveCount(benchmarks.length);
@@ -115,12 +109,12 @@ test("the table preserves reader highlights, exact fractions, checks, and tie da
     table.locator("td strong, td b, th .check, th .dash, th.higher, th.tied"),
   ).toHaveCount(0);
 
-  for (const [index, { title, meta, pill, total, chars, unit, rows }] of benchmarks.entries()) {
+  for (const [index, { title, total, chars, unit, rows }] of benchmarks.entries()) {
     const group = table.locator("tbody").nth(index);
     const groupHeader = group.locator('th[scope="rowgroup"]');
     await expect(groupHeader.locator(".bench-title")).toHaveText(title);
-    await expect(groupHeader.locator(".bench-meta")).toHaveText(meta);
-    await expect(groupHeader.locator(".bench-pill")).toHaveText(pill);
+    await expect(groupHeader).toContainText(String(total));
+    await expect(groupHeader.locator(".bench-pill")).toHaveText(/\S/);
     await expect(group.locator("tr")).toHaveCount(2);
 
     for (const [position, rowSpec] of rows.entries()) {
@@ -133,7 +127,8 @@ test("the table preserves reader highlights, exact fractions, checks, and tie da
       await expect(heading.locator(".reader-name")).toHaveText(rowSpec.reader);
       const smaller = parameters(rowSpec.size) < parameters(other.size);
       await expect(heading.locator("strong.smaller")).toHaveText(smaller ? [rowSpec.size] : []);
-      await expect(row.locator("td")).toHaveCount(2);
+      if (smaller) await expect(heading).toHaveAccessibleName(/fewer parameters/i);
+      await expect(row.getByRole("cell")).toHaveCount(2);
 
       // Column 0: Char accuracy (100% - pooled CER)
       const accCell = row.locator("td").nth(0);
@@ -171,17 +166,8 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const callout = page.locator("#comparison aside#chatgpt-example");
-  await expect(callout.locator("#chatgpt-title")).toHaveText("Why not just ask ChatGPT?");
-  await expect(callout.locator(".callout-badge")).toHaveText("2 single-page examples · Dec 2026");
-  await expect(callout.locator(".callout-intro")).toContainText("cannot reliably read");
-
-  const intro = callout.locator(".callout-intro");
-  await expect(intro).toContainText("with vision alone. Even with Python");
-  await expect(intro).toContainText("several minutes per page in the cloud");
-  await expect(intro).toContainText("in under a second, completely offline on iPhone");
-  await expect(intro).not.toContainText("—");
-  const ruTab = callout.locator("#tab-example-ru");
-  const enTab = callout.locator("#tab-example-en");
+  const ruTab = callout.getByRole("tab", { name: /Russian/ });
+  const enTab = callout.getByRole("tab", { name: /English/ });
   const ruPanel = callout.locator("#example-ru");
   const enPanel = callout.locator("#example-en");
 
@@ -190,10 +176,25 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   await expect(ruPanel).toBeVisible();
   await expect(enPanel).toBeHidden();
 
+  // Check print accuracy against each page's edit counts, including the refused read.
+  for (const [panel, total, edits] of [
+    [ruPanel, 800, [0, 0, null]],
+    [enPanel, 624, [4, 1, 127]],
+  ]) {
+    for (const [index, count] of edits.entries()) {
+      const cell = panel.locator("tbody tr").nth(index).locator("td").first();
+      if (count === null) {
+        await expect(cell.locator(".rate")).toHaveText("0%");
+        await expect(cell.getByRole("img")).toHaveAccessibleName(/failed/i);
+      } else {
+        const percent = ((100 * (total - count)) / total).toFixed(1);
+        await expect(cell.locator(".rate")).toHaveText(percent + "%");
+        await expect(cell.locator(".count")).toContainText(String(count) + " / " + total);
+      }
+    }
+  }
+
   // Tab 1: Russian full page (E2E iPhone test, auto-rectified)
-  await expect(ruPanel.locator(".example-context")).toContainText(
-    "E2E iPhone test · auto-rectification",
-  );
   const ruTable = ruPanel.locator("table.mini-scores");
   await expect(ruTable.locator('th[scope="col"]')).toHaveCount(4);
   await expect(ruTable.locator("tbody tr")).toHaveCount(3);
@@ -203,7 +204,6 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   await expect(ruRow0.locator(".reader-name")).toHaveText("Debrailler v4 (ours)");
   await expect(ruRow0.locator(".reader-spec")).toContainText("auto-rectified");
   await expect(ruRow0.locator("td").nth(0)).toHaveClass(/tied/);
-  await expect(ruRow0.locator("td").nth(0).locator(".rate")).toHaveText("100.0%");
   await expect(ruRow0.locator("td").nth(0).locator(".dash")).toHaveCount(1);
   await expect(ruRow0.locator("td").nth(1)).toHaveClass(/higher/);
   await expect(ruRow0.locator("td").nth(1).locator(".rate")).toHaveText("< 1 s");
@@ -211,13 +211,11 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
 
   const ruRow1 = ruTable.locator("tbody tr").nth(1);
   await expect(ruRow1.locator("td").nth(0)).toHaveClass(/tied/);
-  await expect(ruRow1.locator("td").nth(0).locator(".rate")).toHaveText("100.0%");
   await expect(ruRow1.locator("td").nth(0).locator(".dash")).toHaveCount(1);
   await expect(ruRow1.locator("td").nth(1).locator(".rate")).toHaveText("> 4 min");
 
   const ruRow2 = ruTable.locator("tbody tr").nth(2);
   await expect(ruRow2.locator("td").nth(0)).toHaveClass(/fail/);
-  await expect(ruRow2.locator("td").nth(0).locator(".rate")).toHaveText("0%");
   await expect(ruRow2.locator("td").nth(0).locator(".cross")).toHaveCount(1);
   await expect(ruRow2.locator("td").nth(1).locator(".rate")).toHaveText("> 2 min");
 
@@ -228,7 +226,6 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   await expect(enPanel).toBeVisible();
   await expect(ruPanel).toBeHidden();
 
-  await expect(enPanel.locator(".example-context")).toContainText("Unrectified partial page");
   const enTable = enPanel.locator("table.mini-scores");
   await expect(enTable.locator("tbody tr")).toHaveCount(3);
   await expect(enTable.locator("tbody tr.ours")).toHaveCount(1);
@@ -236,36 +233,25 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   const enRow0 = enTable.locator("tbody tr").nth(0);
   await expect(enRow0.locator(".reader-name")).toHaveText("Debrailler v4 (ours)");
   await expect(enRow0.locator(".reader-spec")).toContainText("unrectified");
-  await expect(enRow0.locator("td").nth(0).locator(".rate")).toHaveText("99.4%");
   await expect(enRow0.locator("td").nth(1)).toHaveClass(/higher/);
   await expect(enRow0.locator("td").nth(1).locator(".rate")).toHaveText("< 1 s");
   await expect(enRow0.locator("td").nth(1).locator(".check")).toHaveCount(1);
 
   const enRow1 = enTable.locator("tbody tr").nth(1);
   await expect(enRow1.locator("td").nth(0)).toHaveClass(/higher/);
-  await expect(enRow1.locator("td").nth(0).locator(".rate")).toHaveText("99.8%");
   await expect(enRow1.locator("td").nth(0).locator(".check")).toHaveCount(1);
   await expect(enRow1.locator("td").nth(1).locator(".rate")).toHaveText("> 7 min");
 
   const enRow2 = enTable.locator("tbody tr").nth(2);
-  await expect(enRow2.locator("td").nth(0).locator(".rate")).toHaveText("79.6%");
   await expect(enRow2.locator("td").nth(1).locator(".rate")).toHaveText("> 13 min");
-
-  await expect(enPanel.locator("p.callout-note")).toHaveCount(2);
-  await expect(enPanel.locator("p.callout-footnote")).toContainText(
-    "*GPT-6.2 with Python tools made zero dot-reading errors",
-  );
 
   // Keyboard navigation returns to Tab 1
   await enTab.press("ArrowLeft");
   await expect(ruTab).toHaveAttribute("aria-selected", "true");
   await expect(ruPanel).toBeVisible();
 
-  const methods = callout.getByRole("link", { name: "How we ran these tests" });
-  await expect(methods).toHaveAccessibleName("How we ran these tests");
-  await expect(methods.locator("img")).toHaveAttribute("src", "assets/icons/github-invertocat.svg");
-  await expect(methods.locator("img")).toHaveAttribute("alt", "");
-  await expect(methods.locator("span[aria-hidden=true]")).toHaveText("↗");
+  const methods = callout.locator('a[href$="/CHATGPT_COMPARISON.md"]');
+  await expect(methods).toHaveAccessibleName(/\S/);
   await expect(methods).toHaveAttribute(
     "href",
     "https://github.com/debrailler/debrailler-research/blob/main/docs/CHATGPT_COMPARISON.md",

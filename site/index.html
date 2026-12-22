@@ -680,32 +680,26 @@ Hello, world!</textarea>
           pair, a yellow dash marks a tie, and bold parameter counts mark the smaller model.
         </p>
         <table class="scores" role="table" aria-labelledby="comparison-title" aria-describedby="measure">
-          <caption>
-            Blanks and failed calls count as full-length deletions. Document photos were run unrectified (without page-corner
-            warping). For the 36 full-scene NSCR English signs, Debrailler’s 8.9M Stage-1 detector located the Braille regions
-            and supplied the exact same padded crops to both Debrailler Stage 2 and BrailleQwen-2B (verified free of
-            printed-text leakage; 2 scenes included a Stage-1 false-positive box, one rejected by Debrailler Stage 2). A
-            supplementary replay on BrailleBench Grade 1 (BrailleQwen’s development set) is documented in the
-            <a href="https://github.com/debrailler/debrailler-research" rel="external noreferrer">benchmark notes</a
-            >.
-          </caption>
           <thead role="rowgroup">
             <tr role="row">
               <th role="columnheader" id="benchmark" scope="col">Benchmark</th>
+              <th role="columnheader" id="reader" scope="col">Reader · size &amp; scope</th>
               <th
                 role="columnheader"
-                id="reader"
+                id="char-accuracy"
                 scope="col"
-                aria-label="Reader, size and scope. Bold parameter counts indicate fewer parameters in this pair."
+                aria-label="Character accuracy, 100% minus pooled character error rate"
               >
-                Reader · size &amp; scope
-              </th>
-              <th role="columnheader" id="char-accuracy" scope="col">
-                <span class="col-title">Char accuracy <span>↑</span></span>
+                <span class="col-title">Char accuracy <span aria-hidden="true">↑</span></span>
                 <span class="col-sub">100% − pooled CER</span>
               </th>
-              <th role="columnheader" id="under-two" scope="col">
-                <span class="col-title">Reads &lt;2% err <span>↑</span></span>
+              <th
+                role="columnheader"
+                id="under-two"
+                scope="col"
+                aria-label="Reads with less than 2% error, including blanks and failed reads"
+              >
+                <span class="col-title">Reads &lt;2% err <span aria-hidden="true">↑</span></span>
                 <span class="col-sub">incl. blanks &amp; fails</span>
               </th>
             </tr>
@@ -733,7 +727,10 @@ Hello, world!</textarea>
             <tr role="row">
               <th role="rowheader" id="dataset-1-reader-2" scope="row" headers="dataset-1 reader">
                 <span class="reader-name">brailletools</span>
-                <span class="reader-spec"><strong class="smaller">5.22M</strong> · JS/ONNX CPU · 6-dot</span>
+                <span class="reader-spec"
+                  ><span class="sr">Fewer parameters in this pair. </span><strong class="smaller">5.22M</strong> · JS/ONNX CPU ·
+                  6-dot</span
+                >
               </th>
               <td role="cell" headers="dataset-1 dataset-1-reader-2 char-accuracy">
                 <span class="rate">92.0%</span>
@@ -754,7 +751,10 @@ Hello, world!</textarea>
               </th>
               <th role="rowheader" id="dataset-2-reader-1" scope="row" headers="dataset-2 reader">
                 <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
-                <span class="reader-spec"><strong class="smaller">25.62M</strong> · iPhone offline · full scene</span>
+                <span class="reader-spec"
+                  ><span class="sr">Fewer parameters in this pair. </span><strong class="smaller">25.62M</strong> · iPhone
+                  offline · full scene</span
+                >
               </th>
               <td role="cell" headers="dataset-2 dataset-2-reader-1 char-accuracy" class="higher">
                 <span class="rate"><span role="img" class="check" aria-label="Higher score in this pair"></span>87.0%</span>
@@ -789,7 +789,10 @@ Hello, world!</textarea>
               </th>
               <th role="rowheader" id="dataset-3-reader-1" scope="row" headers="dataset-3 reader">
                 <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
-                <span class="reader-spec"><strong class="smaller">25.62M</strong> · iPhone offline · Liblouis</span>
+                <span class="reader-spec"
+                  ><span class="sr">Fewer parameters in this pair. </span><strong class="smaller">25.62M</strong> · iPhone
+                  offline · Liblouis</span
+                >
               </th>
               <td role="cell" headers="dataset-3 dataset-3-reader-1 char-accuracy">
                 <span class="rate">94.8%</span>
@@ -816,6 +819,16 @@ Hello, world!</textarea>
             </tr>
           </tbody>
         </table>
+        <p id="benchmark-notes">
+          Blanks and failed calls count as full-length deletions. Document photos were run unrectified (without page-corner
+          warping). For the 36 full-scene NSCR English signs, Debrailler’s 8.9M Stage-1 detector located the Braille regions and
+          supplied the exact same padded crops to both Debrailler Stage 2 and BrailleQwen-2B (verified free of printed-text
+          leakage; 2 scenes included a Stage-1 false-positive box, one rejected by Debrailler Stage 2). A supplementary replay
+          on BrailleBench Grade 1 (BrailleQwen’s development set) is documented in the
+          <a href="https://github.com/debrailler/debrailler-research/blob/main/docs/COMPARISON.md" rel="external noreferrer"
+            >benchmark notes</a
+          >.
+        </p>
         <aside class="core-break" id="developers" aria-labelledby="core-title">
           <div>
             <h3 id="core-title">Build with <em>Debrailler</em></h3>
