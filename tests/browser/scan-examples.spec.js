@@ -14,6 +14,13 @@ test("the four readings retain their photo credits and local display files", asy
   await expect(photos).toHaveRole("region");
   await expect(photos).toHaveAccessibleName(/Braille/);
   await expect(photos.locator(".read-text")).toHaveText(readings);
+  const artwork = photos.getByRole("link", { name: /Formation, language, memory/ });
+  await expect(artwork).toHaveAccessibleDescription(/Hawkeye Glenn and Lizzie Martinez/);
+  await expect(artwork).toHaveAttribute(
+    "href",
+    "https://publicartarchive.org/art/formation-language-memory/d131be7e",
+  );
+  await expect(photos.getByRole("link", { name: /CC0 1\.0.*photograph/ })).toBeVisible();
   await expect(photos.locator(".photo-credit a[rel~=license]")).toHaveText([
     "CC0 1.0",
     "CC BY-SA 2.5",
@@ -60,6 +67,9 @@ test("manual arrows, position, keyboard focus and full-size photo", async ({ pag
     );
     await expect(photos.getByRole("figure")).toHaveCount(1);
     await expect(photos.getByRole("figure")).toHaveAccessibleName(title);
+    await expect(photos.getByRole("link", { name: /artwork record/ })).toHaveCount(
+      index === 0 ? 1 : 0,
+    );
   }
   await check(0);
   await prev.click();
