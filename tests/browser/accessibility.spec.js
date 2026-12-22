@@ -71,3 +71,47 @@ test("axe checks the expanded dot list and image dialog", async ({ page }) => {
   await page.getByRole("button", { name: /Enlarge photo/ }).click();
   await checkAccessibility(page);
 });
+
+test("private drafts work at the root and under a project path without external requests", async ({
+  page,
+  baseURL,
+}) => {
+  await page.goto("/");
+  await expect(page.locator('a[href*="privacy/"], a[href*="support/"]')).toHaveCount(0);
+
+  for (const prefix of ["", "debrailler-site/"]) {
+    const root = baseURL + prefix;
+    const unexpected = [];
+    // Serve the same static directory under either URL without changing the browser's base.
+    await page.route("**/*", (route) => {
+      const url = route.request().url();
+      if (url.startsWith(root)) return route.continue({ url: baseURL + url.slice(root.length) });
+      unexpected.push(url);
+      return route.abort();
+    });
+    await page.setViewportSize({ width: prefix ? 320 : 1280, height: 800 });
+    for (const name of ["privacy", "support"]) {
+      const response = await page.goto(root + name + "/");
+      expect(response.ok()).toBe(true);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+      await expect(page.locator("script, form, a[href^='mailto:']")).toHaveCount(0);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      const title = page.getByRole("heading", { level: 1 });
+      await expect(title).toBeFocused();
+      await expect(title).toHaveAccessibleName(new RegExp(name, "i"));
+      await page.evaluate(() => globalThis.document.fonts.ready);
+      await checkAccessibility(page);
+      expect(
+        await page.evaluate(() => globalThis.document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(page.viewportSize().width);
+    }
+    await page.getByRole("link", { name: "Privacy" }).click();
+    await expect(page).toHaveURL(root + "privacy/");
+    await page.getByRole("main").getByRole("link").click();
+    await expect(page).toHaveURL(root + "support/#contact");
+    await expect(page.locator("#support-email")).toBeVisible();
+    expect(unexpected).toEqual([]);
+    await page.unroute("**/*");
+  }
+});
