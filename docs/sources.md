@@ -43,7 +43,7 @@ To reproduce the Three.js subset in an isolated build folder, install `three@0.1
 
 ## Braille you run into
 
-The carousel has four manually selected examples. Open a photograph for the larger display file. Use the arrow buttons, horizontal swipes or Left, Right, Home and End. Without JavaScript all four figures remain in order. Reduced motion disables the entrance transition. The iPhone walkthrough above the gallery is separate.
+The carousel has four manually selected examples. Open a photograph in the same enlargement dialog as the walkthrough screenshots. Use the arrow buttons, horizontal swipes or Left, Right, Home and End. Without JavaScript all four figures remain in order. Reduced motion disables the entrance transition. The iPhone walkthrough above the gallery is separate.
 
 ### Photo and reading credits
 

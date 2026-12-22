@@ -11,10 +11,11 @@ export function setupFieldCarousel(root) {
   const count = controls.querySelector(".photo-index");
   const announcement = root.querySelector("[data-announcement]");
   const pad = (n) => String(n).padStart(2, "0");
-  let current = 0;
+  let current = -1;
   function select(index) {
     const target = (index + slides.length) % slides.length;
-    if (target !== current && slides[current].contains(document.activeElement)) {
+    if (target === current) return;
+    if (slides[current]?.contains(document.activeElement)) {
       // Focus must stay on a usable control when the current link goes inert.
       next.focus({ preventScroll: true });
     }
@@ -27,8 +28,9 @@ export function setupFieldCarousel(root) {
     const slide = slides[current];
     const label = slide.querySelector("h3").textContent;
     const reading = slide.querySelector(".read-text");
+    const context = slide.querySelector(".read-label").textContent;
     announcement.replaceChildren(
-      "Photo " + (current + 1) + " of " + slides.length + ". " + label + ". ",
+      "Photo " + (current + 1) + " of " + slides.length + ". " + label + ". " + context + ". ",
     );
     const spoken = document.createElement("span");
     spoken.lang = reading.lang;
@@ -50,7 +52,7 @@ export function setupFieldCarousel(root) {
     select(keys[event.key]);
   });
 
-  // Leave vertical panning and pinch zoom to the browser. A tap follows the image link.
+  // Leave vertical panning and pinch zoom to the browser. A tap opens the enlargement.
   let start = null;
   let swiped = false;
   deck.addEventListener("pointerdown", (e) => {

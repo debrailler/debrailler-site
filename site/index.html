@@ -26,17 +26,17 @@
     <link rel="stylesheet" href="styles/content.css" />
     <script type="module" src="scripts/main.js"></script>
   </head>
-  <body id="top">
-    <a class="skip" href="#doc">Skip to interactive illustration</a>
-    <header class="frame mast">
+  <body>
+    <a class="skip" href="#demo-title">Skip to main content</a>
+    <header id="top" class="frame mast" tabindex="-1">
       <a class="brand" href="#top">
         <img src="assets/icons/BrailleD.png" alt="" width="46" height="46" />
         Debrailler
       </a>
       <nav aria-label="Main">
-        <a href="#modes">Inside the app</a>
-        <a href="#languages">Languages</a>
-        <a href="#comparison">Results</a>
+        <a href="#modes-title">Inside the app</a>
+        <a href="#languages-title">Languages</a>
+        <a href="#comparison-title">Results</a>
         <a class="github" href="https://github.com/debrailler" rel="external noreferrer">
           <img src="assets/icons/github-invertocat.svg" width="28" height="28" alt="" />
           GitHub
@@ -47,7 +47,7 @@
     <main>
       <section class="frame hero" id="demo" aria-label="Interactive Braille illustration">
         <div class="introduction">
-          <h1>
+          <h1 id="demo-title" tabindex="-1">
             Read Braille
             <br />
             from a
@@ -296,15 +296,16 @@ Hello, world!</textarea>
         <div class="frame">
           <p class="kicker">Inside the iPhone app</p>
           <div class="walk-head">
-            <h2 id="modes-title">From camera to text</h2>
-            <div class="walk-controls" hidden role="group" aria-label="Choose a walkthrough">
-              <button type="button" data-walk="signs" aria-controls="walk-signs" aria-pressed="true">Signs</button>
-              <button type="button" data-walk="document" aria-controls="walk-document" aria-pressed="false">Document</button>
+            <h2 id="modes-title" tabindex="-1">From camera to text</h2>
+            <div class="walk-controls" hidden role="tablist" aria-label="App walkthrough">
+              <button type="button" id="tab-signs" role="tab" aria-controls="walk-signs" aria-selected="true">Signs</button>
+              <button type="button" id="tab-document" role="tab" aria-controls="walk-document" aria-selected="false">
+                Document
+              </button>
             </div>
           </div>
-          <p class="sr" role="status" id="walk-status"></p>
           <div class="walkthroughs">
-            <div class="walk" id="walk-signs" role="group" aria-label="Signs walkthrough">
+            <div class="walk" id="walk-signs" role="group" aria-labelledby="tab-signs">
               <h3 class="walk-title">Signs</h3>
               <ol class="modes" role="list" aria-label="Reading a sign">
                 <li>
@@ -365,7 +366,7 @@ Hello, world!</textarea>
               </ol>
               <p class="screen-note">Select a screen to enlarge it. Sign photo by Immanuel Giel, Wikimedia Commons (CC0).</p>
             </div>
-            <div class="walk" id="walk-document" role="group" aria-label="Document walkthrough">
+            <div class="walk" id="walk-document" role="group" aria-labelledby="tab-document">
               <h3 class="walk-title">Document</h3>
               <ol class="modes" role="list" aria-label="Reading an embossed page">
                 <li>
@@ -448,7 +449,7 @@ Hello, world!</textarea>
           </header>
           <p class="sr" aria-atomic="true" data-announcement></p>
           <div class="photo-slides">
-            <div class="photo-controls" hidden>
+            <div class="photo-controls" role="group" aria-label="Browse photos" hidden>
               <button type="button" data-prev aria-label="Previous photo">
                 <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
               </button>
@@ -575,7 +576,7 @@ Hello, world!</textarea>
       </section>
       <section class="frame languages" id="languages" aria-labelledby="languages-title">
         <div>
-          <h2 id="languages-title">
+          <h2 id="languages-title" tabindex="-1">
             Braille in
             <em>six languages</em>
           </h2>
@@ -663,7 +664,7 @@ Hello, world!</textarea>
       </section>
       <section class="comparison" id="comparison" aria-labelledby="comparison-title">
         <div class="results-title">
-          <h2 id="comparison-title">Reading accuracy</h2>
+          <h2 id="comparison-title" tabindex="-1">Reading accuracy</h2>
           <a
             class="github"
             href="https://github.com/debrailler/debrailler-research"
@@ -920,7 +921,7 @@ Hello, world!</textarea>
             </div>
           </div>
           <div class="callout-panels">
-            <div class="callout-panel" id="example-ru" role="tabpanel" aria-labelledby="tab-example-ru">
+            <div class="callout-panel" role="group" tabindex="0" id="example-ru" aria-labelledby="tab-example-ru">
               <p class="example-context">
                 <strong>E2E iPhone test · auto-rectification:</strong> One untouched 27-line Russian page with all four corners
                 visible (687 Braille cells, 800 translated print characters). Measured end-to-end on iPhone 15 Pro against
@@ -1014,7 +1015,7 @@ Hello, world!</textarea>
                 </p>
               </div>
             </div>
-            <div class="callout-panel" id="example-en" role="tabpanel" aria-labelledby="tab-example-en">
+            <div class="callout-panel" role="group" tabindex="0" id="example-en" aria-labelledby="tab-example-en">
               <p class="example-context">
                 <strong>Unrectified partial page:</strong> One private 23-line hand-embossed English page with a clipped corner
                 (644 Braille cells, 624 translated print characters), run unrectified against ChatGPT running GPT-6.2 at
@@ -1186,6 +1187,13 @@ Hello, world!</textarea>
         </div>
       </section>
     </main>
+    <dialog class="enlargement" id="enlargement" aria-labelledby="image-title">
+      <form method="dialog">
+        <h2 id="image-title"></h2>
+        <button type="submit" autofocus>Close</button>
+      </form>
+      <a>Open full-size image</a>
+    </dialog>
     <footer class="frame">
       <a class="brand" href="#top">
         <img src="assets/icons/BrailleD.png" alt="" width="36" height="36" />
@@ -1196,7 +1204,7 @@ Hello, world!</textarea>
         GitHub
         <span aria-hidden="true">↗</span>
       </a>
-      <a href="#demo">Back to demo</a>
+      <a href="#demo-title">Back to demo</a>
     </footer>
   </body>
 </html>

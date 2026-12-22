@@ -25,7 +25,8 @@ The illustration simulates recognition from typed text. It runs locally and keep
 | Input, playback or SVG annotations                | [demo/](site/scripts/demo/)                   |
 | Braille rules, wrapping or simulated measurements | [braille/](site/scripts/braille/)             |
 | Dot timing, camera, shaders or WebGL fallback     | [rendering/](site/scripts/rendering/)         |
-| App screenshot rotation                           | [walkthrough.js](site/scripts/walkthrough.js) |
+| Walkthrough and comparison tabs                   | [tabs.js](site/scripts/tabs.js)               |
+| Full-size photos and screenshots                  | [enlargement.js](site/scripts/enlargement.js) |
 
 The demo passes a sample through `emboss()` and `recognize()`. The SVG diagram and the optional Three.js renderer share the same page coordinates. Step IDs in JavaScript select the matching `data-stage` styles in [scene.css](site/styles/scene.css).
 

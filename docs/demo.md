@@ -16,7 +16,7 @@ Typing keeps the camera at the full view and raises only newly added dots with a
 
 ## Screenshot walkthroughs
 
-The walkthrough starts with Signs. Choose Document or Signs to switch between the two sequences. Selection stays put until you change it. Each numbered step links to the full screenshot. The inactive sequence keeps its place in the layout but leaves the reading and tab order. Without JavaScript, both sequences appear in full.
+The walkthrough starts with Signs. Choose Document or Signs to switch between the two sequences. Selection stays put until you change it. Use Left, Right, Home or End to change tabs. Each numbered step opens a larger screenshot. The gallery uses the same dialog. Escape or Close returns focus to the image control. The full-size link opens the original file. The inactive sequence keeps its place in the layout but leaves the reading and tab order. Without JavaScript, both sequences appear in full.
 
 ## Manual review
 

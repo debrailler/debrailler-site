@@ -261,6 +261,8 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   await expect(enTab).toHaveAttribute("aria-selected", "true");
   await expect(methods).toBeVisible();
   await page.keyboard.press("Tab");
+  await expect(enPanel).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(methods).toBeFocused();
 
   // Switching tabs keeps both the table top position and callout height completely stable

@@ -1,6 +1,30 @@
 import { test, expect } from "@playwright/test";
 
-test.use({ reducedMotion: "reduce" });
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+test("skip and navigation links focus the target headings", async ({ page }) => {
+  await page.goto("/");
+  const skip = page.getByRole("link", { name: /skip to main/i });
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "Document" })).toBeFocused();
+  const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
+  for (const link of await nav.locator('a[href^="#"]').all()) {
+    await link.press("Enter");
+    const target = page.locator(await link.getAttribute("href"));
+    await expect(target).toHaveRole("heading");
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+  }
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: /back to demo/i })
+    .press("Enter");
+  await expect(page.locator("h1")).toBeFocused();
+});
 
 test("the private preview blocks indexing and keeps the store inactive", async ({ page }) => {
   await page.goto("/");
@@ -63,7 +87,7 @@ test("all six linked screenshots have captions, attribution and the correct sequ
   await expect(story).toContainText("Immanuel Giel");
   await expect(story).toContainText("CC0");
   for (const mode of ["signs", "document"]) {
-    await expect(story.locator(`[data-walk="${mode}"]`)).toHaveAttribute(
+    await expect(story.locator(`[id="tab-${mode}"]`)).toHaveAttribute(
       "aria-controls",
       "walk-" + mode,
     );
@@ -84,10 +108,37 @@ test("the page fits a narrow phone, tablet and desktop without horizontal scroll
   page,
 }) => {
   await page.goto("/");
-  for (const width of [320, 390, 768, 800, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    const pageWidth = await page.locator("body").evaluate((body) => body.scrollWidth);
-    expect(pageWidth).toBeLessThanOrEqual(width);
+  await page.evaluate(() => globalThis.document.fonts.ready);
+  // Main clips decorative 3D layers. Check its contents too, since the page
+  // width alone cannot catch controls or table values running off the edge.
+  for (const scale of [100, 200]) {
+    await page.evaluate((size) => {
+      globalThis.document.documentElement.style.fontSize = size + "%";
+    }, scale);
+    for (const width of [320, 390, 768, 800, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overflow = await page
+        .locator("body, main, button, .scores, .mini-scores, .photo-slides, .rate, .count")
+        .evaluateAll((nodes) =>
+          nodes
+            .filter((node) => {
+              if (globalThis.getComputedStyle(node).visibility === "hidden") return false;
+              const box = node.getBoundingClientRect();
+              return (
+                box.left < -1 ||
+                box.right > globalThis.innerWidth + 1 ||
+                (node.tagName !== "BUTTON" && node.scrollWidth > node.clientWidth + 1)
+              );
+            })
+            .map((node) => [
+              node.id || node.className || node.tagName,
+              node.clientWidth,
+              node.scrollWidth,
+              node.getBoundingClientRect().right,
+            ]),
+        );
+      expect.soft(overflow, width + "px at " + scale + "% text").toEqual([]);
+    }
   }
 });
 
