@@ -1216,6 +1216,10 @@
 .photo-credit a {
   color: var(--accent);
 }
+.artwork-credit {
+  display: block;
+  margin-bottom: 0.35rem;
+}
 @media (min-width: 50rem) {
   .photo-slide,
   .has-slides .photo-slide {
