@@ -1,7 +1,7 @@
 import { setupDemo } from "./demo/controller.js";
-import { setupExamples } from "./examples.js";
+import { setupEnlargement } from "./enlargement.js";
 import { setupFieldCarousel } from "./field-carousel.js";
-import { setupWalkthrough } from "./walkthrough.js";
+import { setupTabs } from "./tabs.js";
 
 const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const checkbox = document.getElementById("reduce");
@@ -19,9 +19,10 @@ function syncMotion() {
 
 syncMotion();
 const refreshDemo = setupDemo(prefersReducedMotion);
-setupWalkthrough(document.getElementById("modes"));
-setupExamples(document.getElementById("chatgpt-example"));
+setupTabs(document.getElementById("modes"));
+setupTabs(document.getElementById("chatgpt-example"));
 setupFieldCarousel(document.getElementById("scan-examples"));
+setupEnlargement(document.getElementById("enlargement"));
 
 function motionChanged() {
   syncMotion();

@@ -1,11 +1,9 @@
-// Both single-page examples are readable without JavaScript. After enhancement,
-// tabs toggle between them in a shared grid so the table never jumps vertically.
-export function setupExamples(root) {
-  if (!root) return;
-  const controls = root.querySelector(".callout-controls");
+// Keep both panels in the grid to avoid a layout jump. Without script, both
+// are readable and the selector stays hidden.
+export function setupTabs(root) {
   const tabs = [...root.querySelectorAll('[role="tab"]')];
-  const panels = [...root.querySelectorAll('[role="tabpanel"]')];
-  if (!controls || tabs.length === 0 || tabs.length !== panels.length) return;
+  const panels = tabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")));
+  for (const panel of panels) panel.setAttribute("role", "tabpanel");
 
   function select(index, moveFocus = false) {
     tabs.forEach((tab, position) => {
@@ -21,6 +19,7 @@ export function setupExamples(root) {
   tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => select(index));
     tab.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       let next = null;
       if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
       else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
@@ -33,6 +32,6 @@ export function setupExamples(root) {
   });
 
   root.classList.add("tabbed");
-  controls.hidden = false;
+  tabs[0].closest("[hidden]").hidden = false;
   select(0);
 }

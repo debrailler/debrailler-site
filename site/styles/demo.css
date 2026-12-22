@@ -12,6 +12,7 @@
   justify-content: space-between;
 }
 .hero {
+  container-type: inline-size;
   padding-block: 1.15rem 2.1rem;
   display: grid;
   grid-template-columns: 100%;
@@ -89,6 +90,8 @@ h1 {
 .readers input:checked + span {
   background: white;
   color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   box-shadow:
     0 1px 4px #19375026,
     0 0 0 1px #142f4e08;
@@ -130,12 +133,13 @@ h1 {
   background: #ffffff;
   position: relative;
   border-radius: 0.9rem;
-  border: 1px solid #93a6b5;
+  border: 1px solid #6c8191;
   box-shadow: 0 2px 3px #51402808 inset;
 }
 .field:focus-within {
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px #1a697b90;
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 textarea {
   display: block;
@@ -311,33 +315,9 @@ textarea {
   font-size: 0.88rem;
 }
 .transcript {
-  color: var(--ink);
-  background: var(--paper);
   width: min(90vw, 30rem);
   max-height: 85dvh;
-  margin: auto;
   padding: 1.3rem 1.6rem 1.6rem;
-  border: 0;
-  border-radius: 1rem;
-  box-shadow: 0 1.5rem 4rem #07142436;
-  overflow: auto;
-}
-.transcript::backdrop {
-  background: #08162487;
-}
-.transcript form {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.2rem;
-}
-.transcript h2 {
-  font-size: 1.65rem;
-}
-.transcript button {
-  font-weight: 700;
-  color: var(--accent);
-  min-width: 44px;
 }
 .transcript dl {
   border-block: 1px solid var(--rule);
@@ -360,6 +340,17 @@ textarea {
 }
 .transcript p {
   color: var(--muted);
+}
+.transcript summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding-block: 0.65rem;
+}
+#dot-list {
+  padding-left: 1.65rem;
+}
+#dot-list li + li {
+  margin-top: 0.5rem;
 }
 #raw {
   font-family: system-ui, sans-serif;
@@ -439,7 +430,7 @@ textarea {
     left: calc(50% + 1.4rem);
   }
   .stages {
-    margin-inline: -0.75rem;
+    margin-inline: max(-0.75rem, -2.8vw);
   }
   .annotations {
     gap: 0 0.75rem;
@@ -471,9 +462,6 @@ textarea {
   }
   .stages button {
     font-size: 0.8rem;
-  }
-  .stages {
-    margin-inline: -0.9rem;
   }
   .field-foot {
     padding-inline: 0.64rem;
@@ -536,5 +524,27 @@ textarea {
   }
   .introduction {
     margin-top: 0.35rem;
+  }
+}
+
+@container (max-width: 17rem) {
+  .readers,
+  .field-title,
+  .field-foot,
+  .stages {
+    flex-wrap: wrap;
+  }
+  .readers label,
+  .stages button {
+    flex: 1 1 6rem;
+  }
+  .stages button:not(:last-child)::after {
+    display: none;
+  }
+  .primary {
+    min-width: 0;
+  }
+  .result .overline {
+    display: none;
   }
 }

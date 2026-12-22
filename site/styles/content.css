@@ -129,12 +129,10 @@
     column-gap: 7%;
   }
   .languages h2 {
-    max-width: 10ch;
     margin-bottom: 1.35rem;
   }
   .languages h2 em {
     display: block;
-    white-space: nowrap;
   }
 }
 
@@ -226,6 +224,7 @@
 
 /* Reading accuracy */
 .comparison {
+  container-type: inline-size;
   --section-space: clamp(2.5rem, 5vw, 5rem);
   display: grid;
   grid-template-columns: 1fr var(--frame-width) 1fr;
@@ -268,8 +267,7 @@
   font-size: clamp(1rem, 1.25vw, 1.125rem);
   margin-top: clamp(1.5rem, 3.3vw, 3.2rem);
 }
-.scores caption {
-  caption-side: bottom;
+#benchmark-notes {
   text-align: left;
   font-size: 0.94rem;
   line-height: 1.55;
@@ -362,7 +360,6 @@
   font-size: 0.74em;
   font-weight: 700;
   line-height: 1.35;
-  white-space: nowrap;
   background: #f5f9f9;
   color: var(--muted);
   border: 1px solid #cddadd;
@@ -448,7 +445,7 @@
   height: 0.14em;
   margin: 0 0.36em 0.25em 0.04em;
   border-radius: 1px;
-  background: #c58b18;
+  background: #99680b;
 }
 .cross {
   position: relative;
@@ -479,7 +476,6 @@
   display: block;
   color: var(--muted);
   font-size: 0.84em;
-  white-space: nowrap;
   margin-top: 0.12rem;
 }
 
@@ -663,6 +659,11 @@
   color: var(--ink);
 }
 @media (forced-colors: active) {
+  .dash,
+  .cross::before,
+  .cross::after {
+    background: CanvasText;
+  }
   .callout-tabs button[aria-selected="true"] {
     outline: 2px solid Highlight;
   }
@@ -763,7 +764,6 @@
   display: block;
   color: var(--muted);
   font-size: 0.82em;
-  white-space: nowrap;
   margin-top: 0.1rem;
 }
 .mini-scores td.higher {
@@ -839,12 +839,9 @@
 
 /* Move the shared benchmark title above each pair on phones. Preserve the
    semantic headers, reading order and both numeric columns in a single table. */
-@media (max-width: 45.99rem) {
-  .scores :is(thead, tbody, caption) {
+@container (max-width: 45.99rem) {
+  .scores :is(thead, tbody) {
     display: block;
-  }
-  .scores caption {
-    order: 1;
   }
   .scores {
     display: flex;
@@ -915,6 +912,7 @@
     border-top: 0;
   }
   .scores td {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -930,6 +928,7 @@
     margin-right: 0.28em;
   }
   .scores td .count {
+    text-wrap: pretty;
     font-size: 0.78rem;
   }
   #measure {
@@ -991,9 +990,6 @@
     text-align: left;
     padding: 0.52rem 0.65rem;
   }
-  .mini-scores tbody td.num .count {
-    white-space: normal;
-  }
   .mini-scores tbody td.runs {
     grid-column: 1 / -1;
     display: flex;
@@ -1014,6 +1010,28 @@
 @media (max-width: 41.99rem) {
   .results-title a {
     margin-left: -0.22rem;
+  }
+}
+
+/* Allow a separate reader row when enlarged text leaves too little room for
+   three columns. The header associations stay the same. */
+@container (max-width: 19rem) {
+  .scores tr,
+  .mini-scores thead tr,
+  .mini-scores tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #reader,
+  .scores th[scope="row"] {
+    grid-column: 1 / -1;
+  }
+  .scores td .rate,
+  .mini-scores td .rate {
+    white-space: normal;
+  }
+  .mini-scores tbody td.num,
+  .mini-scores thead th.num {
+    padding-inline: 0.25rem;
   }
 }
 
@@ -1053,8 +1071,8 @@
   z-index: 1;
 }
 .photo-controls button {
-  width: 3.2rem;
-  height: 3.2rem;
+  width: clamp(44px, 3.2rem, 20vw);
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -1072,10 +1090,11 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
   text-align: center;
-  min-width: 4.5rem;
+  min-width: 0;
 }
 .photo-slides {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
 }
 .photo-slide {

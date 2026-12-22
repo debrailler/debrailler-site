@@ -19,6 +19,7 @@ export function createPlayback(surface, prefersReducedMotion, onChange) {
   let visible = false;
   let paused = false;
   let timer;
+  let requested = false;
 
   function atEnd() {
     return index === steps.length - 1;
@@ -41,15 +42,18 @@ export function createPlayback(surface, prefersReducedMotion, onChange) {
     }
     timer = setTimeout(() => {
       index++;
-      refresh({ announce: true });
+      // Keep autoplay quiet. A requested replay announces its result once,
+      // without queuing speech faster than a screen reader can finish it.
+      refresh({ announce: requested && atEnd() });
     }, delay);
   }
 
   function reset(nextSteps) {
     steps = nextSteps;
+    requested = false;
     paused = false;
     index = prefersReducedMotion() && steps.length ? steps.length - 1 : 0;
-    refresh({ announce: prefersReducedMotion() });
+    refresh();
   }
 
   function select(nextIndex) {
@@ -63,6 +67,7 @@ export function createPlayback(surface, prefersReducedMotion, onChange) {
   function toggle() {
     if (!steps.length) return;
     if (prefersReducedMotion()) return select((index + 1) % steps.length);
+    requested = true;
     if (atEnd() || (!visible && !paused)) {
       index = 0;
       paused = false;
@@ -75,7 +80,7 @@ export function createPlayback(surface, prefersReducedMotion, onChange) {
     } else {
       paused = true;
       surface.pause();
-      refresh();
+      refresh({ announce: true });
     }
   }
 

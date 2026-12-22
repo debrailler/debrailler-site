@@ -25,7 +25,8 @@ The illustration simulates recognition from typed text. It runs locally and keep
 | Input, playback or SVG annotations                | [demo/](site/scripts/demo/)                   |
 | Braille rules, wrapping or simulated measurements | [braille/](site/scripts/braille/)             |
 | Dot timing, camera, shaders or WebGL fallback     | [rendering/](site/scripts/rendering/)         |
-| App screenshot rotation                           | [walkthrough.js](site/scripts/walkthrough.js) |
+| Walkthrough and comparison tabs                   | [tabs.js](site/scripts/tabs.js)               |
+| Full-size photos and screenshots                  | [enlargement.js](site/scripts/enlargement.js) |
 
 The demo passes a sample through `emboss()` and `recognize()`. The SVG diagram and the optional Three.js renderer share the same page coordinates. Step IDs in JavaScript select the matching `data-stage` styles in [scene.css](site/styles/scene.css).
 
@@ -41,7 +42,7 @@ npx playwright install chromium
 npm run check
 ```
 
-`npm run check` runs ESLint, Prettier, the Node tests and the Chromium suite. Playwright starts its own loopback server on port 4174. Use `npm run test:browser` for browser tests alone and `npm run format` to format the source. Review screenshot differences before updating the reference images.
+`npm run check` runs ESLint, Prettier, the Node tests and the Chromium suite. Playwright starts its own loopback server on port 4174. It checks keyboard navigation, focus, reflow and accessible names. The development-only axe scans cover the default and alternate panels and both dialogs. The static site loads no test dependencies. Use `npm run test:browser` for browser tests alone and `npm run format` to format the source. Review screenshot differences before updating the reference images.
 
 ## Further reading
 

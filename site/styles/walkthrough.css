@@ -1,4 +1,5 @@
 #modes {
+  container-type: inline-size;
   padding-block: clamp(2.8rem, 5vw, 5rem);
   background: linear-gradient(115deg, #203f5c, #142f49 65%);
   color: #fffefb;
@@ -21,6 +22,7 @@
 }
 .walk-controls:not([hidden]) {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.15rem;
   padding: 0.18rem;
   background: #102b41;
@@ -33,11 +35,11 @@
   padding: 0.45rem clamp(0.8rem, 1.4vw, 1.2rem);
   border-radius: 0.9rem;
 }
-.walk-controls button[aria-pressed="true"] {
+.walk-controls button[aria-selected="true"] {
   background: #d9f2ee;
   color: #14334d;
 }
-.walk-controls button:focus-visible {
+#modes :focus-visible {
   outline-color: #bcf7ea;
 }
 .walk-controls button:hover {
@@ -45,20 +47,20 @@
   text-underline-offset: 0.2em;
 }
 @media (forced-colors: active) {
-  .walk-controls button[aria-pressed="true"] {
+  .walk-controls button[aria-selected="true"] {
     outline: 2px solid Highlight;
   }
 }
 .walk-title {
   margin-top: 2rem;
 }
-.has-selector .walk-title {
+.tabbed .walk-title {
   display: none;
 }
-.has-selector .walkthroughs {
+.tabbed .walkthroughs {
   display: grid;
 }
-.has-selector .walk {
+.tabbed .walk {
   grid-area: 1/1;
   min-width: 0;
 }
@@ -193,5 +195,15 @@ li:last-child > .step-number::before {
   .screen-note {
     text-align: center;
     text-wrap: balance;
+  }
+}
+
+@container (max-width: 19rem) {
+  .modes li {
+    grid-template-columns: var(--marker) minmax(0, 1fr);
+    row-gap: 0.6rem;
+  }
+  .step-number {
+    grid-area: 1 / 1 / 3;
   }
 }

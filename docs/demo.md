@@ -1,6 +1,6 @@
 # Interactive illustration
 
-Try `Room 204!` in **Document** and select **Heatmap**, **Fit grid**, **Decode** and **Output**. Switch to **Signs** to see the same text on a mounted plaque. Choose **Locate**, **Crop** and **Cells** to follow the region reader. **View Braille** opens the transcript in a dialog. Close it with Escape or **Close**. **Replay demo** starts over, and **Reset** restores the original text. Switch on **Reduce motion** below the step controls to step manually. The system preference also applies.
+Try `Room 204!` in **Document** and select **Heatmap**, **Fit grid**, **Decode** and **Output**. Switch to **Signs** to see the same text on a mounted plaque. Choose **Locate**, **Crop** and **Cells** to follow the region reader. **View Braille** opens the transcript in a dialog. Close it with Escape or **Close**. **Replay demo** starts over, and **Reset** restores the original text. The scene description follows the selected step in both readers. Typing and initial autoplay stay quiet. A manually selected step announces its position and what the illustration shows. Open **Raised dots by cell** in the transcript for dot numbers and blank cells grouped by displayed row. Switch on **Reduce motion** below the step controls to step manually. The system preference also applies.
 
 ## Scope of the illustration
 
@@ -16,8 +16,10 @@ Typing keeps the camera at the full view and raises only newly added dots with a
 
 ## Screenshot walkthroughs
 
-The walkthrough starts with Signs. Choose Document or Signs to switch between the two sequences. Selection stays put until you change it. Each numbered step links to the full screenshot. The inactive sequence keeps its place in the layout but leaves the reading and tab order. Without JavaScript, both sequences appear in full.
+The walkthrough starts with Signs. Choose Document or Signs to switch between the two sequences. Selection stays put until you change it. Use Left, Right, Home or End to change tabs. Each numbered step opens a larger screenshot. The gallery uses the same dialog. Escape or Close returns focus to the image control. The full-size link opens the original file. The inactive sequence keeps its place in the layout but leaves the reading and tab order. Without JavaScript, both sequences appear in full.
 
 ## Manual review
 
-Check a narrow phone, desktop, high zoom, keyboard navigation, reduced motion and a WebGL 2 device. Compare the raw cells and decoded text in **Braille & text**. Try pausing mid-opening, editing a sample and switching readers while the camera is moving.
+Target WCAG 2.2 AA. Automated scans cover only part of the standard. Check a narrow phone, desktop, 200% text, 400% browser zoom, forced colors, reduced motion and a WebGL 2 device. Confirm that focus stays visible and all controls work with the keyboard. Compare the raw cells and decoded text in **Braille & text**. Try pausing mid-opening, editing a sample and switching readers while the camera is moving.
+
+With VoiceOver on iPhone and Mac, navigate by headings and landmarks. Use both readers, correct an invalid sample, step through a scan, then verify the decoded text and individual dot numbers. Check that typing and autoplay do not interrupt speech. Switch walkthroughs and comparison tabs, change gallery photos and listen for position, context and the reading in its language. Close each dialog and confirm focus returns to its opener. Navigate score cells by row and column, checking that the benchmark, reader, metric and result markers make sense without color.
