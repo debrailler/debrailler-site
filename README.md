@@ -42,7 +42,7 @@ npx playwright install chromium
 npm run check
 ```
 
-`npm run check` runs ESLint, Prettier, the Node tests and the Chromium suite. Playwright starts its own loopback server on port 4174. Use `npm run test:browser` for browser tests alone and `npm run format` to format the source. Review screenshot differences before updating the reference images.
+`npm run check` runs ESLint, Prettier, the Node tests and the Chromium suite. Playwright starts its own loopback server on port 4174. It checks keyboard navigation, focus, reflow and accessible names. The development-only axe scans cover the default and alternate panels and both dialogs. The static site loads no test dependencies. Use `npm run test:browser` for browser tests alone and `npm run format` to format the source. Review screenshot differences before updating the reference images.
 
 ## Further reading
 

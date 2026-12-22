@@ -20,4 +20,6 @@ The walkthrough starts with Signs. Choose Document or Signs to switch between th
 
 ## Manual review
 
-Check a narrow phone, desktop, high zoom, keyboard navigation, reduced motion and a WebGL 2 device. Compare the raw cells and decoded text in **Braille & text**. Try pausing mid-opening, editing a sample and switching readers while the camera is moving.
+Target WCAG 2.2 AA. Automated scans cover only part of the standard. Check a narrow phone, desktop, 200% text, 400% browser zoom, forced colors, reduced motion and a WebGL 2 device. Confirm that focus stays visible and all controls work with the keyboard. Compare the raw cells and decoded text in **Braille & text**. Try pausing mid-opening, editing a sample and switching readers while the camera is moving.
+
+With VoiceOver on iPhone and Mac, navigate by headings and landmarks. Use both readers, correct an invalid sample, step through a scan, then verify the decoded text and individual dot numbers. Check that typing and autoplay do not interrupt speech. Switch walkthroughs and comparison tabs, change gallery photos and listen for position, context and the reading in its language. Close each dialog and confirm focus returns to its opener. Navigate score cells by row and column, checking that the benchmark, reader, metric and result markers make sense without color.
