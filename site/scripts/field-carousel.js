@@ -29,13 +29,13 @@ export function setupFieldCarousel(root) {
     const label = slide.querySelector("h3").textContent;
     const reading = slide.querySelector(".read-text");
     const context = slide.querySelector(".read-label").textContent;
-    announcement.replaceChildren(
-      "Photo " + (current + 1) + " of " + slides.length + ". " + label + ". " + context + ". ",
-    );
     const spoken = document.createElement("span");
     spoken.lang = reading.lang;
     spoken.textContent = reading.textContent;
-    announcement.append(spoken);
+    announcement.replaceChildren(
+      `Photo ${current + 1} of ${slides.length}. ${label}. ${context}. `,
+      spoken,
+    );
   }
   previous.addEventListener("click", () => select(current - 1));
   next.addEventListener("click", () => select(current + 1));
