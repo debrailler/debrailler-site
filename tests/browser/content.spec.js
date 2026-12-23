@@ -4,13 +4,21 @@ test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 test("skip and navigation links focus the target headings", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator("h1")).toHaveAccessibleName("Read Braille from a photo");
   const skip = page.getByRole("link", { name: /skip to main/i });
   await page.keyboard.press("Tab");
   await expect(skip).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeFocused();
   await page.keyboard.press("Tab");
+  const explore = page.getByRole("link", { name: "Explore the iPhone app" });
+  await expect(explore).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("radio", { name: "Document" })).toBeFocused();
+  await explore.press("Enter");
+  await expect(page).toHaveURL(/#modes-title$/);
+  await expect(page.locator("#modes-title")).toBeFocused();
+  await expect(page.locator("#modes-title")).toBeInViewport();
   const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
   for (const link of await nav.locator('a[href^="#"]').all()) {
     await link.press("Enter");
@@ -65,6 +73,37 @@ test("only explicit links leave the site", async ({ page, baseURL }) => {
     await expect(link).toHaveAttribute("rel", /noreferrer/);
     await expect(link.locator("img")).toHaveAttribute("alt", "");
   }
+});
+
+test("only external websites open in new tabs, with advance notice", async ({ page }) => {
+  await page
+    .context()
+    .route("https://**/*", (route) =>
+      route.fulfill({ contentType: "text/html", body: "External site" }),
+    );
+  await page.goto("/");
+  const initial = page.url();
+  for (const link of await page.locator("a[href]").all()) {
+    const destination = new URL(await link.getAttribute("href"), initial);
+    if (!/^https?:$/.test(destination.protocol) || destination.origin === new URL(initial).origin) {
+      await expect(link).not.toHaveAttribute("target", "_blank");
+      continue;
+    }
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /\bexternal noopener noreferrer\b/);
+    await expect(link).toHaveAttribute("aria-describedby", /\bnew-tab\b/);
+  }
+  const credit = page.getByRole("link", { name: /artwork record/ });
+  await expect(credit).toHaveAccessibleDescription(
+    /Hawkeye Glenn and Lizzie Martinez.*Opens in a new tab/,
+  );
+  const [tab] = await Promise.all([page.waitForEvent("popup"), credit.press("Enter")]);
+  await tab.waitForLoadState();
+  await expect(tab).toHaveURL(await credit.getAttribute("href"));
+  expect(await tab.evaluate(() => globalThis.opener === null)).toBe(true);
+  expect(await tab.evaluate(() => globalThis.document.referrer)).toBe("");
+  await expect(page).toHaveURL(initial);
+  await tab.close();
 });
 
 test("translated examples retain their language and content", async ({ page }) => {
@@ -160,7 +199,7 @@ test("Core link stays accessible and aligned without scripts", async ({ browser,
   await expect(core.locator("svg[aria-hidden=true][focusable=false]")).toHaveCount(1);
   const link = core.getByRole("link", { name: /Debrailler Core/ });
   await expect(link).toHaveAttribute("href", "https://github.com/debrailler/debrailler-core");
-  await expect(link).toHaveAttribute("rel", "external noreferrer");
+  await expect(link).toHaveAttribute("rel", "external noopener noreferrer");
   await link.focus();
   await expect(link).toBeFocused();
   for (const width of [320, 390, 768, 1280, 1680]) {

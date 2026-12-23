@@ -21,7 +21,7 @@ test("both readers share the sample and the accessible transcript", async ({ pag
   await expect(page.locator("#crop")).toHaveCSS("opacity", "1");
   await page.getByRole("button", { name: "Cells" }).click();
   await expect(page.locator("#cell-outlines")).toHaveCSS("opacity", "1");
-  await page.getByRole("button", { name: "Skip to output" }).click();
+  await page.getByRole("button", { name: "Output", exact: true }).click();
   const view = page.getByRole("button", { name: "View Braille" });
   await expect(view).toHaveAttribute("aria-haspopup", "dialog");
   await view.press("Enter");
@@ -71,6 +71,11 @@ test("each reader describes its stages, cell positions and decoded text without 
     }
     await expect(status).toContainText("a b A");
     await page.keyboard.press("Tab");
+    await expect(demo.getByRole("checkbox", { name: "Reduce motion" })).toBeDisabled();
+    for (const step of await steps.getByRole("button").all()) {
+      await expect(step).toBeFocused();
+      await page.keyboard.press("Tab");
+    }
     const view = demo.getByRole("button", { name: /View Braille/ });
     await expect(view).toBeFocused();
     await page.keyboard.press("Enter");
@@ -86,6 +91,44 @@ test("each reader describes its stages, cell positions and decoded text without 
     ]);
     await page.keyboard.press("Escape");
     await expect(view).toBeFocused();
+  }
+});
+
+test("playback and motion sit together and the transcript preserves a paused step", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const play = page.locator("#play");
+  const motion = page.locator(".motion-option");
+  const view = page.getByRole("button", { name: "View Braille" });
+  const steps = page.locator(".stages button");
+  await expect(steps.locator('svg[aria-hidden="true"]')).toHaveCount(5);
+  await page.getByRole("button", { name: "Fit grid" }).press("Enter");
+  await expect(play).toHaveText("Continue");
+  await view.press("Enter");
+  await expect(page.locator("#decoded")).toHaveText("Hello, world!");
+  await page.keyboard.press("Escape");
+  await expect(view).toBeFocused();
+  await expect(page.locator("#visual")).toHaveAttribute("data-stage", "fit-grid");
+  await expect(play).toHaveText("Continue");
+  await play.focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("checkbox", { name: "Reduce motion" })).toBeFocused();
+  for (const width of [320, 390, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const a = await play.boundingBox();
+    const b = await motion.boundingBox();
+    expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2)).toBeLessThan(1);
+    for (const label of await steps.locator(".step-label").all()) {
+      const lines = await label.evaluate(
+        (el) => el.offsetHeight / parseFloat(globalThis.getComputedStyle(el).lineHeight),
+      );
+      expect(lines).toBeLessThan(1.1);
+    }
+    for (const element of [play, motion, view, ...(await steps.all())]) {
+      const box = await element.boundingBox();
+      expect(Math.min(box.height, box.width)).toBeGreaterThanOrEqual(44);
+    }
   }
 });
 
@@ -133,7 +176,7 @@ test("WebGL holds the opening on pause and restores the camera on skip", async (
     expect(await mount.evaluate((element) => element.style.transform)).toBe(held);
     await page.locator("#play").click();
     await expect(page.locator("#play")).toHaveText("Pause");
-    await page.locator("#skip").click();
+    await page.getByRole("button", { name: "Skip to output" }).click();
     await expect(page.locator(".camera")).not.toHaveClass(/opening/);
     expect(await mount.evaluate((element) => element.style.transform)).toBe("");
     await expect(page.locator("#play")).toHaveText("Replay demo");

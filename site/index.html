@@ -38,6 +38,7 @@
     </noscript>
   </head>
   <body>
+    <span id="new-tab" hidden>Opens in a new tab.</span>
     <a class="skip" href="#demo-title">Skip to main content</a>
     <header id="top" class="frame mast" tabindex="-1">
       <a class="brand" href="#top">
@@ -55,10 +56,15 @@
         <a href="#scan-examples-title">Photos</a>
         <a href="#languages-title">Languages</a>
         <a href="#comparison-title">Results</a>
-        <a class="github" href="https://github.com/debrailler" rel="external noreferrer">
+        <a
+          class="github"
+          href="https://github.com/debrailler"
+          rel="external noopener noreferrer"
+          target="_blank"
+          aria-describedby="new-tab"
+        >
           <img src="assets/icons/github-invertocat.svg" width="28" height="28" alt="" />
           GitHub
-          <span aria-hidden="true">↗</span>
         </a>
       </nav>
     </header>
@@ -67,9 +73,23 @@
         <div class="introduction">
           <h1 id="demo-title" tabindex="-1">
             Read Braille<br />
-            from a photo.
+            from a photo
           </h1>
           <p>Turn Braille on pages and signs into text, fully offline on your iPhone.</p>
+          <a class="explore" href="#modes-title">
+            Explore the iPhone app
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M10 2v15m-6-6 6 6 6-6" />
+            </svg>
+          </a>
         </div>
         <div class="editor">
           <div class="reader-choice">
@@ -136,7 +156,10 @@ Hello, world!</textarea>
               </svg>
               <span>Play demo</span>
             </button>
-            <button type="button" id="skip" class="text-action" aria-controls="scene">Skip to output</button>
+            <label class="motion-option">
+              <input id="reduce" type="checkbox" />
+              Reduce motion
+            </label>
           </div>
           <span id="render-note" class="sr"></span>
         </div>
@@ -219,18 +242,45 @@ Hello, world!</textarea>
             </div>
           </div>
           <div class="stages" role="group" aria-label="Scan steps. Choose a step to pause the illustration.">
-            <button type="button" aria-pressed="true"><span class="step-label">Orient</span></button>
-            <button type="button" aria-pressed="false"><span class="step-label">Heatmap</span></button>
-            <button type="button" aria-pressed="false"><span class="step-label">Fit grid</span></button>
-            <button type="button" aria-pressed="false"><span class="step-label">Decode</span></button>
-            <button type="button" aria-pressed="false"><span class="step-label">Output</span></button>
+            <button type="button" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="filled">
+                <circle cx="8" cy="5" r="2" />
+                <circle cx="16" cy="5" r="2" />
+                <circle cx="8" cy="12" r="2" />
+                <circle cx="16" cy="12" r="2" />
+                <circle cx="8" cy="19" r="2" />
+                <circle cx="16" cy="19" r="2" />
+              </svg>
+              <span class="step-label">Orient</span>
+            </button>
+            <button type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9V4h5M16 4h5v5M3 15v5h5m8 0h5v-5M4 12h16" />
+              </svg>
+              <span class="step-label">Heatmap</span>
+            </button>
+            <button type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 4h18v16H3zM9 4v16M15 4v16M3 9.3h18M3 14.7h18" />
+              </svg>
+              <span class="step-label">Fit grid</span>
+            </button>
+            <button type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 3H4v18h5M15 3h5v18h-5M9 8h.1M14 8h.1M9 12h.1M14 16h.1" />
+              </svg>
+              <span class="step-label">Decode</span>
+            </button>
+            <button type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 8V5h16v3M12 5v14M8 19h8" />
+              </svg>
+              <span class="step-label">Output</span>
+            </button>
           </div>
-          <p id="caption">Straighten the page.</p>
-          <div class="annotations">
-            <label class="motion-option">
-              <input id="reduce" type="checkbox" />
-              Reduce motion
-            </label>
+          <div class="readout">
+            <p id="caption">Straighten the page.</p>
+            <button type="button" id="skip" class="text-action" aria-controls="scene">Skip to output</button>
           </div>
           <p id="announce" class="sr" role="status" aria-atomic="true"></p>
         </div>
@@ -445,8 +495,9 @@ Hello, world!</textarea>
                   <span class="artwork-credit">
                     <a
                       href="https://publicartarchive.org/art/formation-language-memory/d131be7e"
-                      rel="external noreferrer"
-                      aria-describedby="austin-artists"
+                      rel="external noopener noreferrer"
+                      target="_blank"
+                      aria-describedby="austin-artists new-tab"
                       >Formation, language, memory<span class="sr"> artwork record</span></a
                     >
                     (2010)
@@ -456,13 +507,17 @@ Hello, world!</textarea>
                   Photo by
                   <a
                     href="https://commons.wikimedia.org/wiki/File:Braille_basin_-_Austin,_Texas_-_DSC09177.jpg"
-                    rel="external noreferrer"
+                    rel="external noopener noreferrer"
+                    target="_blank"
+                    aria-describedby="new-tab"
                     >Daderot</a
                   >
                   ·
                   <a
                     href="https://creativecommons.org/publicdomain/zero/1.0/"
-                    rel="license external noreferrer"
+                    rel="license external noopener noreferrer"
+                    target="_blank"
+                    aria-describedby="new-tab"
                     aria-label="CC0 1.0 for Daderot’s photograph"
                     >CC0 1.0</a
                   >
@@ -518,12 +573,20 @@ Hello, world!</textarea>
                 <p class="photo-credit">
                   <a
                     href="https://commons.wikimedia.org/wiki/File:NationalMuseumOfAustraliaBrailleOnExteriorPanelsMate.jpg"
-                    rel="external noreferrer"
+                    rel="external noopener noreferrer"
+                    target="_blank"
+                    aria-describedby="new-tab"
                     >AYArktos</a
                   >
                   ·
-                  <a href="https://creativecommons.org/licenses/by-sa/2.5/" rel="license external noreferrer">CC BY-SA 2.5</a> ·
-                  Resized
+                  <a
+                    href="https://creativecommons.org/licenses/by-sa/2.5/"
+                    rel="license external noopener noreferrer"
+                    target="_blank"
+                    aria-describedby="new-tab"
+                    >CC BY-SA 2.5</a
+                  >
+                  · Resized
                 </p>
               </figcaption>
             </figure>
@@ -547,9 +610,22 @@ Hello, world!</textarea>
                 <p class="read-text long-read" lang="es">Piscina De La Plaza De Santa María</p>
                 <p class="read-dots"><span class="sr">Raw Braille </span>⠨⠏⠊⠎⠉⠊⠝⠁ ⠨⠙⠑ ⠨⠇⠁ ⠨⠏⠇⠁⠵⠁ ⠨⠙⠑ ⠨⠎⠁⠝⠞⠁ ⠨⠍⠁⠗⠌⠁</p>
                 <p class="photo-credit">
-                  <a href="https://commons.wikimedia.org/wiki/File:Lugo_05-07.JPG" rel="external noreferrer">P.Lameiro</a> ·
-                  <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license external noreferrer">CC BY-SA 3.0</a> ·
-                  Cropped and resized
+                  <a
+                    href="https://commons.wikimedia.org/wiki/File:Lugo_05-07.JPG"
+                    rel="external noopener noreferrer"
+                    target="_blank"
+                    aria-describedby="new-tab"
+                    >P.Lameiro</a
+                  >
+                  ·
+                  <a
+                    href="https://creativecommons.org/licenses/by-sa/3.0/"
+                    rel="license external noopener noreferrer"
+                    target="_blank"
+                    aria-describedby="new-tab"
+                    >CC BY-SA 3.0</a
+                  >
+                  · Cropped and resized
                 </p>
               </figcaption>
             </figure>
@@ -568,10 +644,15 @@ Hello, world!</textarea>
           <div>
             <h2>Source code</h2>
             <p>Debrailler for iPhone uses the MIT license.</p>
-            <a class="github" href="https://github.com/debrailler" rel="external noreferrer">
+            <a
+              class="github"
+              href="https://github.com/debrailler"
+              rel="external noopener noreferrer"
+              target="_blank"
+              aria-describedby="new-tab"
+            >
               <img src="assets/icons/github-invertocat.svg" width="28" height="28" alt="" />
               Debrailler on GitHub
-              <span aria-hidden="true">↗</span>
             </a>
           </div>
         </div>
@@ -670,12 +751,13 @@ Hello, world!</textarea>
           <a
             class="github"
             href="https://github.com/debrailler/debrailler-research"
-            rel="external noreferrer"
+            rel="external noopener noreferrer"
+            target="_blank"
+            aria-describedby="new-tab"
             aria-label="Research repo on GitHub"
           >
             <img src="assets/icons/github-invertocat.svg" width="28" height="28" alt="" />
             Research repo
-            <span aria-hidden="true">↗</span>
           </a>
         </div>
         <p id="measure">
@@ -828,7 +910,11 @@ Hello, world!</textarea>
           supplied the exact same padded crops to both Debrailler Stage 2 and BrailleQwen-2B (verified free of printed-text
           leakage; 2 scenes included a Stage-1 false-positive box, one rejected by Debrailler Stage 2). A supplementary replay
           on BrailleBench Grade 1 (BrailleQwen’s development set) is documented in the
-          <a href="https://github.com/debrailler/debrailler-research/blob/main/docs/COMPARISON.md" rel="external noreferrer"
+          <a
+            href="https://github.com/debrailler/debrailler-research/blob/main/docs/COMPARISON.md"
+            rel="external noopener noreferrer"
+            target="_blank"
+            aria-describedby="new-tab"
             >benchmark notes</a
           >.
         </p>
@@ -839,10 +925,15 @@ Hello, world!</textarea>
               Read Braille in your own tools. Debrailler Core pairs a decoding library with separately packaged models,
               including a portable ONNX model for documents.
             </p>
-            <a class="github" href="https://github.com/debrailler/debrailler-core" rel="external noreferrer">
+            <a
+              class="github"
+              href="https://github.com/debrailler/debrailler-core"
+              rel="external noopener noreferrer"
+              target="_blank"
+              aria-describedby="new-tab"
+            >
               <img src="assets/icons/github-invertocat.svg" width="28" height="28" alt="" />
               Explore Debrailler Core on GitHub
-              <span aria-hidden="true">↗</span>
             </a>
           </div>
           <svg class="core-art" viewBox="0 0 316 144" width="316" height="144" aria-hidden="true" focusable="false">
@@ -896,13 +987,12 @@ Hello, world!</textarea>
         </aside>
         <aside class="llm-callout" id="chatgpt-example" aria-labelledby="chatgpt-title">
           <div class="callout-head">
-            <h3 id="chatgpt-title">How did ChatGPT compare?</h3>
-            <span class="callout-badge">2 single-page examples · Dec 2026</span>
+            <h3 id="chatgpt-title">Why not just ask ChatGPT?</h3>
+            <span class="callout-badge">Two examples · 20 Dec 2026</span>
           </div>
           <p class="callout-intro">
-            On these two pages, Debrailler translated the text offline in under a second per page on iPhone. ChatGPT with Python
-            tools matched its print accuracy on the Russian page and made three fewer edits on the English page. Each
-            tool-assisted run took several minutes.
+            Debrailler read each page offline in under a second. ChatGPT with Python took minutes, matched Debrailler’s print
+            accuracy in Russian and needed three fewer edits in English.
           </p>
           <div class="callout-controls" hidden>
             <div class="callout-tabs" role="tablist" aria-label="Single-page comparison examples">
@@ -924,16 +1014,14 @@ Hello, world!</textarea>
           <div class="callout-panels">
             <div class="callout-panel" role="group" tabindex="0" id="example-ru" aria-labelledby="tab-example-ru">
               <p class="example-context">
-                <strong>E2E iPhone test · auto-rectification:</strong> One untouched 27-line Russian page with all four corners
-                visible (687 Braille cells, 800 translated print characters). Measured end-to-end on iPhone 15 Pro against
-                ChatGPT running GPT-6.2 at extra-high reasoning.
+                27 lines, 687 Braille cells, 800 print characters. The app’s time includes automatic corner detection.
               </p>
               <table class="mini-scores" role="table" aria-labelledby="tab-example-ru">
                 <thead role="rowgroup">
                   <tr role="row">
                     <th role="columnheader" id="llm-ru-system" class="col-system" scope="col">System</th>
                     <th role="columnheader" id="llm-ru-accuracy" class="col-accuracy num" scope="col">
-                      Print accuracy <span aria-hidden="true">↑</span>
+                      Print accuracy&nbsp;<span aria-hidden="true">↑</span>
                     </th>
                     <th role="columnheader" id="llm-ru-time" class="col-time num" scope="col">
                       Time <span aria-hidden="true">↓</span>
@@ -945,7 +1033,7 @@ Hello, world!</textarea>
                   <tr role="row" class="ours">
                     <th role="rowheader" id="llm-ru-row-1" scope="row" headers="llm-ru-system">
                       <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
-                      <span class="reader-spec">7.83M · iPhone E2E · auto-rectified</span>
+                      <span class="reader-spec">7.83M · auto-rectified</span>
                     </th>
                     <td role="cell" headers="llm-ru-row-1 llm-ru-accuracy" class="num tied">
                       <span class="rate"
@@ -957,17 +1045,16 @@ Hello, world!</textarea>
                       <span class="rate"
                         ><span role="img" class="check" aria-label="Faster time in this example"></span>&lt; 1 s</span
                       >
-                      <span class="count">iPhone 15 Pro · 24 tiles</span>
+                      <span class="count">24 tiles</span>
                     </td>
                     <td role="cell" headers="llm-ru-row-1 llm-ru-runs" class="runs">
-                      <span class="runs-title">Offline on-device</span>
-                      <span class="runs-sub">Free · zero upload</span>
+                      <span class="runs-title">iPhone 15 Pro · offline</span>
                     </td>
                   </tr>
                   <tr role="row">
                     <th role="rowheader" id="llm-ru-row-2" scope="row" headers="llm-ru-system">
-                      <span class="reader-name">ChatGPT (GPT-6.2 xhigh)</span>
-                      <span class="reader-spec">Python cropping &amp; zoom tools</span>
+                      <span class="reader-name">ChatGPT</span>
+                      <span class="reader-spec">Python crop &amp; zoom</span>
                     </th>
                     <td role="cell" headers="llm-ru-row-2 llm-ru-accuracy" class="num tied">
                       <span class="rate"
@@ -977,57 +1064,44 @@ Hello, world!</textarea>
                     </td>
                     <td role="cell" headers="llm-ru-row-2 llm-ru-time" class="num">
                       <span class="rate">&gt; 4 min</span>
-                      <span class="count">cloud tool loop</span>
                     </td>
                     <td role="cell" headers="llm-ru-row-2 llm-ru-runs" class="runs">
                       <span class="runs-title">Cloud + sandbox</span>
-                      <span class="runs-sub">Upload required</span>
                     </td>
                   </tr>
                   <tr role="row">
                     <th role="rowheader" id="llm-ru-row-3" scope="row" headers="llm-ru-system">
-                      <span class="reader-name">ChatGPT (GPT-6.2 xhigh)</span>
-                      <span class="reader-spec">Vision only · no code tools</span>
+                      <span class="reader-name">ChatGPT</span>
+                      <span class="reader-spec">Vision only</span>
                     </th>
                     <td role="cell" headers="llm-ru-row-3 llm-ru-accuracy" class="num fail">
                       <span class="rate"><span role="img" class="cross" aria-label="Failed to read this page"></span>0%</span>
-                      <span class="count">refused to read</span>
+                      <span class="count">Refused to read</span>
                     </td>
                     <td role="cell" headers="llm-ru-row-3 llm-ru-time" class="num">
                       <span class="rate">&gt; 2 min</span>
-                      <span class="count">cloud reasoning</span>
                     </td>
                     <td role="cell" headers="llm-ru-row-3 llm-ru-runs" class="runs">
                       <span class="runs-title">Cloud</span>
-                      <span class="runs-sub">Upload required</span>
                     </td>
                   </tr>
                 </tbody>
               </table>
-              <div class="callout-notes">
-                <p class="callout-note">
-                  Single-page illustration, not a multi-page benchmark. Web search was disabled on both ChatGPT runs (20 Dec
-                  2026). Debrailler ran the shipping Release app end-to-end on iPhone 15 Pro with automatic four-corner
-                  detection untouched.
-                </p>
-                <p class="callout-note callout-footnote">
-                  *Normalized for comma spacing (raw Russian Braille omits the space after commas, while Liblouis inserts one);
-                  both systems matched all 27 lines with zero character errors.
-                </p>
-              </div>
+              <p class="callout-note">
+                *Debrailler and ChatGPT with Python matched all 27 lines after we accounted for spaces Liblouis adds after
+                commas.
+              </p>
             </div>
             <div class="callout-panel" role="group" tabindex="0" id="example-en" aria-labelledby="tab-example-en">
               <p class="example-context">
-                <strong>Unrectified partial page:</strong> One private 23-line hand-embossed English page with a clipped corner
-                (644 Braille cells, 624 translated print characters), run unrectified against ChatGPT running GPT-6.2 at
-                extra-high reasoning.
+                23 hand-embossed lines, 644 Braille cells, 624 print characters. One corner was clipped.
               </p>
               <table class="mini-scores" role="table" aria-labelledby="tab-example-en">
                 <thead role="rowgroup">
                   <tr role="row">
                     <th role="columnheader" id="llm-en-system" class="col-system" scope="col">System</th>
                     <th role="columnheader" id="llm-en-accuracy" class="col-accuracy num" scope="col">
-                      Print accuracy <span aria-hidden="true">↑</span>
+                      Print accuracy&nbsp;<span aria-hidden="true">↑</span>
                     </th>
                     <th role="columnheader" id="llm-en-time" class="col-time num" scope="col">
                       Time <span aria-hidden="true">↓</span>
@@ -1039,7 +1113,7 @@ Hello, world!</textarea>
                   <tr role="row" class="ours">
                     <th role="rowheader" id="llm-en-row-1" scope="row" headers="llm-en-system">
                       <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
-                      <span class="reader-spec">7.83M · Document reader · unrectified</span>
+                      <span class="reader-spec">7.83M · unrectified</span>
                     </th>
                     <td role="cell" headers="llm-en-row-1 llm-en-accuracy" class="num">
                       <span class="rate">99.4%</span>
@@ -1052,14 +1126,13 @@ Hello, world!</textarea>
                       <span class="count">24 tiles</span>
                     </td>
                     <td role="cell" headers="llm-en-row-1 llm-en-runs" class="runs">
-                      <span class="runs-title">Offline on-device</span>
-                      <span class="runs-sub">Free · zero upload</span>
+                      <span class="runs-title">iPhone · offline</span>
                     </td>
                   </tr>
                   <tr role="row">
                     <th role="rowheader" id="llm-en-row-2" scope="row" headers="llm-en-system">
-                      <span class="reader-name">ChatGPT (GPT-6.2 xhigh)</span>
-                      <span class="reader-spec">Python cropping &amp; zoom tools</span>
+                      <span class="reader-name">ChatGPT</span>
+                      <span class="reader-spec">Python crop &amp; zoom</span>
                     </th>
                     <td role="cell" headers="llm-en-row-2 llm-en-accuracy" class="num higher">
                       <span class="rate"
@@ -1069,17 +1142,15 @@ Hello, world!</textarea>
                     </td>
                     <td role="cell" headers="llm-en-row-2 llm-en-time" class="num">
                       <span class="rate">&gt; 7 min</span>
-                      <span class="count">cloud tool loop</span>
                     </td>
                     <td role="cell" headers="llm-en-row-2 llm-en-runs" class="runs">
                       <span class="runs-title">Cloud + sandbox</span>
-                      <span class="runs-sub">Upload required</span>
                     </td>
                   </tr>
                   <tr role="row">
                     <th role="rowheader" id="llm-en-row-3" scope="row" headers="llm-en-system">
-                      <span class="reader-name">ChatGPT (GPT-6.2 xhigh)</span>
-                      <span class="reader-spec">Vision only · no code tools</span>
+                      <span class="reader-name">ChatGPT</span>
+                      <span class="reader-spec">Vision only</span>
                     </th>
                     <td role="cell" headers="llm-en-row-3 llm-en-accuracy" class="num">
                       <span class="rate">79.6%</span>
@@ -1087,37 +1158,33 @@ Hello, world!</textarea>
                     </td>
                     <td role="cell" headers="llm-en-row-3 llm-en-time" class="num">
                       <span class="rate">&gt; 13 min</span>
-                      <span class="count">cloud reasoning</span>
                     </td>
                     <td role="cell" headers="llm-en-row-3 llm-en-runs" class="runs">
                       <span class="runs-title">Cloud</span>
-                      <span class="runs-sub">Upload required</span>
                     </td>
                   </tr>
                 </tbody>
               </table>
-              <div class="callout-notes">
-                <p class="callout-note">
-                  Single-page illustration, not a multi-page benchmark. Web search was disabled on both ChatGPT runs (20 Dec
-                  2026). All three rows are scored on translated English text (the vision-only Braille output was
-                  back-translated with the same Liblouis table).
-                </p>
-                <p class="callout-note callout-footnote">
-                  *GPT-6.2 with Python tools made zero dot-reading errors; its 1 character diff was rendering standalone ⠦ as a
-                  question mark instead of an opening quote.
-                </p>
-              </div>
+              <p class="callout-note">
+                *ChatGPT with Python read every cell correctly but printed ⠦ as a question mark instead of an opening quote. We
+                translated the vision-only output with the same Liblouis table.
+              </p>
             </div>
           </div>
+          <p class="callout-note">
+            These two pages don’t establish overall accuracy. Both ChatGPT modes required an upload and used GPT-6.2 with
+            extra-high reasoning and web search off.
+          </p>
           <p class="callout-note">
             <a
               class="github"
               href="https://github.com/debrailler/debrailler-research/blob/main/docs/CHATGPT_COMPARISON.md"
-              rel="external noreferrer"
+              rel="external noopener noreferrer"
+              target="_blank"
+              aria-describedby="new-tab"
             >
               <img src="assets/icons/github-invertocat.svg" width="28" height="28" alt="" />
               How we ran these tests
-              <span aria-hidden="true">↗</span>
             </a>
           </p>
         </aside>
@@ -1200,10 +1267,15 @@ Hello, world!</textarea>
         <img src="assets/icons/BrailleD.png" alt="" width="36" height="36" />
         Debrailler
       </a>
-      <a class="github" href="https://github.com/debrailler" rel="external noreferrer">
+      <a
+        class="github"
+        href="https://github.com/debrailler"
+        rel="external noopener noreferrer"
+        target="_blank"
+        aria-describedby="new-tab"
+      >
         <img src="assets/icons/github-invertocat.svg" width="28" height="28" alt="" />
         GitHub
-        <span aria-hidden="true">↗</span>
       </a>
       <a href="#demo-title">Back to demo</a>
     </footer>

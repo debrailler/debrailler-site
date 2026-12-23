@@ -282,8 +282,15 @@ footer > a:hover,
   height: 1.75rem;
   margin-right: 0.25rem;
 }
-.github span {
-  margin-left: 0.5rem;
+a[rel~="external"]::after {
+  content: "↗" / "";
+  display: inline-block;
+  font-size: 0.88em;
+  line-height: 1;
+  margin-inline-start: 0.25em;
+}
+.github[rel~="external"]::after {
+  margin-inline-start: 0.5em;
 }
 footer {
   padding-block: 1.6rem;

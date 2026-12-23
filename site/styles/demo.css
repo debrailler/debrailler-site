@@ -27,6 +27,32 @@ h1 {
   color: var(--muted);
   text-wrap: balance;
 }
+.explore {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.15rem;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: clamp(1.125rem, 2.2vw, 2rem);
+  padding: 0.875rem 1.35rem;
+  border-radius: 3rem;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.explore svg {
+  flex: none;
+}
+.explore:hover {
+  background: var(--accent);
+}
+@media (forced-colors: active) {
+  .explore {
+    border: 1px solid LinkText;
+  }
+}
 .scene {
   grid-area: 2 / 1;
   margin-block: 1.7rem 2rem;
@@ -192,8 +218,9 @@ textarea {
   height: 1rem;
 }
 .text-action {
-  min-width: min(100%, 6.6rem);
-  font-size: 0.96rem;
+  flex: none;
+  max-width: 100%;
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 0.3rem;
   text-decoration-color: #9c9c9d;
@@ -216,6 +243,10 @@ textarea {
   align-items: stretch;
 }
 .stages button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   flex: 1;
   min-width: 0;
   border-top: 2px solid var(--rule);
@@ -223,6 +254,11 @@ textarea {
   line-height: 1.25;
   color: var(--muted);
   transition: border-color 0.24s;
+}
+.stages svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
 }
 .stages button.past {
   border-color: #99c5c6;
@@ -235,17 +271,20 @@ textarea {
 .stages button[aria-pressed="true"] span {
   font-weight: 700;
 }
-#caption,
-.annotations {
+.motion-option,
+.readout {
   color: var(--muted);
   font-size: 0.9rem;
 }
-#caption {
-  text-align: center;
-  text-wrap: balance;
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
 }
-.annotations {
-  justify-self: center;
+#caption {
+  text-wrap: balance;
 }
 .transcript {
   font-size: 0.9rem;
@@ -285,17 +324,12 @@ textarea {
     gap: 0.3rem;
   }
   .stages {
-    grid-column: 1 / 7;
+    grid-column: 1 / 8;
   }
-  #caption {
-    grid-column: 7 / 11;
-    padding-inline: 0.5rem;
-  }
-  .annotations {
-    grid-column: 11 / -1;
-    width: max-content;
-    max-width: max(8rem, 13vw);
-    justify-self: end;
+  .readout {
+    grid-column: 8 / -1;
+    justify-content: end;
+    column-gap: clamp(1.25rem, 2.5vw, 3rem);
   }
 }
 @container (min-width: 28.01rem) and (max-width: 46rem) {
@@ -306,6 +340,7 @@ textarea {
   .actions {
     grid-column: 1 / -1;
     justify-content: center;
+    gap: 0.5rem 1.35rem;
     margin-top: 0;
   }
 }
@@ -317,6 +352,7 @@ textarea {
   }
   .actions {
     margin-top: 0;
+    gap: 0.25rem 0.5rem;
   }
   .reader-choice {
     display: flex;
@@ -334,20 +370,22 @@ textarea {
     margin-bottom: 0;
   }
 }
-@container (max-width: 19rem) {
+@container (max-width: 21rem) {
   .stages {
     flex-wrap: wrap;
   }
   .stages button {
-    flex: 1 1 3.25rem;
+    flex: 1 1 3rem;
+  }
+  .stages button[data-step="heatmap"] {
+    flex-basis: 3.9rem;
   }
   .primary {
     width: auto;
     font-size: 0.9rem;
   }
-  .text-action {
-    font-size: 0.88rem;
-    min-width: 0;
+  .readout {
+    font-size: 0.85rem;
   }
 }
 .transcript {
@@ -394,17 +432,21 @@ textarea {
   letter-spacing: 0.1em;
 }
 
-@container (max-width: 46rem) {
-  .stages {
+@container (max-width: 55rem) {
+  .stages,
+  .readout {
     grid-column: 1/-1;
   }
-  #caption {
-    grid-column: 1/-1;
+  .readout {
     margin-top: 0.4rem;
+    justify-content: space-between;
+    column-gap: 0.75rem;
   }
-  .annotations {
-    grid-column: 1/-1;
-    justify-self: center;
-    max-width: 100%;
+}
+@container (max-width: 32rem) {
+  .stages button {
+    flex-direction: column;
+    padding-block: 0.65rem 0.25rem;
+    gap: 0.3rem;
   }
 }
