@@ -263,3 +263,19 @@ test("a late Three.js import cannot restart a demo after reduced motion is enabl
   await expect(page.locator("#visual")).toHaveAttribute("data-stage", "output");
   await expect(page.locator("#play")).toHaveText("First step");
 });
+
+test("the loaded demo can change readers without another connection", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".webgl #paper")).toBeVisible();
+  const failed = [];
+  page.on("requestfailed", (request) => failed.push(request.url()));
+  await page.context().setOffline(true);
+  await page.locator("#sample").fill("Room 204!");
+  for (const id of ["signs", "doc"]) {
+    await page.locator("#" + id).check();
+    await page.locator("#skip").click();
+    await expect(page.locator("#printed")).toHaveText("Room 204!");
+    await page.locator("#scene").screenshot();
+  }
+  expect(failed).toEqual([]);
+});

@@ -69,6 +69,7 @@ export function setupDemo(prefersReducedMotion) {
   function showStep(state) {
     const { step, index, atEnd, playing, announce } = state;
     visual.dataset.stage = step?.id ?? "empty";
+    surface.setCurved(mode === "document" && (step?.id === "orient" || atEnd));
     caption.textContent = step?.caption ?? "Waiting for a sample.";
     stepButtons.forEach((button, position) => {
       button.setAttribute("aria-pressed", String(Boolean(step && position === index)));

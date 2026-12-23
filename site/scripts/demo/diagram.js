@@ -10,12 +10,30 @@ function appendShape(parent, type, attributes) {
   return shape;
 }
 
+// The static view follows the same projection as the relaxed WebGL page.
+// Keep the original SVG coordinates for all flat measurement stages.
+function project(x, y) {
+  const u = (2 * x) / WIDTH - 1;
+  const v = 1 - (2 * y) / HEIGHT;
+  const wave = Math.sin(3.28 * u - 0.22);
+  return [(WIDTH / 2) * (1 + 0.91 * u + 0.06 * v), (HEIGHT / 2) * (1 - 0.7 * v + 0.245 * wave)];
+}
+
+const edge = Array.from({ length: 97 }, (_, i) => (i * WIDTH) / 96);
+const outline = [
+  ...edge.map((x) => project(x, 0)),
+  ...edge.reverse().map((x) => project(x, HEIGHT)),
+];
+document.getElementById("curved-sheet").setAttribute("d", "M" + outline.join("L") + "Z");
+
 // Keep existing SVG nodes across edits. This shaded diagram is visible
 // whenever WebGL is unavailable or reduced motion is enabled.
 function drawDots(group, dots, radius, fill, shadow = false) {
   while (group.childElementCount > dots.length) group.lastElementChild.remove();
   for (const [index, dot] of dots.entries()) {
     const circle = group.children[index] ?? appendShape(group, "circle", {});
+    const [x, y] = project(dot.x, dot.y);
+    circle.style.setProperty("--bend", `translate(${x - dot.x}px, ${y - dot.y}px)`);
     circle.setAttribute("fill", `url(#${fill})`);
     circle.setAttribute("cx", shadow ? dot.x + radius * 0.12 : dot.x);
     circle.setAttribute("cy", shadow ? dot.y + radius * 0.14 : dot.y);

@@ -13,10 +13,6 @@
   perspective: 1250px;
   perspective-origin: 50% 40%;
 }
-[data-mode="document"] .camera.opening {
-  overflow: clip;
-  overflow-clip-margin: 5rem;
-}
 .camera.opening .mount {
   transition: none;
 }
@@ -27,15 +23,18 @@
   position: relative;
   aspect-ratio: 660 / 408;
   width: 90%;
-  transform: translateY(-4%) rotateX(24deg) rotateY(-8deg) rotateZ(-7deg);
+  transform: translateY(-3%) rotateZ(-15deg) scale(var(--page-scale, 1.14));
   transform-style: preserve-3d;
   transition: transform 0.95s var(--ease);
 }
-.visual:is([data-stage="heatmap"], [data-stage="fit-grid"], [data-stage="decode"]) .mount {
+.visual:is(
+    [data-stage="empty"],
+    [data-stage="heatmap"],
+    [data-stage="fit-grid"],
+    [data-stage="decode"]
+  )
+  .mount {
   transform: translateY(-3%) rotateX(2deg) rotateY(-1deg) rotateZ(-0.5deg);
-}
-.visual[data-stage="output"] .mount {
-  transform: translateY(-5%) rotateX(15deg) rotateY(-4deg) rotateZ(-6deg);
 }
 .sheet,
 .overlay,
@@ -51,42 +50,42 @@
   height: 100%;
   pointer-events: none;
 }
-.sheet {
-  border-radius: 0.38% 0.2% 0.75% 0.14%;
-  background: #f2eddf;
-}
 .backing {
-  transform: translate3d(0.62%, 1.5%, -4px) rotateZ(2.3deg);
-  background: linear-gradient(110deg, #f9f6ed, #d9cfba);
-  box-shadow:
-    0 0.65px 0.4px #998e7c,
-    2px 3px 5px #615f5524,
-    3px 12px 22px -6px #21354438,
-    12px 32px 49px -14px #2135442b;
-}
-.under {
-  transform: translate3d(0.3%, 0.65%, -2px) rotateZ(1.12deg);
-  background: linear-gradient(120deg, #fffcf6, #e5dccb);
-  box-shadow:
-    0 1px 1px #b0a692,
-    1px 2px 3px #66503a53;
+  display: none;
 }
 .surface {
-  background: linear-gradient(132deg, #fffcf5 15%, #f7f2e7 65%, #e2dccc);
-  box-shadow:
-    0 0.9px #bfb49f,
-    0 1px 2px #4336293b,
-    2px 4px 8px #3b34281a;
   overflow: hidden;
 }
-.surface:after {
-  content: "";
-  position: absolute;
-  inset: 0;
+[data-mode="document"] .webgl,
+[data-mode="document"]:is([data-stage="orient"], [data-stage="output"]) .diagram {
+  filter: drop-shadow(0 1px 0.6px #242b3933) drop-shadow(3px 25px 20px #19253126);
+}
+#curved-sheet,
+[data-mode="document"]:is([data-stage="orient"], [data-stage="output"]) .grain,
+[data-mode="document"] .webgl .grain {
+  display: none;
+}
+[data-mode="document"] .diagram {
+  background: linear-gradient(124deg, #f8f8f9, #eaebee 75%, #d7d9de);
   box-shadow:
-    inset 0.5px 0.5px 1px #ffffffd9,
-    inset -0.55px -0.5px 0.8px #75685038;
-  border-radius: inherit;
+    inset 0 -1px 1px #151c2d50,
+    0 1px 2px #151c2d25,
+    2px 18px 28px #151c2d1f;
+}
+[data-mode="document"]:is([data-stage="orient"], [data-stage="output"]) .diagram {
+  background: none;
+  box-shadow: none;
+}
+[data-mode="document"]:is([data-stage="orient"], [data-stage="output"]) #curved-sheet {
+  display: block;
+}
+[data-mode="document"]:is([data-stage="orient"], [data-stage="output"]) #relief circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: var(--bend) scale(0.94, 0.78);
+}
+#paper.bending ~ .overlay {
+  visibility: hidden;
 }
 .grain {
   background: url("../assets/images/grain.svg") 0 0 / 156px 156px;
@@ -155,7 +154,7 @@
   stroke-width: 1.2;
 }
 [data-stage="decode"] #cell-outlines .candidate {
-  fill: #fff6e2;
+  fill: #f3f5f6;
 }
 [data-stage="decode"] #cell-outlines .occupied {
   fill: var(--ink);
@@ -224,10 +223,8 @@
   border-radius: 3.15% / 5%;
   transform: translateZ(0.1px);
 }
-[data-mode="signs"] .under {
-  display: none;
-}
 [data-mode="signs"] .backing {
+  display: block;
   transform: none;
   border-radius: inherit;
   background: #071828;
@@ -338,53 +335,35 @@
 /* Decoded text */
 .result {
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  max-width: 93%;
-  min-height: 3.5rem;
+  align-items: baseline;
+  gap: 0.6rem;
+  max-width: 90%;
   position: absolute;
-  bottom: 0;
+  bottom: -1.3rem;
   left: 50%;
   width: max-content;
-  padding: 0.6rem 1.4rem;
-  transform: translate(-50%, 0.55rem);
-  background: var(--ink);
-  color: #f8fbfc;
-  border-radius: 0.8rem;
-  box-shadow:
-    0 6px 16px #2f292027,
-    0 1px 2px #34311f21;
+  transform: translate(-50%, 0.5rem);
   opacity: 0;
   transition:
-    opacity 0.35s ease,
+    opacity 0.35s ease 0.25s,
     transform 0.55s var(--ease);
   pointer-events: none;
+}
+.result svg {
+  color: var(--muted);
+  flex-shrink: 0;
+  height: 1.1em;
 }
 [data-stage="output"] .result {
   opacity: 1;
   transform: translate(-50%, 0);
 }
-.overline {
-  font-size: 0.78rem;
-  line-height: 1.6;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.105em;
-  color: #aadfe1;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
 #printed {
   min-width: 0;
-  font-size: clamp(1.15rem, 2.6vw, 1.82rem);
-  letter-spacing: -0.025em;
+  font-size: clamp(1.1rem, 1.65vw, 1.5rem);
+  letter-spacing: -0.035em;
   white-space: pre-wrap;
-  line-height: 1.18;
-}
-.result.long {
-  max-width: 100%;
-  padding: 0.42rem 0.8rem;
-  gap: 0.55rem;
+  line-height: 1.15;
 }
 .result.long #printed {
   font-size: 1rem;
@@ -392,51 +371,22 @@
   overflow-wrap: anywhere;
   text-align: center;
 }
-.result.long .overline {
-  display: none;
-}
-
-@media (max-width: 49.99rem) {
+@media (max-width: 47.99rem) {
+  .scene {
+    --page-scale: 1.1;
+  }
   .visual[data-mode="signs"] .camera {
-    border-radius: 0.85rem;
+    border-radius: 0.75rem;
   }
   .scene {
-    margin-top: 0.7rem;
-    aspect-ratio: 1.4;
+    margin-bottom: 3.2rem;
   }
-}
-
-@media (max-width: 41.99rem) {
-  .mount {
-    width: 94%;
-  }
-  .result {
-    bottom: 0;
-    min-height: 2.95rem;
-    padding: 0.55rem 0.95rem;
-    gap: 0.65rem;
-  }
-  .result.long #printed {
-    font-size: 0.92rem;
-  }
-  .result.long {
-    bottom: -0.5rem;
-  }
-}
-.reduce-motion .visual .scene .mount {
-  transform: translateY(-4%) rotateZ(-2deg);
 }
 .reduce-motion [data-mode="signs"] .scene .mount {
   transform: translate(4%, -4%) rotateY(-12deg) scale(0.8);
 }
 .reduce-motion [data-mode="signs"]:is([data-stage="crop"], [data-stage="cells"]) .scene .mount {
   transform: translate(var(--offset-x), var(--offset-y)) scale(var(--zoom));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .visual .scene .mount {
-    transform: translateY(-4%) rotateZ(-2deg);
-  }
 }
 
 @media (forced-colors: active) {

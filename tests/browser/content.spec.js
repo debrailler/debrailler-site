@@ -182,3 +182,20 @@ test("Core link stays accessible and aligned without scripts", async ({ browser,
   }
   await page.close();
 });
+
+test("the phone menu opens, dismisses, and passes focus to the photo heading", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Menu" });
+  const photos = page.getByRole("navigation").getByRole("link", { name: "Photos" });
+  await expect(photos).toBeHidden();
+  await menu.press("Enter");
+  await expect(photos).toBeVisible();
+  await photos.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(photos).toBeHidden();
+  await menu.press("Space");
+  await photos.press("Enter");
+  await expect(page.locator("#scan-examples-title")).toBeFocused();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+});

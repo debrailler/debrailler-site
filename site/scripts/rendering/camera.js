@@ -35,12 +35,12 @@ export function createCameraView(canvas, camera) {
   }
 
   function positionCamera(focus, progress, sign) {
-    const magnification = (WIDTH * viewportRatio) / focus.span;
+    const magnification = (WIDTH * viewportRatio * (sign ? 1 : 0.86)) / focus.span;
     const zoom = magnification ** (1 - progress) * (sign ? 0.76 ** progress : 1);
-    const scale = mountScale(zoom);
+    const scale = sign ? mountScale(zoom) : 1;
     camera.zoom = zoom / scale;
     const crop = 1 - 1 / camera.zoom;
-    const startCrop = 1 - MAX_CSS_SCALE / magnification;
+    const startCrop = 1 - (sign ? MAX_CSS_SCALE : 1) / magnification;
     function center(offset, size) {
       return Math.max(-size / 2, Math.min(size / 2, offset / startCrop)) * crop;
     }
@@ -69,13 +69,9 @@ export function createCameraView(canvas, camera) {
     }
 
     hardware.style.removeProperty("transform");
-    const bleed = Math.max(0, (progress - 0.83) / 0.17) ** 2;
-    const inset = 15.5 * (1 - release) - 17 * bleed;
-    viewport.style.perspective = `${1250 / Math.max(0.01, progress)}px`;
-    viewport.style.clipPath = `inset(${inset}% ${-12 * bleed}% round 1.1rem)`;
-    mount.style.transform = `translateY(${-4 * progress}%) rotateZ(${-7 * near}deg)
-      rotateX(${24 + 24 * near}deg) rotateY(${-8 * progress}deg)
-      rotateZ(${-7 * progress}deg) scale(${scale})`;
+    viewport.style.removeProperty("clip-path");
+    viewport.style.removeProperty("perspective");
+    mount.style.transform = `translateY(-3%) rotateZ(${-15 - 2 * near}deg) scale(calc(var(--page-scale, 1.14) + ${0.03 * near}))`;
   }
 
   return { resize, update, reset };

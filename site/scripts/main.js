@@ -34,3 +34,21 @@ checkbox.addEventListener("change", () => {
   userPreference = checkbox.checked;
   motionChanged();
 });
+
+// Without JavaScript the navigation remains available in the header.
+const menu = document.querySelector(".menu");
+const navigation = document.getElementById("navigation");
+menu.hidden = false;
+function showMenu(open) {
+  menu.setAttribute("aria-expanded", String(open));
+}
+menu.addEventListener("click", () => showMenu(menu.getAttribute("aria-expanded") !== "true"));
+navigation.addEventListener("click", (event) => {
+  if (event.target.closest("a")) showMenu(false);
+});
+menu.closest("header").addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    showMenu(false);
+    menu.focus();
+  }
+});
