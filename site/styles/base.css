@@ -140,7 +140,8 @@ em {
   font-style: normal;
   font-weight: 400;
 }
-h2 {
+h2,
+.section-heading {
   font-size: clamp(2.45rem, 5vw, 4.65rem);
   line-height: 1.04;
   letter-spacing: -0.064em;

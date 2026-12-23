@@ -44,6 +44,8 @@ test("only manual selection changes the walkthrough, including after scrolling a
   await doc.press("ArrowRight");
   await expect(signs).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(story.getByRole("link", { name: "Download for iPhone" })).toBeFocused();
+  await page.keyboard.press("Tab");
   const opener = story.getByRole("button", { name: /enlarge/i }).first();
   await expect(opener).toBeFocused();
   await page.keyboard.press("Space");
@@ -88,6 +90,41 @@ test("three numbered stages stay connected at desktop and phone sizes without a 
       }
       expect((await story.boundingBox()).height).toBe(height);
       expect(await story.evaluate((root) => root.getAnimations({ subtree: true }).length)).toBe(0);
+    }
+  }
+});
+
+test("the single download link follows the tabs on wide screens and the three steps on narrow screens", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#modes");
+  await page.evaluate(() => globalThis.document.fonts.ready);
+  const story = page.locator("#modes");
+  const action = story.getByRole("link", { name: "Download for iPhone" });
+  const tabs = story.getByRole("tablist");
+  const screens = await story.getByRole("button", { name: /enlarge/i }).all();
+  await expect(story.locator(".download")).toHaveCount(1);
+  for (const width of [320, 390, 515, 1024, 1040, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const steps = await story.locator(".walkthroughs").boundingBox();
+    const controls = await tabs.boundingBox();
+    const box = await action.boundingBox();
+    const wide = width >= 1040;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    if (wide) {
+      expect(box.x).toBeCloseTo(controls.x, 1);
+      expect(box.y).toBeGreaterThan(controls.y + controls.height);
+      expect(box.x + box.width).toBeLessThan(steps.x);
+      expect(box.y + box.height).toBeLessThan(steps.y + steps.height);
+    } else {
+      expect(box.y).toBeGreaterThanOrEqual(steps.y + steps.height);
+    }
+    await story.getByRole("tab", { selected: true }).focus();
+    const order = wide ? [action, ...screens] : [...screens, action];
+    for (const target of order) {
+      await page.keyboard.press("Tab");
+      await expect(target).toBeFocused();
     }
   }
 });

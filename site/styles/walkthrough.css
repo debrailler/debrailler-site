@@ -3,13 +3,6 @@
   padding-block: clamp(4rem, 8vw, 8.5rem);
   background: var(--fog);
 }
-.kicker {
-  font-size: 1rem;
-  line-height: 1.4;
-  letter-spacing: -0.02em;
-  color: var(--muted);
-  margin-bottom: 1.1rem;
-}
 .walk-head {
   display: flex;
   align-items: center;
@@ -156,6 +149,7 @@
     gap: 0 6%;
     grid-template-rows: auto 1fr;
     align-items: start;
+    reading-flow: grid-columns;
   }
   .walk-head {
     display: grid;
@@ -172,7 +166,10 @@
     grid-area: 1 / 2 / span 2;
   }
   #modes .download-row {
-    grid-column: 2;
+    grid-area: 2 / 1;
+    justify-self: start;
+    flex-direction: column;
+    margin-top: clamp(2rem, 3vw, 3rem);
   }
 }
 @container (max-width: 19rem) {

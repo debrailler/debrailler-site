@@ -47,13 +47,6 @@ test("the private preview blocks indexing and keeps the store inactive", async (
   }
   const walkthrough = page.locator("#modes");
   const action = walkthrough.getByRole("link", { name: "Download for iPhone" });
-  for (const width of [320, 390, 515, 1280]) {
-    await page.setViewportSize({ width, height: 844 });
-    const steps = await walkthrough.locator(".walkthroughs").boundingBox();
-    const box = await action.boundingBox();
-    expect(box.y).toBeGreaterThanOrEqual(steps.y + steps.height);
-    expect(box.height).toBeGreaterThanOrEqual(44);
-  }
   await action.press("Enter");
   await expect(page.locator("#store-title")).toBeFocused();
   await expect(page.locator("#store-status")).toBeInViewport();
@@ -64,6 +57,24 @@ test("the private preview blocks indexing and keeps the store inactive", async (
   await expect(store.locator("img")).toHaveAttribute("src", "assets/icons/BrailleD.png");
   expect(await store.innerHTML()).not.toMatch(/apple\.com||badge\.|data:/i);
   expect(await page.content()).not.toMatch(/apps\.apple\.com/);
+});
+
+test("the comparison headings share a type scale while the examples stay under Reading accuracy", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const results = page.getByRole("heading", { name: "Reading accuracy", level: 2 });
+  const examples = page.getByRole("heading", { name: "Why not just ask ChatGPT?", level: 3 });
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const property of ["font-size", "font-weight", "letter-spacing", "line-height"]) {
+      const expected = await results.evaluate(
+        (el, key) => globalThis.getComputedStyle(el).getPropertyValue(key),
+        property,
+      );
+      await expect(examples).toHaveCSS(property, expected);
+    }
+  }
 });
 
 test("only explicit links leave the site", async ({ page, baseURL }) => {

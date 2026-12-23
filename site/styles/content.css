@@ -549,6 +549,9 @@
   flex-wrap: wrap;
   gap: 0.45rem 0.9rem;
 }
+.callout-head h3 {
+  text-wrap: balance;
+}
 .callout-badge {
   color: var(--muted);
   font-size: 0.95rem;
