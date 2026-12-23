@@ -9,10 +9,14 @@ test("both readers share the sample and the accessible transcript", async ({ pag
   await expect(sample).toHaveValue("Hello, world!");
   await sample.fill("Room 204!");
   await expect(page.locator("#printed")).toHaveText("Room 204!");
+  const cells = page.locator("#cells");
+  await expect(cells).toBeVisible();
+  await expect(cells).toHaveText("⠠⠗⠕⠕⠍⠀⠼⠃⠚⠙⠖");
   await expect(page.locator("#play")).toHaveText("First step");
   await page.locator("#play").click();
   await expect(page.locator("#scene")).toHaveAccessibleName(/Document.*Step 1 of 5.*Orient/);
   await page.locator("#play").click();
+  await expect(cells).toBeHidden();
   await expect(page.locator("#heatmap")).toHaveCSS("opacity", "1");
   await expect(page.locator("#tiles rect")).toHaveCount(6);
   await page.getByRole("radio", { name: "Signs" }).check();
@@ -27,6 +31,7 @@ test("both readers share the sample and the accessible transcript", async ({ pag
   await view.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.locator("#raw")).toHaveText("⠠⠗⠕⠕⠍⠀⠼⠃⠚⠙⠖");
+  await expect(cells).toHaveText(await page.locator("#raw").textContent());
   await expect(page.locator("#decoded")).toHaveText("Room 204!");
   await page.keyboard.press("Escape");
   await expect(view).toBeFocused();
@@ -97,6 +102,7 @@ test("invalid input clears both renderers and Reset restores the sample", async 
   await expect(page.locator("#counter")).toHaveText("Over limit");
   await expect(input).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#raw")).toBeEmpty();
+  await expect(page.locator("#cells")).toBeEmpty();
   await expect(page.locator("#scene")).not.toHaveAccessibleName(/Hello/);
   await expect(page.locator("#announce")).toBeEmpty();
   await expect(page.locator("#printed")).toBeEmpty();

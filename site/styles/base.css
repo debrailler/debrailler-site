@@ -25,13 +25,29 @@
   font-weight: 700;
   font-display: swap;
 }
+/* Match the measure of the system serif where only the bundled face is available. */
+@font-face {
+  font-family: DisplayBook;
+  src: url(../assets/fonts/book.ttf) format("truetype");
+  size-adjust: 85%;
+  font-display: swap;
+}
+@font-face {
+  font-family: DisplayBook;
+  src: url(../assets/fonts/book-italic.ttf) format("truetype");
+  size-adjust: 85%;
+  font-style: italic;
+  font-display: swap;
+}
 :root {
-  --frame-width: min(89%, 80rem);
-  --paper: #fafbf9;
-  --ink: #172f49;
-  --muted: #44576a;
-  --accent: #216573;
-  --rule: #d4dfe2;
+  --frame-width: min(89%, 88rem);
+  --display: "Times New Roman", Times, "Liberation Serif", DisplayBook, "Noto Serif", serif;
+  --blue: #9dc3ff;
+  --paper: #f7f5ed;
+  --ink: #121b27;
+  --muted: #434a51;
+  --accent: #184a86;
+  --rule: #c9c8be;
   --ease: cubic-bezier(0.22, 0.7, 0.24, 1);
   color: var(--ink);
   background: var(--paper);
@@ -56,7 +72,6 @@ dd {
 }
 body {
   min-width: 0;
-  background: radial-gradient(ellipse at 75% 16%, #dbe7eb61, transparent 39%);
   overflow-wrap: anywhere;
 }
 a {
@@ -93,12 +108,8 @@ button svg {
   stroke-linejoin: round;
   vertical-align: middle;
 }
-button svg.filled {
-  stroke: none;
-  fill: currentColor;
-}
 :focus-visible {
-  outline: 3px solid #116f80;
+  outline: 3px solid #07357b;
   outline-offset: 4px;
   border-radius: 4px;
 }
@@ -136,13 +147,14 @@ h3,
   font-family: Book, "Noto Serif", Georgia, serif;
 }
 em {
-  color: var(--accent);
+  color: inherit;
   font-weight: 400;
 }
 h2 {
-  font-size: clamp(2rem, 4vw, 3.55rem);
-  line-height: 1.12;
-  letter-spacing: -0.045em;
+  font-family: var(--display);
+  font-size: clamp(2.6rem, 5.3vw, 5.25rem);
+  line-height: 0.99;
+  letter-spacing: -0.044em;
 }
 h3 {
   font-size: clamp(1.45rem, 2.1vw, 2rem);
@@ -162,9 +174,7 @@ dialog {
   color: var(--ink);
   background: var(--paper);
   margin: auto;
-  border: 0;
-  border-radius: 1rem;
-  box-shadow: 0 1.5rem 4rem #07142436;
+  border: 1px solid var(--ink);
   overflow: auto;
 }
 dialog::backdrop {
@@ -222,7 +232,7 @@ footer {
 }
 .mast {
   padding-block: 0.8rem;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--ink);
   gap: 1rem;
   flex-wrap: wrap;
 }
@@ -236,13 +246,28 @@ footer {
   min-height: 44px;
 }
 .brand img {
-  width: 1.8em;
+  width: 1.48em;
   height: auto;
   border-radius: 22.5%;
-  box-shadow: 0 1px 3px #0b203227;
 }
 nav {
-  gap: clamp(1rem, 3vw, 2.5rem);
+  gap: clamp(1rem, 2.6vw, 2.75rem);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+@media (min-width: 56.01rem) {
+  nav {
+    flex: 1 1 auto;
+  }
+  nav a:first-child,
+  nav .github {
+    margin-left: auto;
+  }
+}
+@media (max-width: 56rem) {
+  nav a[href="#scan-examples-title"] {
+    display: none;
+  }
 }
 nav a,
 footer > a:not(.brand) {
@@ -287,10 +312,10 @@ footer .brand {
 
 @media (min-width: 42rem) {
   :root {
-    --frame-width: min(88%, 80rem);
+    --frame-width: min(90%, 88rem);
   }
   .mast {
-    padding-block: 1.25rem;
+    padding-block: 0.9rem;
   }
 }
 
@@ -323,7 +348,7 @@ footer .brand {
 }
 
 @media (min-width: 23rem) and (max-width: 41.99rem) {
-  nav a[href="#comparison-title"] {
+  nav a[href="#modes-title"] {
     display: inline-flex;
   }
 }

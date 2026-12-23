@@ -41,6 +41,7 @@ function showDots(rows) {
 function showTranscript(result) {
   const text = result?.text ?? "";
   document.getElementById("printed").textContent = text;
+  document.getElementById("cells").textContent = result?.raw ?? "";
   document.getElementById("decoded").textContent = text;
   document.getElementById("raw").textContent = result?.raw ?? "";
   document

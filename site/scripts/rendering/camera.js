@@ -62,7 +62,7 @@ export function createCameraView(canvas, camera) {
       const offsetY = (100 * camera.position.y) / HEIGHT;
       hardware.style.transform = `scale(${camera.zoom}) translate(${offsetX}%, ${offsetY}%)`;
       viewport.style.perspective = `calc(clamp(500px, 96vw, 1240px) / ${Math.max(0.01, progress)})`;
-      viewport.style.clipPath = `inset(${12.5 * (1 - release)}% 0 round 1.1rem)`;
+      viewport.style.clipPath = `inset(${12.5 * (1 - release)}% 0)`;
       mount.style.transform = `translate(${5 * progress}%, ${-3 * progress}%)
         rotateY(${-17 * progress}deg) rotateX(${48 * near}deg) scale(${scale})`;
       return;
@@ -72,7 +72,7 @@ export function createCameraView(canvas, camera) {
     const bleed = Math.max(0, (progress - 0.83) / 0.17) ** 2;
     const inset = 15.5 * (1 - release) - 17 * bleed;
     viewport.style.perspective = `${1250 / Math.max(0.01, progress)}px`;
-    viewport.style.clipPath = `inset(${inset}% ${-12 * bleed}% round 1.1rem)`;
+    viewport.style.clipPath = `inset(${inset}% ${-12 * bleed}%)`;
     mount.style.transform = `translateY(${-4 * progress}%) rotateZ(${-7 * near}deg)
       rotateX(${24 + 24 * near}deg) rotateY(${-8 * progress}deg)
       rotateZ(${-7 * progress}deg) scale(${scale})`;
