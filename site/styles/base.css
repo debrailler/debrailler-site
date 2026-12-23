@@ -355,7 +355,8 @@ footer .brand {
   font-size: 1.22rem;
 }
 
-.menu {
+.menu,
+.menu-fallback {
   display: none;
 }
 @media (min-width: 42rem) {
@@ -409,8 +410,10 @@ footer .brand {
   .menu[aria-expanded="true"] path:first-child {
     display: none;
   }
-  .menu:not([hidden]) {
-    display: inline-flex;
+  .menu:not([hidden]),
+  .menu-fallback {
+    min-height: 44px;
+    text-decoration: none;
     align-items: center;
     gap: 0.75rem;
     padding-inline: 1rem;
@@ -422,8 +425,20 @@ footer .brand {
     color: var(--paper);
     background: var(--ink);
   }
-  .menu:not([hidden])[aria-expanded="false"] + nav {
+  .menu:not([hidden]) {
+    display: inline-flex;
+  }
+  .menu:not([hidden])[aria-expanded="false"] ~ nav {
     display: none;
+  }
+  /* Keep the header stable while modules load. The link still works if they fail. */
+  @media (scripting: enabled) {
+    .menu[hidden] + .menu-fallback {
+      display: inline-flex;
+    }
+    .menu[hidden] ~ nav:not(:target) {
+      display: none;
+    }
   }
   footer .github {
     display: none;

@@ -34,9 +34,8 @@ test("skip and navigation links focus the target headings", async ({ page }) => 
   await expect(page.locator("h1")).toBeFocused();
 });
 
-test("the private preview blocks indexing and keeps the store inactive", async ({ page }) => {
+test("the preview keeps the store inactive", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /\bnoindex\b/);
   const store = page.locator(".store");
   await expect(store).toHaveAttribute("data-app-store-url", "");
   const downloads = page.getByRole("link", { name: "Download for iPhone" });
@@ -79,6 +78,12 @@ test("the comparison headings share a type scale while the examples stay under R
 
 test("only explicit links leave the site", async ({ page, baseURL }) => {
   const requests = [];
+  await page.addInitScript(() => {
+    globalThis.cspViolations = [];
+    globalThis.document.addEventListener("securitypolicyviolation", (event) => {
+      globalThis.cspViolations.push([event.effectiveDirective, event.blockedURI]);
+    });
+  });
   await page.route("**/*", (route) => {
     const url = route.request().url();
     if (url.startsWith(baseURL)) return route.continue();
@@ -95,6 +100,7 @@ test("only explicit links leave the site", async ({ page, baseURL }) => {
     await globalThis.document.fonts.ready;
   });
   expect(requests).toEqual([]);
+  expect(await page.evaluate(() => globalThis.cspViolations)).toEqual([]);
   const org = "https://github.com/debrailler";
   for (const url of [org, org + "/debrailler-core", org + "/debrailler-research"]) {
     await expect(page.locator('a[href="' + url + '"]').first()).toHaveAccessibleName(/\S/);
@@ -258,6 +264,24 @@ test("Core link stays accessible and aligned without scripts", async ({ browser,
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
   await page.close();
+});
+
+test("the phone header stays in place while scripts load and still works if they fail", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/scripts/main.js", (route) => route.abort());
+  await page.goto("/");
+  const fallback = page.getByRole("link", { name: "Menu" });
+  await expect(fallback).toBeVisible();
+  const top = (await page.getByRole("main").boundingBox()).y;
+  await fallback.press("Enter");
+  await page.getByRole("link", { name: "Languages" }).press("Enter");
+  await expect(page.locator("#languages-title")).toBeFocused();
+  await page.unroute("**/scripts/main.js");
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+  expect((await page.getByRole("main").boundingBox()).y).toBe(top);
 });
 
 test("the phone menu opens, dismisses, and passes focus to the photo heading", async ({ page }) => {

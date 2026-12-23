@@ -6,19 +6,21 @@ Research maintains the methods and results for the [paired reader benchmarks](ht
 
 ## Private preview
 
-Serve only `site/`. Keep indexing disabled and the store preview inactive. There is no deployment workflow, hosting manifest, domain or DNS configuration.
+Serve only `site/` on [loopback](../README.md#preview) or behind HTTP Basic authentication. Keep the entire hosted preview protected, including metadata and images. The homepage allows indexing once public. During review, anonymous requests should return HTTP 401.
 
-The [preview](../README.md#preview) footer links to the [privacy draft](../site/privacy/index.html) at `privacy/` and the [support draft](../site/support/index.html) at `support/`. Both pages retain their draft notices and indexing restrictions. Keep the preview on loopback.
+All three pages have canonical URLs under `https://debrailler.heyimjenya.dev/`. The [privacy](../site/privacy/index.html) and [support](../site/support/index.html) drafts carry `noindex` and stay out of the [sitemap](../site/sitemap.xml). The [robots file](../site/robots.txt) only points to the sitemap. Preserve any server-level rules and review [search and training crawler controls](https://developers.openai.com/api/docs/bots) independently before launch.
+
+The homepage identifies the site with [WebSite structured data](https://developers.google.com/search/docs/appearance/site-names). Keep the title, description and sharing tags in sync with the visible product information. The [discovery checks](../tests/browser/discovery.spec.js) read the pages with JavaScript off.
 
 ## Before publishing
 
 - Run [the checks](../README.md#checks) and [manual review](demo.md#manual-review) at the root and under the intended hosting path.
-- Verify that the linked repositories and method documents are publicly readable. Review the indexing policy and the claims about availability, benchmarks and app privacy.
-- Confirm the public base URL and monitored support/privacy mailbox with the owner. Replace `#support-email` on the support page once and test delivery. Keep the privacy link pointing to `support/#contact`.
-- Finalize the publisher and effective date. Verify hosting logs and support handling, including providers, purposes, recipients, retention and deletion. Remove the draft notices and update the preview tests only after approval.
+- Check the GitHub links while signed out. Core and Research are private during review. Agree on public destinations for the source and both benchmark methods before launch. Review the claims about availability, benchmarks and app privacy.
+- Keep the approved email in one place at `support/#support-email`. The privacy page links to `support/#contact`. Confirm mailbox monitoring and support handling with the owner.
+- Finalize the publisher and effective date. Verify hosting logs and support handling, including providers, purposes, recipients, retention and deletion. Once each draft is approved, review its notice and indexing policy together. Include only public, indexable canonical URLs in the sitemap and update the tests.
 - Keep the [photo credits](sources.md#photo-and-reading-credits). The remaining [depicted-work question](sources.md#depicted-works) concerns the Austin planter’s design. Keep the private original. For public use, document the basis for retaining it or get owner approval to replace or omit the example. If changed, update the display files, reading, credits and hashes together.
 - Keep the disabled placeholder free of Apple artwork until the app is available and use of the [official badge](https://developer.apple.com/app-store/marketing/guidelines/) is authorized. At that point, verify the listing URL and update the preview checks with the change.
 
-## GitHub Pages after explicit release approval
+## After an approved public launch
 
-Use a reviewed snapshot of the contents of `site/` at the root of a dedicated publishing branch, with `.nojekyll` alongside `index.html`. No build is needed. In [Pages settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site), choose **Deploy from a branch**, that branch and **/(root)**. Future pushes to that branch publish changes. Leave Pages off during private review. Verify the homepage, `privacy/`, `support/` and local assets at the approved HTTPS base URL.
+Check for HTTP 200 without credentials on the canonical homepage, `robots.txt`, `sitemap.xml` and the [share image](../site/assets/images/debrailler-social.png). Check for conflicting `X-Robots-Tag` headers or crawler rules, verify the draft status of both footer links and confirm the share card renders on the intended platforms.
