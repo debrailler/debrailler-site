@@ -235,6 +235,14 @@ test("Core link stays accessible and aligned without scripts", async ({ browser,
   for (const width of [320, 390, 768, 1280, 1680]) {
     await page.setViewportSize({ width, height: 900 });
     const band = await core.boundingBox();
+    const store = page.locator(".store .frame");
+    for (const edge of ["padding-top", "padding-bottom"]) {
+      const padding = await store.evaluate(
+        (el, prop) => globalThis.getComputedStyle(el).getPropertyValue(prop),
+        edge,
+      );
+      await expect(core).toHaveCSS(edge, padding);
+    }
     const table = await page.locator("#comparison > .scores").boundingBox();
     const heading = await core.getByRole("heading").boundingBox();
     const art = await core.locator("svg").boundingBox();
@@ -256,7 +264,9 @@ test("the phone menu opens, dismisses, and passes focus to the photo heading", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const menu = page.getByRole("button", { name: "Menu" });
-  const photos = page.getByRole("navigation").getByRole("link", { name: "Photos" });
+  const photos = page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Photos" });
   await expect(photos).toBeHidden();
   await menu.press("Enter");
   await expect(page.getByRole("button", { name: "Close", exact: true })).toHaveAttribute(
@@ -321,7 +331,7 @@ test("GitHub opens separately and returns keyboard focus to the mobile menu", as
   const toggle = page.getByRole("banner").getByRole("button");
   await toggle.press("Enter");
   await page.keyboard.press("Tab");
-  const nav = page.getByRole("navigation");
+  const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link").first()).toBeFocused();
   const github = nav.getByRole("link", { name: "GitHub" });
   await expect(github).toHaveAccessibleDescription(/Opens in a new tab/);

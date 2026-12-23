@@ -425,8 +425,19 @@ footer .brand {
   .menu:not([hidden])[aria-expanded="false"] + nav {
     display: none;
   }
-  footer > a.github:not(.brand) {
+  footer .github {
     display: none;
+  }
+}
+@media (max-width: 34rem) {
+  footer {
+    row-gap: 0.25rem;
+    padding-block: 1rem;
+  }
+  footer nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0 0.8rem;
   }
 }
 

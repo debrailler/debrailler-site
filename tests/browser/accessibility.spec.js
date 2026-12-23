@@ -72,46 +72,69 @@ test("axe checks the expanded dot list and image dialog", async ({ page }) => {
   await checkAccessibility(page);
 });
 
-test("private drafts work at the root and under a project path without external requests", async ({
-  page,
-  baseURL,
-}) => {
-  await page.goto("/");
-  await expect(page.locator('a[href*="privacy/"], a[href*="support/"]')).toHaveCount(0);
-
-  for (const prefix of ["", "debrailler-site/"]) {
+for (const prefix of ["", "debrailler-site/"]) {
+  test(`private drafts work under /${prefix} without external requests`, async ({
+    page,
+    baseURL,
+  }) => {
     const root = baseURL + prefix;
     const unexpected = [];
     // Serve the same static directory under either URL without changing the browser's base.
-    await page.route("**/*", (route) => {
+    await page.route("**/*", async (route) => {
       const url = route.request().url();
-      if (url.startsWith(root)) return route.continue({ url: baseURL + url.slice(root.length) });
-      unexpected.push(url);
-      return route.abort();
+      if (!url.startsWith(root)) {
+        unexpected.push(url);
+        return route.abort();
+      }
+      if (!prefix) return route.continue();
+      // Preserve the browser's module and stylesheet URLs for relative imports.
+      const response = await route.fetch({ url: baseURL + url.slice(root.length) });
+      return route.fulfill({ response });
     });
     await page.setViewportSize({ width: prefix ? 320 : 1280, height: 800 });
     for (const name of ["privacy", "support"]) {
-      const response = await page.goto(root + name + "/");
-      expect(response.ok()).toBe(true);
+      await page.goto(root);
+      const footer = page.getByRole("navigation", { name: "Footer" });
+      const label = name === "privacy" ? "Privacy Policy" : "Support";
+      const link = footer.getByRole("link", { name: label, exact: true });
+      await expect(link).toHaveAttribute("href", name + "/");
+      await expect(link).not.toHaveAttribute("target", "_blank");
+      expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      const destination = root + name + "/";
+      const [response] = await Promise.all([
+        page.waitForResponse(destination),
+        link.press("Enter"),
+      ]);
+      expect(response.status()).toBe(200);
+      await expect(page).toHaveURL(destination);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
       await expect(page.locator("script, form, a[href^='mailto:']")).toHaveCount(0);
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       const title = page.getByRole("heading", { level: 1 });
       await expect(title).toBeFocused();
-      await expect(title).toHaveAccessibleName(new RegExp(name, "i"));
+      await expect(title).toHaveAccessibleName(label);
+      await expect(page.getByRole("banner")).toContainText("Private preview · Draft");
+      await expect(
+        page.getByRole("contentinfo").getByRole("link", { name: "Debrailler home" }),
+      ).toHaveAttribute("href", "../");
       await page.evaluate(() => globalThis.document.fonts.ready);
       await checkAccessibility(page);
       expect(
         await page.evaluate(() => globalThis.document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(page.viewportSize().width);
     }
-    await page.getByRole("link", { name: "Privacy" }).click();
+    await page.getByRole("link", { name: "Privacy Policy" }).click();
     await expect(page).toHaveURL(root + "privacy/");
     await page.getByRole("main").getByRole("link").click();
     await expect(page).toHaveURL(root + "support/#contact");
     await expect(page.locator("#support-email")).toBeVisible();
+    await page
+      .getByRole("contentinfo")
+      .getByRole("link", { name: "Debrailler home" })
+      .press("Enter");
+    await expect(page).toHaveURL(root);
+    await page.waitForLoadState();
     expect(unexpected).toEqual([]);
-    await page.unroute("**/*");
-  }
-});
+  });
+}
