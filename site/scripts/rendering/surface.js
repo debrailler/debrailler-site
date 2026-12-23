@@ -10,6 +10,7 @@ export function createSurface(canvas, note, prefersReducedMotion) {
   let renderer = null;
   let page = null;
   let pendingPlan = null;
+  let curved = false;
   let visible = false;
   let ready = false;
   let request = null;
@@ -26,7 +27,7 @@ export function createSurface(canvas, note, prefersReducedMotion) {
 
   function paint() {
     if (!ready) return;
-    if (page) renderer?.render(page, pendingPlan);
+    if (page) renderer?.render(page, pendingPlan, curved);
     pendingPlan = null;
   }
 
@@ -46,7 +47,7 @@ export function createSurface(canvas, note, prefersReducedMotion) {
     graceTimer = setTimeout(activate, LOAD_GRACE_MS);
     try {
       const context = canvas.getContext("webgl2", {
-        alpha: false,
+        alpha: true,
         antialias: true,
         powerPreference: "low-power",
       });
@@ -144,6 +145,10 @@ export function createSurface(canvas, note, prefersReducedMotion) {
 
   return {
     show,
+    setCurved(value) {
+      curved = value;
+      renderer?.setCurl(value);
+    },
     observe,
     motionChanged,
     replay() {

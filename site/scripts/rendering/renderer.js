@@ -18,7 +18,7 @@ import { planeVertex, planeFragment, reliefVertex, reliefFragment } from "./shad
 function createScene(uniforms) {
   const scene = new Scene();
   const paper = new Mesh(
-    new PlaneGeometry(WIDTH, HEIGHT),
+    new PlaneGeometry(WIDTH, HEIGHT, 384, 1),
     new ShaderMaterial({ uniforms, vertexShader: planeVertex, fragmentShader: planeFragment }),
   );
   const detailed = new PlaneGeometry(2, 2, 36, 36);
@@ -48,14 +48,14 @@ export function createRelief(canvas, context) {
   const renderer = new WebGLRenderer({
     canvas,
     context,
-    alpha: false,
+    alpha: true,
     antialias: true,
     powerPreference: "low-power",
   });
   const camera = new OrthographicCamera(-WIDTH / 2, WIDTH / 2, HEIGHT / 2, -HEIGHT / 2, 0.01, 500);
   camera.position.z = 200;
   const view = createCameraView(canvas, camera);
-  const uniforms = { plaque: { value: 0 }, closeUp: { value: 0 } };
+  const uniforms = { plaque: { value: 0 }, closeUp: { value: 0 }, curl: { value: 0 } };
   const surface = createScene(uniforms);
   const matrix = new Matrix4();
 
@@ -68,6 +68,18 @@ export function createRelief(canvas, context) {
   let startTime = 0;
   let cursor = 0;
   let paused = false;
+  let targetCurl = 0;
+  let fromCurl = 0;
+  let foldStart = 0;
+
+  function setCurl(curved) {
+    const target = curved ? 1 : 0;
+    if (target === targetCurl) return;
+    fromCurl = uniforms.curl.value;
+    targetCurl = target;
+    foldStart = performance.now();
+    if (!frame && !hidden) frame = requestAnimationFrame(draw);
+  }
 
   function updateDots() {
     // When the dots shrink to a few pixels, switch to a coarser mesh.
@@ -107,12 +119,19 @@ export function createRelief(canvas, context) {
       cursor = limitStep ? Math.min(elapsed, cursor + plan.interval) : elapsed;
       if (cursor >= plan.duration) plan = null;
     }
+    if (uniforms.curl.value !== targetCurl) {
+      const t = Math.max(0, Math.min(1, (now - foldStart) / 650));
+      uniforms.curl.value = fromCurl + (targetCurl - fromCurl) * t * t * (3 - 2 * t);
+      if (t === 1) uniforms.curl.value = targetCurl;
+    }
+    canvas.classList.toggle("bending", uniforms.curl.value !== targetCurl);
     const progress = plan?.focus ? pullProgress(cursor) : 1;
     uniforms.closeUp.value = 1 - progress;
     view.update(plan?.focus, progress, uniforms.plaque.value === 1);
     updateDots();
     renderer.render(surface.scene, camera);
-    if (plan && !paused) frame = requestAnimationFrame(draw);
+    if ((plan && !paused) || uniforms.curl.value !== targetCurl)
+      frame = requestAnimationFrame(draw);
   }
 
   function stopFrame() {
@@ -123,11 +142,14 @@ export function createRelief(canvas, context) {
   /**
    * @param {import("../braille/layout.js").Page} page
    * @param {import("./reveal.js").RevealPlan | null} animation
+   * @param {boolean} curved
    */
-  function render(page, animation = null) {
+  function render(page, animation = null, curved = false) {
     stopFrame();
     const sign = page.mode === "signs";
     uniforms.plaque.value = sign ? 1 : 0;
+    targetCurl = !sign && curved && page.dots.length ? 1 : 0;
+    uniforms.curl.value = targetCurl;
     radius = page.layout.step * (sign ? 0.425 : 0.427);
     dots = page.dots;
     plan = animation;
@@ -163,7 +185,7 @@ export function createRelief(canvas, context) {
   function resize() {
     if (hidden) return;
     view.resize();
-    const density = Math.min(devicePixelRatio || 1, 2);
+    const density = Math.min(Math.max(1.65, devicePixelRatio || 1), 2);
     const nextWidth = Math.min(1340, Math.round(canvas.clientWidth * density));
     if (!nextWidth || nextWidth === width) return;
     width = nextWidth;
@@ -190,6 +212,7 @@ export function createRelief(canvas, context) {
   function dispose() {
     stopFrame();
     view.reset();
+    canvas.classList.remove("bending");
     observer.disconnect();
     surface.dispose();
     renderer.dispose();
@@ -197,6 +220,7 @@ export function createRelief(canvas, context) {
 
   return {
     render,
+    setCurl,
     finish,
     pause,
     resume,

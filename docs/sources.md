@@ -41,7 +41,7 @@ To reproduce the Three.js subset in an isolated build folder, install `three@0.1
 ./node_modules/.bin/esbuild three-exports.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=three.mjs
 ```
 
-## Braille you run into
+## Braille in the world
 
 The carousel has four manually selected examples. Open a photograph in the same enlargement dialog as the walkthrough screenshots. Use the arrow buttons, horizontal swipes or Left, Right, Home and End. Without JavaScript all four figures remain in order. Reduced motion disables the entrance transition. The iPhone walkthrough above the gallery is separate.
 

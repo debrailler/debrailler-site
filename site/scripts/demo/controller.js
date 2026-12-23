@@ -69,6 +69,7 @@ export function setupDemo(prefersReducedMotion) {
   function showStep(state) {
     const { step, index, atEnd, playing, announce } = state;
     visual.dataset.stage = step?.id ?? "empty";
+    surface.setCurved(mode === "document" && (step?.id === "orient" || atEnd));
     caption.textContent = step?.caption ?? "Waiting for a sample.";
     stepButtons.forEach((button, position) => {
       button.setAttribute("aria-pressed", String(Boolean(step && position === index)));
@@ -89,9 +90,11 @@ export function setupDemo(prefersReducedMotion) {
     const action = playing ? icons.pause : icons.play;
     icon.setAttribute("d", atEnd ? icons.replay : action);
     icon.setAttribute("fill", atEnd ? "none" : "currentColor");
-    skip.textContent = atEnd ? "View Braille" : "Skip to output";
-    skip.setAttribute("aria-controls", atEnd ? "transcript" : "scene");
-    if (atEnd) skip.setAttribute("aria-haspopup", "dialog");
+    const inspect = atEnd || state.paused;
+    skip.textContent = inspect ? "View Braille" : "Skip to output";
+    skip.setAttribute("aria-controls", inspect ? "transcript" : "scene");
+    skip.onclick = inspect ? openTranscript : playback.showOutput;
+    if (inspect) skip.setAttribute("aria-haspopup", "dialog");
     else skip.removeAttribute("aria-haspopup");
   }
 
@@ -140,12 +143,11 @@ export function setupDemo(prefersReducedMotion) {
     button.addEventListener("click", () => playback.select(index)),
   );
   play.addEventListener("click", playback.toggle);
-  skip.addEventListener("click", () => {
-    if (!playback.atEnd()) return playback.showOutput();
+  function openTranscript() {
     showDots(result.cells);
     skip.focus({ preventScroll: true });
     document.getElementById("transcript").showModal();
-  });
+  }
   for (const radio of document.querySelectorAll("input[name=reader]")) {
     radio.addEventListener("change", () => {
       if (radio.checked) selectReader(radio.value);
