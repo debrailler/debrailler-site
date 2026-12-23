@@ -73,7 +73,7 @@ test("axe checks the expanded dot list and image dialog", async ({ page }) => {
 });
 
 for (const prefix of ["", "debrailler-site/"]) {
-  test(`private drafts work under /${prefix} without external requests`, async ({
+  test(`privacy and support work under /${prefix} without external requests`, async ({
     page,
     baseURL,
   }) => {
@@ -115,7 +115,7 @@ for (const prefix of ["", "debrailler-site/"]) {
       const title = page.getByRole("heading", { level: 1 });
       await expect(title).toBeFocused();
       await expect(title).toHaveAccessibleName(label);
-      await expect(page.getByRole("banner")).toContainText("Private preview · Draft");
+      await expect(page.getByRole("banner")).toHaveText("Debrailler");
       await expect(
         page.getByRole("contentinfo").getByRole("link", { name: "Debrailler home" }),
       ).toHaveAttribute("href", "../");
