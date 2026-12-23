@@ -21,8 +21,7 @@ li {
 ul {
   padding-left: 1.25em;
 }
-main a,
-.mast strong {
+main a {
   color: var(--accent);
 }
 #support-email {

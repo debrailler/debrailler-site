@@ -53,11 +53,12 @@ if (appStoreUrl?.startsWith("https://")) {
 // Without JavaScript the navigation remains available in the header.
 const menu = document.querySelector(".menu");
 const navigation = document.getElementById("navigation");
-menu.hidden = false;
 function showMenu(open) {
   menu.setAttribute("aria-expanded", String(open));
   menu.querySelector("span").textContent = open ? "Close" : "Menu";
 }
+if (navigation.matches(":target")) showMenu(true);
+menu.hidden = false;
 menu.addEventListener("click", () => showMenu(menu.getAttribute("aria-expanded") !== "true"));
 navigation.addEventListener("click", (event) => {
   const link = event.target.closest("a");

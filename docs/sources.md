@@ -27,7 +27,11 @@ The source is an owner-approved project photo of a Russian Braille exercise on a
 - Intermediate 1536 × 2048 JPEG, quality 80, SHA-256 `b9c061e43a2c8a4953ac6c85ad1837ca9f83f6f1d767eb79675207ba8d59b474`
 - Simulator JPEG at 1200 × 1600, SHA-256 `d224e2ab69fffd3c0a8fbfe468c9158c053b64d0664057857c4b8d690bf3f5b1`
 
-The preview includes the six optimized screenshots only. Select a screen to see it at full resolution. The tests verify all six file hashes. Keep the original photos and simulator test bundles outside the website.
+The walkthrough includes six optimized screenshots. Select a screen to see it at full resolution. The tests verify all six file hashes. Keep the original photos and simulator test bundles outside the website.
+
+### Share image
+
+The [1200 × 630 share card](../site/assets/images/debrailler-social.png) uses the Debrailler icon, local DM Sans and the complete Signs review and result screens above. The sign photo in the review screen is by Immanuel Giel (CC0). The page references this PNG in Open Graph and X metadata only.
 
 ## Dependencies
 

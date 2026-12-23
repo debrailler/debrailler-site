@@ -73,7 +73,7 @@ test("axe checks the expanded dot list and image dialog", async ({ page }) => {
 });
 
 for (const prefix of ["", "debrailler-site/"]) {
-  test(`private drafts work under /${prefix} without external requests`, async ({
+  test(`privacy and support work under /${prefix} without external requests`, async ({
     page,
     baseURL,
   }) => {
@@ -108,13 +108,14 @@ for (const prefix of ["", "debrailler-site/"]) {
       expect(response.status()).toBe(200);
       await expect(page).toHaveURL(destination);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-      await expect(page.locator("script, form, a[href^='mailto:']")).toHaveCount(0);
+      await expect(page.locator("script, form")).toHaveCount(0);
+      await expect(page.locator('a[href^="mailto:"]')).toHaveCount(name === "support" ? 1 : 0);
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       const title = page.getByRole("heading", { level: 1 });
       await expect(title).toBeFocused();
       await expect(title).toHaveAccessibleName(label);
-      await expect(page.getByRole("banner")).toContainText("Private preview · Draft");
+      await expect(page.getByRole("banner")).toHaveText("Debrailler");
       await expect(
         page.getByRole("contentinfo").getByRole("link", { name: "Debrailler home" }),
       ).toHaveAttribute("href", "../");
@@ -128,7 +129,14 @@ for (const prefix of ["", "debrailler-site/"]) {
     await expect(page).toHaveURL(root + "privacy/");
     await page.getByRole("main").getByRole("link").click();
     await expect(page).toHaveURL(root + "support/#contact");
-    await expect(page.locator("#support-email")).toBeVisible();
+    await expect(page.locator("#contact")).toBeFocused();
+    await page.keyboard.press("Tab");
+    const email = page.locator("#support-email").getByRole("link");
+    await expect(email).toBeFocused();
+    await expect(email).toBeVisible();
+    await expect(email).toHaveAccessibleName(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+    await expect(email).toHaveAttribute("href", "mailto:" + (await email.innerText()));
+    await expect(email).not.toHaveAttribute("target", "_blank");
     await page
       .getByRole("contentinfo")
       .getByRole("link", { name: "Debrailler home" })

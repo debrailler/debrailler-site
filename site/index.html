@@ -3,18 +3,54 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow,noarchive" />
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="x-dns-prefetch-control" content="off" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Debrailler • Read Braille from a photo</title>
+    <title>Debrailler – Offline Braille scanner for iPhone</title>
     <meta
       name="description"
-      content="Read Braille on pages and signs fully offline on iPhone. Try a simulated scan and see how the raised dots become text."
+      content="Debrailler turns photos of Braille on pages, signs and packaging into text. Preview the iPhone app’s offline scanning and support for six languages."
     />
+    <link rel="canonical" href="https://debrailler.heyimjenya.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Debrailler" />
+    <meta property="og:url" content="https://debrailler.heyimjenya.dev/" />
+    <meta property="og:title" content="Debrailler – Offline Braille scanner for iPhone" />
+    <meta
+      property="og:description"
+      content="Debrailler turns photos of Braille on pages, signs and packaging into text. Preview the iPhone app’s offline scanning and support for six languages."
+    />
+    <meta property="og:image" content="https://debrailler.heyimjenya.dev/assets/images/debrailler-social.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Debrailler for iPhone. The app reviews a photo of a Braille sign and translates the dots as 112."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Debrailler – Offline Braille scanner for iPhone" />
+    <meta
+      name="twitter:description"
+      content="Debrailler turns photos of Braille on pages, signs and packaging into text. Preview the iPhone app’s offline scanning and support for six languages."
+    />
+    <meta name="twitter:image" content="https://debrailler.heyimjenya.dev/assets/images/debrailler-social.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Debrailler for iPhone. The app reviews a photo of a Braille sign and translates the dots as 112."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Debrailler",
+        "url": "https://debrailler.heyimjenya.dev/",
+        "inLanguage": "en"
+      }
+    </script>
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="assets/icons/BrailleD.png" type="image/png" sizes="192x192" />
     <link rel="preload" href="assets/fonts/sans.ttf" as="font" type="font/ttf" crossorigin />
@@ -52,7 +88,8 @@
           <path d="M4 4l12 12M16 4 4 16" />
         </svg>
       </button>
-      <nav id="navigation" aria-label="Main">
+      <a class="menu-fallback" href="#navigation">Menu</a>
+      <nav id="navigation" aria-label="Main" tabindex="-1">
         <a href="#modes-title">Inside the app</a>
         <a href="#scan-examples-title">Photos</a>
         <a href="#languages-title">Languages</a>
