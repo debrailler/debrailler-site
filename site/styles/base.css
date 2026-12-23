@@ -209,6 +209,58 @@ dialog button,
   align-items: center;
 }
 
+/* Shared iPhone action */
+.download-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: clamp(1.125rem, 2.2vw, 2rem);
+}
+.download-row span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.download {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.875rem 1.35rem;
+  border-radius: 3rem;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.download[href^="#"]::after {
+  content: "↓" / "";
+  font-size: 1.2em;
+  line-height: 1;
+  margin-inline-start: 0.8em;
+}
+.download:hover {
+  background: var(--accent);
+}
+@media (max-width: 23rem) {
+  .download-row {
+    column-gap: 0.65rem;
+  }
+  .download {
+    padding-inline: 0.9rem;
+    font-size: 0.94rem;
+  }
+  .download[href^="#"]::after {
+    margin-inline-start: 0.35em;
+  }
+}
+@media (forced-colors: active) {
+  .download {
+    border: 1px solid LinkText;
+  }
+}
+
 /* Navigation and branding */
 .mast,
 nav,
@@ -327,16 +379,34 @@ footer .brand {
   .mast {
     gap: 0.25rem;
   }
-  nav {
-    gap: 0 1rem;
-    flex-wrap: wrap;
-  }
-  nav a {
-    font-size: 0.86rem;
-  }
-  nav {
+  .mast nav {
     width: 100%;
+    margin-top: 0.75rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .mast nav a {
+    min-height: max(44px, 3.25rem);
     padding-block: 0.5rem;
+    border-top: 1px solid var(--rule);
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+  }
+  .mast nav .github {
+    padding-inline: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .mast nav .github:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .mast nav .github img,
+  .menu[aria-expanded="false"] path:last-child,
+  .menu[aria-expanded="true"] path:first-child {
+    display: none;
   }
   .menu:not([hidden]) {
     display: inline-flex;
@@ -348,7 +418,8 @@ footer .brand {
     font-size: 0.94rem;
   }
   .menu[aria-expanded="true"] {
-    background: var(--tint);
+    color: var(--paper);
+    background: var(--ink);
   }
   .menu:not([hidden])[aria-expanded="false"] + nav {
     display: none;

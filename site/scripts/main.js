@@ -35,16 +35,35 @@ checkbox.addEventListener("change", () => {
   motionChanged();
 });
 
+// Set data-app-store-url on the iPhone section once the listing is live.
+// Until then both calls to action lead to the in-page availability notice.
+const store = document.querySelector(".store");
+const appStoreUrl = store.dataset.appStoreUrl?.trim();
+if (appStoreUrl?.startsWith("https://")) {
+  const download = document.querySelector(".download");
+  download.href = appStoreUrl;
+  download.target = "_blank";
+  download.rel = "external noopener noreferrer";
+  download.setAttribute("aria-describedby", "new-tab");
+  for (const slot of document.querySelectorAll(".download-row, .store-action")) {
+    slot.replaceChildren(download.cloneNode(true));
+  }
+}
+
 // Without JavaScript the navigation remains available in the header.
 const menu = document.querySelector(".menu");
 const navigation = document.getElementById("navigation");
 menu.hidden = false;
 function showMenu(open) {
   menu.setAttribute("aria-expanded", String(open));
+  menu.querySelector("span").textContent = open ? "Close" : "Menu";
 }
 menu.addEventListener("click", () => showMenu(menu.getAttribute("aria-expanded") !== "true"));
 navigation.addEventListener("click", (event) => {
-  if (event.target.closest("a")) showMenu(false);
+  const link = event.target.closest("a");
+  if (!link || menu.getAttribute("aria-expanded") !== "true") return;
+  showMenu(false);
+  if (link.target === "_blank") menu.focus({ preventScroll: true });
 });
 menu.closest("header").addEventListener("keydown", (event) => {
   if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {

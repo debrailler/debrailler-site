@@ -27,32 +27,6 @@ h1 {
   color: var(--muted);
   text-wrap: balance;
 }
-.explore {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.15rem;
-  max-width: 100%;
-  min-height: 44px;
-  margin-top: clamp(1.125rem, 2.2vw, 2rem);
-  padding: 0.875rem 1.35rem;
-  border-radius: 3rem;
-  background: var(--ink);
-  color: var(--paper);
-  text-decoration: none;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-}
-.explore svg {
-  flex: none;
-}
-.explore:hover {
-  background: var(--accent);
-}
-@media (forced-colors: active) {
-  .explore {
-    border: 1px solid LinkText;
-  }
-}
 .scene {
   grid-area: 2 / 1;
   margin-block: 1.7rem 2rem;

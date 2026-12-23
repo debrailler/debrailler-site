@@ -171,6 +171,9 @@
   .walkthroughs {
     grid-area: 1 / 2 / span 2;
   }
+  #modes .download-row {
+    grid-column: 2;
+  }
 }
 @container (max-width: 19rem) {
   .modes li {

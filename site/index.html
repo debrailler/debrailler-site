@@ -46,9 +46,10 @@
         Debrailler
       </a>
       <button type="button" class="menu" aria-controls="navigation" aria-expanded="false" hidden>
-        Menu
+        <span>Menu</span>
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
           <path d="M2 7h16M2 13h16" />
+          <path d="M4 4l12 12M16 4 4 16" />
         </svg>
       </button>
       <nav id="navigation" aria-label="Main">
@@ -76,20 +77,10 @@
             from a photo
           </h1>
           <p>Turn Braille on pages and signs into text, fully offline on your iPhone.</p>
-          <a class="explore" href="#modes-title">
-            Explore the iPhone app
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <path d="M10 2v15m-6-6 6 6 6-6" />
-            </svg>
-          </a>
+          <div class="download-row">
+            <a class="download" href="#store-title" aria-describedby="store-status">Download for iPhone</a>
+            <span aria-hidden="true">Preview only</span>
+          </div>
         </div>
         <div class="editor">
           <div class="reader-choice">
@@ -453,6 +444,10 @@ Hello, world!</textarea>
               </p>
             </div>
           </div>
+          <div class="download-row">
+            <a class="download" href="#store-title" aria-describedby="store-status">Download for iPhone</a>
+            <span aria-hidden="true">Preview only</span>
+          </div>
         </div>
       </section>
       <section class="field-notes" id="scan-examples" aria-labelledby="scan-examples-title">
@@ -724,11 +719,11 @@ Hello, world!</textarea>
           </p>
         </div>
       </section>
-      <section class="store" aria-labelledby="store-title">
+      <section class="store" aria-labelledby="store-title" data-app-store-url="">
         <div class="frame">
           <img src="assets/icons/BrailleD.png" alt="" width="76" height="76" loading="lazy" />
           <div>
-            <h2 id="store-title">Debrailler for iPhone</h2>
+            <h2 id="store-title" tabindex="-1">Debrailler for iPhone</h2>
             <p>Read Braille on pages and signs, even in airplane mode.</p>
           </div>
           <div class="store-action">
@@ -741,7 +736,7 @@ Hello, world!</textarea>
                 <strong>App Store</strong>
               </span>
             </button>
-            <p id="store-status">Preview only</p>
+            <p id="store-status">Preview only. Downloads are not yet available.</p>
           </div>
         </div>
       </section>

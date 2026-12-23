@@ -11,14 +11,14 @@ test("skip and navigation links focus the target headings", async ({ page }) => 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeFocused();
   await page.keyboard.press("Tab");
-  const explore = page.getByRole("link", { name: "Explore the iPhone app" });
-  await expect(explore).toBeFocused();
+  const download = page.locator("#demo").getByRole("link", { name: "Download for iPhone" });
+  await expect(download).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("radio", { name: "Document" })).toBeFocused();
-  await explore.press("Enter");
-  await expect(page).toHaveURL(/#modes-title$/);
-  await expect(page.locator("#modes-title")).toBeFocused();
-  await expect(page.locator("#modes-title")).toBeInViewport();
+  await download.press("Enter");
+  await expect(page).toHaveURL(/#store-title$/);
+  await expect(page.locator("#store-title")).toBeFocused();
+  await expect(page.locator("#store-title")).toBeInViewport();
   const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
   for (const link of await nav.locator('a[href^="#"]').all()) {
     await link.press("Enter");
@@ -38,6 +38,25 @@ test("the private preview blocks indexing and keeps the store inactive", async (
   await page.goto("/");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /\bnoindex\b/);
   const store = page.locator(".store");
+  await expect(store).toHaveAttribute("data-app-store-url", "");
+  const downloads = page.getByRole("link", { name: "Download for iPhone" });
+  await expect(downloads).toHaveCount(2);
+  for (const link of await downloads.all()) {
+    await expect(link).toHaveAttribute("href", "#store-title");
+    await expect(link).toHaveAccessibleDescription(/preview only.*not yet available/i);
+  }
+  const walkthrough = page.locator("#modes");
+  const action = walkthrough.getByRole("link", { name: "Download for iPhone" });
+  for (const width of [320, 390, 515, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const steps = await walkthrough.locator(".walkthroughs").boundingBox();
+    const box = await action.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(steps.y + steps.height);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await action.press("Enter");
+  await expect(page.locator("#store-title")).toBeFocused();
+  await expect(page.locator("#store-status")).toBeInViewport();
   await expect(store.locator("button")).toBeDisabled();
   await expect(store.locator("button")).toHaveAttribute("aria-describedby", "store-status");
   await expect(store.getByRole("button")).toHaveAccessibleDescription(/preview/i);
@@ -229,6 +248,10 @@ test("the phone menu opens, dismisses, and passes focus to the photo heading", a
   const photos = page.getByRole("navigation").getByRole("link", { name: "Photos" });
   await expect(photos).toBeHidden();
   await menu.press("Enter");
+  await expect(page.getByRole("button", { name: "Close", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
   await expect(photos).toBeVisible();
   await photos.press("Escape");
   await expect(menu).toBeFocused();
@@ -237,4 +260,63 @@ test("the phone menu opens, dismisses, and passes focus to the photo heading", a
   await photos.press("Enter");
   await expect(page.locator("#scan-examples-title")).toBeFocused();
   await expect(menu).toHaveAttribute("aria-expanded", "false");
+});
+
+test("mobile navigation is a single list with full-width targets and a working Close button", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const nav = header.getByRole("navigation");
+  const toggle = header.getByRole("button");
+  for (const width of [320, 390, 515]) {
+    await page.setViewportSize({ width, height: 844 });
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName("Close");
+    const links = nav.getByRole("link");
+    await expect(links).toHaveText(["Inside the app", "Photos", "Languages", "Results", "GitHub"]);
+    const bounds = await nav.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    let bottom = bounds.y;
+    for (const link of await links.all()) {
+      const box = await link.boundingBox();
+      expect(box.x).toBeCloseTo(bounds.x, 1);
+      expect(box.width).toBeCloseTo(bounds.width, 1);
+      expect(box.y).toBeGreaterThanOrEqual(bottom);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      bottom = box.y + box.height;
+    }
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName("Menu");
+    await expect(nav).toBeHidden();
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(toggle).toBeHidden();
+  await expect(nav).toBeVisible();
+  const first = await nav.getByRole("link").first().boundingBox();
+  const last = await nav.getByRole("link").last().boundingBox();
+  expect(first.y).toBeCloseTo(last.y, 1);
+});
+
+test("GitHub opens separately and returns keyboard focus to the mobile menu", async ({ page }) => {
+  await page
+    .context()
+    .route("https://github.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "GitHub" }),
+    );
+  await page.setViewportSize({ width: 515, height: 844 });
+  await page.goto("/");
+  const toggle = page.getByRole("banner").getByRole("button");
+  await toggle.press("Enter");
+  await page.keyboard.press("Tab");
+  const nav = page.getByRole("navigation");
+  await expect(nav.getByRole("link").first()).toBeFocused();
+  const github = nav.getByRole("link", { name: "GitHub" });
+  await expect(github).toHaveAccessibleDescription(/Opens in a new tab/);
+  const [tab] = await Promise.all([page.waitForEvent("popup"), github.press("Enter")]);
+  await expect(tab).toHaveURL("https://github.com/debrailler");
+  await tab.close();
+  await expect(nav).toBeHidden();
+  await expect(toggle).toBeFocused();
 });
