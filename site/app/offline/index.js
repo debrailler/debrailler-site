@@ -41,13 +41,20 @@ function write(task, signal) {
 
 async function receipt(cache, reader) {
   const saved = await cache.match(receiptKey(reader));
-  return saved?.json();
+  if (saved?.status !== 200) return;
+  // A truncated or invalid receipt cannot certify this installation. Leave
+  // verified objects in place so an explicit retry can reuse them.
+  const value = await saved.json().catch(() => undefined);
+  if (typeof value?.gpu === "boolean" && Array.isArray(value.hashes)) return value;
 }
 
 async function present(cache, file) {
   const response = await cache.match(objectKey(file.sha256));
   if (!response) return false;
   const valid =
+    response.status === 200 &&
+    !!response.body &&
+    response.headers.get("Content-Type") === file.type &&
     response.headers.get("X-Debrailler-SHA256") === file.sha256 &&
     response.headers.get("Content-Length") === String(file.bytes);
   await response.body?.cancel();
@@ -58,12 +65,14 @@ async function inspect(reader, backend, repair) {
   const { manifest, cacheName, shellReady, pack } = await readBuild(repair);
   if (!Object.hasOwn(manifest.readers, reader)) throw new TypeError("Unknown reader");
   const cache = await caches.open(cacheName);
-  const saved = await receipt(cache, reader);
+  const [saved, other] = await Promise.all([
+    receipt(cache, reader),
+    receipt(cache, reader === "signs" ? "document" : "signs"),
+  ]);
   // Changing only the other reader does not invalidate this one's checked assets.
   const current =
     !!saved &&
     manifest.readers[reader].every((key) => saved.hashes.includes(manifest.files[key].sha256));
-  const other = await receipt(cache, reader === "signs" ? "document" : "signs");
   let removable = !!saved;
   let gpu = backend === "webgpu";
   if (backend === "auto") {

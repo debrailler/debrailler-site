@@ -9,11 +9,23 @@ function activeWorker() {
 
 async function register() {
   const workers = navigator.serviceWorker;
-  const result = await workers.register(script, { scope: scope.href, updateViaCache: "none" });
+  // Chromium bypasses the worker on a forced navigation. register() alone
+  // can return an old active worker before it discovers the new release.
+  // Check for an update only on this uncontrolled path. Ordinary launches
+  // (including offline ones) use the controller without a network round trip.
+  let result = await workers.getRegistration(scope.href);
+  if (result?.scope !== scope.href || result.active?.scriptURL !== script) {
+    result = await workers.register(script, { scope: scope.href, updateViaCache: "none" });
+  } else if (!result.installing && !result.waiting && result.active.state === "activated") {
+    // A soft update queued by Chromium can delay update() even when nothing
+    // changed. An older worker answers a status query without "claimed".
+    const { claimed } = await ask(result.active, { reconnect: true }, 3_000);
+    if (!claimed) await result.update();
+  }
   if (activeWorker()) return activeWorker();
   const candidate = result.installing ?? result.waiting ?? result.active;
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(failed, 60_000);
+    let timer;
     function done() {
       clearTimeout(timer);
       workers.removeEventListener("controllerchange", check);
@@ -31,7 +43,14 @@ async function register() {
       if (activeWorker()) {
         done();
         resolve(activeWorker());
-      } else if (!candidate || candidate.state === "redundant") failed();
+        return;
+      }
+      if (!candidate || candidate.state === "redundant") return failed();
+
+      // Only an actual controller can serve verified assets. Let new installs
+      // finish normally. Don't wait a minute for an update blocked by a tab.
+      clearTimeout(timer);
+      timer = setTimeout(failed, candidate.state === "installing" ? 60_000 : 3_000);
     }
     workers.addEventListener("controllerchange", check);
     candidate?.addEventListener("statechange", check);
@@ -50,20 +69,23 @@ export async function initOffline() {
   return registration;
 }
 
-export async function readBuild(repair = false) {
-  const worker = await initOffline();
+function ask(worker, request, timeout) {
   const { port1, port2 } = new MessageChannel();
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       port1.close();
       reject(new Error("The offline reader didn't respond. Please reload and try again."));
-    }, 60_000);
+    }, timeout);
     port1.onmessage = ({ data }) => {
       clearTimeout(timer);
       port1.close();
       if (data.error) reject(new Error(data.error));
       else resolve(data);
     };
-    worker.postMessage({ type: "debrailler-status", repair }, [port2]);
+    worker.postMessage({ type: "debrailler-status", ...request }, [port2]);
   });
+}
+
+export async function readBuild(repair = false) {
+  return ask(await initOffline(), { repair }, 60_000);
 }

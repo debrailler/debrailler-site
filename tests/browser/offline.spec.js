@@ -265,3 +265,94 @@ test("enabling GPU adds only its runtime and keeps offline CPU fallback", async 
   expect((await status(page)).ready).toBe(true);
   expect(fetched).toEqual([...site.manifest.readers.document, ...site.manifest.gpu]);
 });
+
+test("a forced reload checks receipts and verified objects before reporting ready", async ({
+  page,
+}) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.enable");
+  async function reload() {
+    const loaded = page.waitForEvent("load");
+    await cdp.send("Page.reload", { ignoreCache: true });
+    await loaded;
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(false);
+    await load(page);
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    return status(page);
+  }
+  const first = await prepare(page);
+  const count = fetched.length;
+  await page.evaluate(async () => {
+    const cache = await caches.open("debrailler:/app/:assets");
+    await cache.put("./active/document", new Response("{"));
+  });
+  expect((await reload()).ready).toBe(false);
+  expect((await prepare(page)).timings.files).toEqual([]);
+  expect(fetched).toHaveLength(count);
+
+  const file = site.manifest.files["printed.onnx"];
+  await page.evaluate(async (sha) => {
+    const cache = await caches.open("debrailler:/app/:assets");
+    const url = "./objects/" + sha;
+    const current = await cache.match(url);
+    const headers = new Headers(current.headers);
+    headers.set("X-Debrailler-SHA256", "wrong");
+    await cache.put(url, new Response(current.body, { headers }));
+  }, file.sha256);
+  expect(await reload()).toMatchObject({ ready: false, cachedBytes: first.bytes - file.bytes });
+  const url = first.urls["printed.onnx"];
+  expect(await page.evaluate(async (url) => (await fetch(url)).status, url)).toBe(503);
+  expect(fetched).toHaveLength(count);
+  expect((await prepare(page)).timings.files.map((entry) => entry.file)).toEqual(["printed.onnx"]);
+  expect((await reload()).ready).toBe(true);
+  expect(fetched).toHaveLength(count + 1);
+
+  // Even if a damaged body keeps the original metadata, the inference
+  // fetch uses SRI and must reject it before the model reaches the runtime.
+  const integrity = "sha256-" + Buffer.from(file.sha256, "hex").toString("base64");
+  const accepted = await page.evaluate(
+    async ({ key, url, integrity }) => {
+      const cache = await caches.open("debrailler:/app/:assets");
+      const current = await cache.match(key);
+      const bytes = new Uint8Array(await current.arrayBuffer());
+      bytes[0] ^= 1;
+      await cache.put(key, new Response(bytes, { headers: current.headers }));
+      return fetch(url, { integrity }).then(
+        () => true,
+        () => false,
+      );
+    },
+    { key: "./objects/" + file.sha256, url, integrity },
+  );
+  expect(accepted).toBe(false);
+  expect(fetched).toHaveLength(count + 1);
+});
+
+test("hard reload during a pack change keeps old clients on their checked release", async ({
+  page,
+  context,
+}) => {
+  const first = await prepare(page);
+  const count = fetched.length;
+  const old = await context.newPage();
+  await old.goto(url);
+  await load(old);
+  await writeFile(join(site.app, "generated/inference/printed.onnx"), "updated model");
+  const next = await buildOffline(site.app);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Page.enable");
+  const loaded = page.waitForEvent("load");
+  await cdp.send("Page.reload", { ignoreCache: true });
+  await loaded;
+  const loading = load(page);
+  await expect
+    .poll(() => old.evaluate(async () => !!(await navigator.serviceWorker.ready).waiting))
+    .toBe(true);
+  expect(await status(old)).toMatchObject({ ready: true, version: first.version });
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(false);
+  await old.close();
+  await loading;
+  expect(await status(page)).toMatchObject({ ready: false, version: next.manifest.version });
+  expect(fetched).toHaveLength(count);
+  expect((await prepare(page)).timings.files.map((entry) => entry.file)).toEqual(["printed.onnx"]);
+});

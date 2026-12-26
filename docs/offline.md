@@ -32,6 +32,16 @@ Downloads are sequential. A single stream feeds Cache Storage with backpressure 
 
 The new worker waits until older tabs close. A failed pack update preserves the last verified receipt and files for rollback. The new shell requires its own compatible assets before declaring readiness. Obsolete files are collected after a successful commit. Readiness checks use stored verification metadata and presence. They do not rehash entire models on every UI refresh.
 
+## Reloading and updating
+
+For offline use, open the installed app or navigate to `/app/` normally. Chromium’s forced reload (Ctrl+Shift+R) asks the server for the page even if the reader is installed. Offline, that navigation can fail before the app runs. Reopen the app normally. An error on a forced navigation does not mean the browser deleted the models.
+
+On a forced online reload the registration can be active while the page has no controller. The worker checks the same-origin release index against its installed copy before reclaiming the page. A different release goes through the normal worker update process. Close other open reader tabs and reopen normally if an update is waiting for them. A reader is eligible for **ready offline** only after its controller, shell, receipt and required objects pass their checks. A normal controlled startup needs no network response. The browser can still check for worker updates in the background.
+
+Startup checks each object's stored verification headers, MIME type and length. Model fetches also use the pinned SHA-256 integrity values at recognition time. Runtime startup and model reads happen separately from the status check. A new installation without a saved reader may take an extra 350 ms to retry hardware discovery before showing a download size.
+
 ## Verification
 
 `npm test` checks deterministic generation and immutability. `npx playwright test --config tests/browser offline.spec.js` uses temporary synthetic bytes and a loopback server to exercise streaming, corruption, cancellation, quota, concurrent tabs, eviction, upgrades, install events, reader removal and cold opening a new tab offline. Run the integrated PWA tests against a full build for browser-process restart and actual inference. Test real iOS installation and storage separately on a device.
+
+Run `npm run test:pwa -- startup.spec.js` on the complete local preview to exercise Chromium’s normal and forced navigation, verify model responses during real scans in the same tab, and reopen the profile offline with the server stopped. For an upgrade, keep the previous build in `node_modules/.pwa-preview`, stage the new shell with the same pack using `PWA_CANDIDATE=1 node tools/pwa/build.mjs`, and run `PWA_UPDATE=1 npm run test:pwa -- startup.spec.js upgrade.spec.js`. The tests use private temporary origins. Their timing and byte counts stay in the test process.

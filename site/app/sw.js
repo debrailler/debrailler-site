@@ -27,10 +27,12 @@ async function restore(cache, url) {
 async function checkShell(repair) {
   const cache = await caches.open(shellName);
   const existing = new Set((await cache.keys()).map((request) => request.url));
-  for (const url of paths.keys()) {
-    if (existing.has(url)) continue;
-    if (!repair) return false;
-    await restore(cache, url);
+  const missing = [...paths.keys()].filter((url) => !existing.has(url));
+  if (!repair) return !missing.length;
+  // Keep shell installation bounded, including when a hard reload updates
+  // the app. Model downloads remain separate and strictly sequential.
+  for (let i = 0; i < missing.length; i += 4) {
+    await Promise.all(missing.slice(i, i + 4).map((url) => restore(cache, url)));
   }
   return true;
 }
@@ -52,12 +54,37 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// A forced reload can bypass an already active worker. Only reclaim the
+// network-loaded page if its origin still serves this exact release. The
+// index from buildOffline covers every shell file, the pack and sw.js.
+// Any change falls through to the browser's normal update lifecycle.
+async function reconnect(client) {
+  if (client?.type !== "window" || !client.url.startsWith(scope)) return false;
+  const index = await fetch("./generated/offline/index.js", {
+    cache: "no-store",
+    credentials: "same-origin",
+    redirect: "error",
+  });
+  if (
+    !index.ok ||
+    (await index.text()) !== "self.DEBRAILLER = " + JSON.stringify(self.DEBRAILLER) + ";\n"
+  )
+    return false;
+  if (self.registration.installing || self.registration.waiting) return false;
+  await self.clients.claim();
+  return true;
+}
+
 self.addEventListener("message", (event) => {
   if (event.data?.type !== "debrailler-status" || !event.ports[0]) return;
   event.waitUntil(
     (async () => {
       const port = event.ports[0];
       try {
+        if (event.data.reconnect) {
+          port.postMessage({ claimed: await reconnect(event.source) });
+          return;
+        }
         const shellReady = await checkShell(event.data.repair);
         port.postMessage({ shellReady, cacheName, manifest, pack: pack.href });
       } catch (error) {
@@ -80,7 +107,10 @@ async function fromPack(file) {
   const response = await cache.match(new URL("objects/" + file.sha256, scope));
   // No network fallback here. Only the download path verifies file contents.
   if (
-    response?.headers.get("X-Debrailler-SHA256") !== file.sha256 ||
+    response?.status !== 200 ||
+    !response.body ||
+    response.headers.get("Content-Type") !== file.type ||
+    response.headers.get("X-Debrailler-SHA256") !== file.sha256 ||
     response.headers.get("Content-Length") !== String(file.bytes)
   ) {
     return new Response("Download this reader again.", { status: 503 });
