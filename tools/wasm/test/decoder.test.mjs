@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   decodeDocument,
+  detectTable,
   readDocument,
   readSigns,
   suggestTable,
@@ -131,6 +132,79 @@ test("All twelve native codes, layout, contractions and unknown cells", async ()
     translate("⠃", "englishUncontracted", { "louis.wasm": "https://example.invalid/x" }),
     /local/u,
   );
+});
+
+test("Auto chooses a supported reading from local evidence across all six languages", async () => {
+  const examples = [
+    ...translations.filter(([id]) =>
+      ["englishContracted", "frenchContracted", "germanPartiallyContracted", "spanish"].includes(
+        id,
+      ),
+    ),
+    ["chinesePinyin", "⠝⠓⠖⠄ ⠝⠓⠖⠄⠝⠓⠖⠄ ⠝⠓⠖⠄", "nǐhǎo nǐhǎonǐhǎo nǐhǎo"],
+    ["russian", "⠏⠗⠊⠺⠑⠞ ⠍⠊⠗", "привет мир"],
+    // Isolated letters are not English or French whole-word contractions.
+    ["russian", "⠁ ⠃ ⠺ ⠛ ⠙ ⠑ ⠡ ⠚ ⠵ ⠊ ⠯ ⠅", "а б в г д е ё ж з и й к"],
+    [
+      "russian",
+      "⠥⠟⠑⠝⠊⠅⠊ ⠊⠵⠥⠟⠁⠳⠞ ⠏⠗⠁⠺⠊⠇⠁ ⠟⠞⠑⠝⠊⠫ ⠊ ⠏⠊⠱⠥⠞ ⠥⠏⠗⠁⠚⠝⠑⠝⠊⠫ ⠝⠁ ⠕⠞⠙⠑⠇⠾⠝⠮⠓ ⠎⠞⠗⠁⠝⠊⠉⠁⠓",
+      "ученики изучают правила чтения и пишут упражнения на отдельных страницах",
+    ],
+  ];
+  for (const [id, cells, text] of examples) {
+    // A supported preferred code can be positively identified too.
+    for (const preferred of ["englishUncontracted", id]) {
+      const { language, detection } = await detectTable("\n⠀ " + cells, preferred);
+      assert.equal(language, id);
+      assert.equal(detection.reason, "detected");
+      assert.equal(detection.fallback, false);
+      assert.ok(detection.confidence >= 0.8 && detection.confidence <= 1);
+      assert.equal(await translate(cells, language), text);
+    }
+  }
+});
+
+test("Auto reports equivalent grades, never infers a grade from the language", async () => {
+  const hello = "⠓⠑⠇⠇⠕ ⠺⠕⠗⠇⠙";
+  const ambiguous = hello + " ⠃ ⠉";
+  for (const preferred of ["englishUncontracted", "englishContracted"]) {
+    const { language, detection } = await detectTable(hello, preferred);
+    assert.equal(language, preferred);
+    assert.equal(detection.equivalentGrades, true);
+    assert.equal(await translate(hello, language), "hello world");
+
+    for (const cells of [ambiguous, (hello + "\n").repeat(7) + "⠃ ⠉"]) {
+      const result = await detectTable(cells, preferred);
+      assert.equal(result.language, preferred);
+      assert.equal(result.detection.fallback, true);
+      assert.equal(result.detection.reason, "ambiguous");
+    }
+  }
+  assert.equal(await translate(ambiguous, "englishUncontracted"), "hello world b c");
+  assert.equal(await translate(ambiguous, "englishContracted"), "hello world but can");
+});
+
+test("Auto falls back visibly for sparse, numeric, unsupported and uncertain readings", async () => {
+  for (const [cells, reason] of [
+    ["\n⠀ ⠍⠁⠞⠑", "short"],
+    ["⠁".repeat(18), "short"],
+    ["⠼⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚", "uncertain"],
+    ["⠃ ⠉ ⠙ ⠑ ⠋ ⠛ ⠓ ⠊ ⠚", "uncertain"],
+    ["⠓⠑⠇⠇⠕ ⠺⠕⠗⠇⠙ ⣿", "uncertain"],
+    ["⠓⠑⠇⠇⠕ ⠺⠕⠗⠇⠙ other", "uncertain"],
+    // A dangling indicator leaves a raw cell even under the leading code.
+    ["⠹ ⠊⠎ ⠍⠽ ⠋⠌ ⠁⠞⠞⠑⠍⠏⠞ ⠐", "uncertain"],
+  ]) {
+    const { language, detection } = await detectTable(cells, "german");
+    assert.equal(language, "german");
+    assert.equal(detection.fallback, true);
+    assert.equal(detection.reason, reason);
+  }
+  // A plausible alternative can still be too weak for an automatic switch.
+  const partial = "⠮ ⠙⠕⠕⠗ ⠯ ⠎⠑⠁⠞";
+  assert.equal(await suggestTable(partial, "russian"), "englishContracted");
+  assert.equal((await detectTable(partial, "russian")).detection.reason, "uncertain");
+  await assert.rejects(detectTable("⠃", "auto"), /Unknown Braille code/u);
 });
 
 test("Suggestions preserve same-grade readings and abstain for uncertain samples", async () => {

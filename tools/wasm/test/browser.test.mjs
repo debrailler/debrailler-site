@@ -61,10 +61,12 @@ test("Chromium loads only local modules, then translates and rereads offline", a
         document.quarterTurns,
         signs.text,
         await api.translate(signs.text, "englishUncontracted", urls),
+        (await api.detectTable("⠹ ⠊⠎ ⠍⠽ ⠋⠌ ⠁⠞⠞⠑⠍⠏⠞", "russian", urls)).language,
+        (await api.detectTable("⠍⠁⠞⠑", "spanish", urls)).detection.reason,
       ];
     });
   const first = await run();
-  assert.deepEqual(first, ["⠙⠙⠙⠙⠙", 2, "⠇⠊⠃⠗⠁⠗⠽", "library"]);
+  assert.deepEqual(first, ["⠙⠙⠙⠙⠙", 2, "⠇⠊⠃⠗⠁⠗⠽", "library", "englishContracted", "short"]);
   const count = requests.length;
   await context.setOffline(true);
   assert.deepEqual(await run(), first);

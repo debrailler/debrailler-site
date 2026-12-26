@@ -1,4 +1,9 @@
-import { tables, suggestTable, translate as backTranslate } from "./engine/decoder/index.js";
+import {
+  tables,
+  detectTable,
+  suggestTable,
+  translate as backTranslate,
+} from "./engine/decoder/index.js";
 import * as engine from "./inference/index.js";
 import * as packs from "./offline/index.js";
 
@@ -31,13 +36,40 @@ export async function prepare(reader, options = {}) {
   return pack;
 }
 
+const defaultLanguage = "englishUncontracted";
+
 export async function translate(cells, language) {
   if (!current) throw new Error("Open a reader to translate this result.");
+  if (language === "auto") return (await translateResult(cells, language)).text;
   return backTranslate(cells, language, current.urls);
 }
 
+// Translate the original cells again when a reader changes the code. Auto is
+// result-local and never overwrites the user's preferred fallback.
+export async function translateResult(cells, language, fallbackLanguage = defaultLanguage) {
+  if (!current) throw new Error("Open a reader to translate this result.");
+  const { urls } = current;
+  if (language === "auto") {
+    const choice = await detectTable(cells, fallbackLanguage, urls).catch(() => ({
+      language: fallbackLanguage,
+      detection: { confidence: 0, fallback: true, reason: "unavailable" },
+    }));
+    const text = await backTranslate(cells, choice.language, urls);
+    return { ...choice, text, suggestion: null };
+  }
+  const text = await backTranslate(cells, language, urls);
+  const suggestion = await suggestTable(cells, language, urls).catch(() => null);
+  return { text, language, suggestion, detection: null };
+}
+
 export async function recognize(reader, file, options = {}) {
-  const { signal, onProgress, language = "englishUncontracted", backend = "auto" } = options;
+  const {
+    signal,
+    onProgress,
+    language = defaultLanguage,
+    fallbackLanguage = defaultLanguage,
+    backend = "auto",
+  } = options;
   signal?.throwIfAborted();
   if (operation) throw new Error("Finish the current scan first.");
   if (current && current.reader !== reader) await dispose();
@@ -60,11 +92,15 @@ export async function recognize(reader, file, options = {}) {
     const {
       braille: cells,
       backend: used,
+      side,
+      quarterTurns,
+      orientationRetried,
       timings,
     } = await engine.recognize(reader, file, {
       signal: active,
       urls,
       backend,
+      side: options.side,
       rotation: options.rotation,
       corners: options.corners,
       onProgress,
@@ -77,17 +113,22 @@ export async function recognize(reader, file, options = {}) {
     const translationStart = performance.now();
     // Even if the table cannot translate the page, the user can inspect
     // raw cells, copy them, or try a different code without another scan.
-    const text = await backTranslate(cells, language, urls).catch(() => "");
-    active.throwIfAborted();
-    // A suggestion is optional. Losing one must never discard a successful read.
-    const suggestion = await suggestTable(cells, language, urls).catch(() => null);
+    const translation = await translateResult(cells, language, fallbackLanguage).catch(() => ({
+      text: "",
+      language: language === "auto" ? fallbackLanguage : language,
+      detection:
+        language === "auto" ? { confidence: 0, fallback: true, reason: "unavailable" } : null,
+      suggestion: null,
+    }));
     active.throwIfAborted();
     const end = performance.now();
     return {
       cells,
-      text,
+      ...translation,
       backend: used,
-      suggestion,
+      side,
+      quarterTurns,
+      orientationRetried,
       timings: { ...timings, translationMs: end - translationStart, totalMs: end - start },
     };
   } finally {

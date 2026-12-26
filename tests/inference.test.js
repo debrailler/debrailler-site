@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { recognize } from "../site/app/inference/index.js";
 import { documentTensor } from "../site/app/inference/tensor.js";
 import { sceneTensor } from "../site/app/inference/scene.js";
 import { cpuThreads, outputShape } from "../site/app/inference/models.js";
+
+test("Document rejects unknown page sides before reading a photo", async () => {
+  for (const side of ["both", "front", "auto", null, 1]) {
+    await assert.rejects(recognize("document", null, { side }), /Invalid page side/);
+  }
+});
 
 test("Document uses normalized planar RGB on a 1024 tile", () => {
   const size = 1024 ** 2;

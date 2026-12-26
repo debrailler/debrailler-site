@@ -15,40 +15,73 @@ const vocabulary = new Map(
   Object.entries(words).map(([lang, list]) => [lang, new Set(list.split(" "))]),
 );
 
+// A long Cyrillic reading may contain no short dictionary words. A Cyrillic
+// rendering alone proves nothing: every table maps the same cells. Require
+// distinctive cells *and* a range of familiar letter pairs throughout the text.
+const russianPairs = new Set(
+  "ст но на ен то ов ни ра во ко ро по ос не ал ли го ре пр ор та те ла ле од ка ть ан ер ол от ет ри до ве ва де ме ло ел ом че ск ит ых ие ес ыл да ил ой ин об ят ий ти тс ях ая кн ми им ог ат ви тр ей ма ег ру со ид ля лу ту ез аз уг бл сы он ча из ед ыв сл ны за ик бо ки се су мо ии мь ав ый нн".split(
+    " ",
+  ),
+);
+
+function russianProse(text) {
+  if (/[\u2801-\u28ff]/u.test(text)) return false;
+  const letters = text.match(/[а-яё]/gu) ?? [];
+  if (letters.length < 40 || new Set(text.match(/[ёйшъыьэюя]/gu)).size < 3) return false;
+  const familiar = new Set();
+  for (let i = 0; i < text.length - 1; i++) {
+    const pair = text.slice(i, i + 2);
+    if (russianPairs.has(pair)) familiar.add(pair);
+  }
+  return familiar.size >= 14;
+}
+
 function evidence(text, language) {
   const chars = Array.from(text);
   if (chars.filter((c) => /\p{L}/u.test(c)).length < 8) return 0;
+  const prose = language === "ru" && russianProse(text) ? 0.85 : 0;
   const known = vocabulary.get(language);
   const tokens = (text.match(/\p{L}{2,}/gu) ?? []).slice(0, 4);
   const hits = tokens.filter((token) => known.has(token));
-  if (new Set(hits).size < 2) return 0;
+  if (new Set(hits).size < 2) return prose;
   const coverage = 1 - chars.filter((c) => /[\u2801-\u28ff]/u.test(c)).length / chars.length;
-  return coverage * (0.55 + (0.45 * hits.length) / tokens.length);
+  return Math.max(prose, coverage * (0.55 + (0.45 * hits.length) / tokens.length));
 }
 
-export async function suggestTable(text, currentId, urls) {
-  const current = tables.find((t) => t.id === currentId);
-  if (!current) throw new RangeError("Unknown Braille code.");
-  let sample = "",
-    count = 0;
-  for (const ch of text) {
-    if (!count && /[\s\u2800]/u.test(ch)) continue;
-    sample += ch;
-    if (++count === 80) break;
-  }
-  const cells = sample.match(/[\u2801-\u283f]/gu) ?? [];
-  if (cells.length < 8 || new Set(cells).size < 3) return null;
+// An ordered alphabet is useful on literacy worksheets, where isolated letters
+// can otherwise look like a string of English whole-word contractions.
+function russianAlphabet(text) {
+  const alphabet = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+  const letters = text.toLowerCase().replace(/\s/gu, "");
+  for (let i = 0; i <= alphabet.length - 10; i++)
+    if (letters.includes(alphabet.slice(i, i + 10))) return true;
+  return false;
+}
 
+const wordSigns = new Set(["englishContracted", "frenchContracted"]);
+
+async function candidatesFor(sample, current, urls) {
   const candidates = [];
-  const seen = new Set();
-  for (const table of [current, ...tables]) {
+  // Word signs can turn a list of letters into very convincing prose.
+  // Exclude such readings before ranking, so they cannot mask real evidence.
+  const isolated = /(?:^|[\s\u2800])(?:[\u2801-\u283f][\s\u2800]+){4}/u.test(sample);
+  const seen = new Map();
+  for (const table of [current, ...tables.filter((t) => t !== current)]) {
     if (table.language === "zh") continue;
-    const reading = (await translate(sample, table.id, urls)).toLowerCase();
+    if (isolated && wordSigns.has(table.id)) continue;
+    const reading = await translate(sample, table.id, urls);
     const key = table.language + ":" + reading;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const confidence = evidence(reading, table.language);
-    if (confidence >= 0.55) candidates.push({ id: table.id, confidence });
+    if (seen.has(key)) {
+      seen.get(key).equivalentGrades = true;
+      continue;
+    }
+    const confidence =
+      table.language === "ru" && russianAlphabet(reading)
+        ? 1
+        : evidence(reading.toLowerCase(), table.language);
+    const candidate = { id: table.id, confidence, unresolved: /[\u2801-\u28ff]/u.test(reading) };
+    seen.set(key, candidate);
+    if (confidence >= 0.55) candidates.push(candidate);
   }
   for (const [mode, id] of [
     [4, "chinesePinyin"],
@@ -57,14 +90,50 @@ export async function suggestTable(text, currentId, urls) {
     const confidence = Number(await chinese(sample, mode, urls));
     if (confidence >= 0.55) candidates.push({ id, confidence });
   }
-  candidates.sort((a, b) => b.confidence - a.confidence);
-  const [best, second] = candidates;
-  if (
-    !best ||
-    best.id === currentId ||
-    best.confidence < 0.8 ||
-    best.confidence - (second?.confidence ?? 0) < 0.15
-  )
-    return null;
-  return best.id;
+  return candidates.sort((a, b) => b.confidence - a.confidence);
+}
+
+// Confidence is local evidence, not a calibrated probability. Keep the native
+// sampling bound even when the input is a long document.
+export async function detectTable(text, currentId, urls, { automatic = true } = {}) {
+  const current = tables.find((t) => t.id === currentId);
+  if (!current) throw new RangeError("Unknown Braille code.");
+  const fallback = (reason, confidence = 0) => ({
+    language: currentId,
+    detection: { confidence, fallback: true, reason },
+  });
+  const start = text.search(/[^\s\u2800]/u);
+  if (start < 0) return fallback("short");
+  let end = start;
+  for (let count = 0; end < text.length && count < 80; count++)
+    end += text.codePointAt(end) > 0xffff ? 2 : 1;
+  const sample = text.slice(start, end);
+  const cells = sample.match(/[\u2801-\u283f]/gu) ?? [];
+  if (cells.length < 8 || new Set(cells).size < 3) return fallback("short");
+  if (automatic && /[^\s\u2800-\u283f]/u.test(sample)) return fallback("uncertain");
+
+  const [best, second] = await candidatesFor(sample, current, urls);
+  if (!best || best.confidence < 0.8) return fallback("uncertain", best?.confidence);
+  const { confidence, equivalentGrades = false } = best;
+  if (confidence - (second?.confidence ?? 0) < 0.15) return fallback("ambiguous", confidence);
+
+  if (automatic) {
+    // A few familiar whole-word contractions are easy to obtain by accident.
+    // Require the native high-confidence threshold for an automatic switch.
+    if (best.unresolved || (wordSigns.has(best.id) && confidence < 0.92))
+      return fallback("uncertain", confidence);
+    // Matching grades can be interchanged only when we checked every cell.
+    // When their full outputs match, use the preferred grade (else grade 1)
+    // and expose the tie. Never infer a grade from the language alone.
+    if (equivalentGrades && end < text.length) return fallback("ambiguous", confidence);
+  }
+  return {
+    language: best.id,
+    detection: { confidence, fallback: false, reason: "detected", equivalentGrades },
+  };
+}
+
+export async function suggestTable(text, currentId, urls) {
+  const { language } = await detectTable(text, currentId, urls, { automatic: false });
+  return language === currentId ? null : language;
 }

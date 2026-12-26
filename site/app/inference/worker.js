@@ -5,7 +5,7 @@ import { documentTensor } from "./tensor.js";
 import { sceneTensor } from "./scene.js";
 import { outputShape } from "./models.js";
 
-async function recognize({ reader, image, size, rotation, corners, backend, urls, threads }) {
+async function recognize({ reader, image, size, rotation, corners, side, backend, urls, threads }) {
   const start = performance.now();
   const timings = { loadMs: 0, sessionMs: 0, inferenceMs: 0, runs: 0 };
   const page = await rasterize(image, size, rotation, corners);
@@ -51,6 +51,7 @@ async function recognize({ reader, image, size, rotation, corners, backend, urls
     const result = await read(page, {
       urls,
       predict,
+      side,
       onProgress: (value) => report("inference", value),
     });
     report("decode", 1);
@@ -58,6 +59,8 @@ async function recognize({ reader, image, size, rotation, corners, backend, urls
     return {
       braille,
       cells: braille,
+      quarterTurns: result.quarterTurns,
+      orientationRetried: result.orientationRetried,
       cellCount: result.cells.length,
       dotCount: result.dots.length,
       width: page.width,

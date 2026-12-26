@@ -104,10 +104,16 @@ export async function recognize(reader, image, options = {}) {
     onProgress,
     rotation = 0,
     corners = null,
+    side = "unknown",
   } = { ...defaults, ...options };
   if (!["document", "signs"].includes(reader) || !["auto", "webgpu", "wasm"].includes(backend)) {
     throw new TypeError("Invalid reader or backend");
   }
+  // Core's DB_SIDE_UNKNOWN, DB_SIDE_SINGLE, DB_SIDE_DOUBLE. A saved page
+  // preference must never change recognition of signs.
+  const pageSide = reader === "document" ? side : "unknown";
+  const sideId = ["unknown", "single", "double"].indexOf(pageSide);
+  if (sideId < 0) throw new TypeError("Invalid page side.");
   signal?.throwIfAborted();
   if (active) throw new Error("Finish the current scan first.");
   const operation = new AbortController();
@@ -119,7 +125,11 @@ export async function recognize(reader, image, options = {}) {
   signal?.addEventListener("abort", cancel, { once: true });
   try {
     const size = await inspect(image, operation.signal);
-    const payload = { reader, image, size, rotation, corners, urls };
+    const payload = { reader, image, size, rotation, corners, urls, side: sideId };
+    async function run(config) {
+      const result = await attempt({ ...payload, ...config }, operation.signal, onProgress);
+      return { ...result, side: pageSide };
+    }
     const gpu =
       backend !== "wasm" && navigator.gpu && runtimeFiles("webgpu").every((key) => urls[key]);
     // Isolated origins can use SIMD with a bounded thread pool. On any failure
@@ -131,13 +141,13 @@ export async function recognize(reader, image, options = {}) {
     if (gpu || threads > 1) {
       const accelerated = gpu ? { backend: "webgpu", threads: 1 } : { backend: "wasm", threads };
       try {
-        return await attempt({ ...payload, ...accelerated }, operation.signal, onProgress);
+        return await run(accelerated);
       } catch (error) {
         operation.signal.throwIfAborted();
         if (!error.retry) throw error;
       }
     }
-    return await attempt({ ...payload, backend: "wasm", threads: 1 }, operation.signal, onProgress);
+    return await run({ backend: "wasm", threads: 1 });
   } finally {
     signal?.removeEventListener("abort", cancel);
     if (active === operation) active = undefined;
