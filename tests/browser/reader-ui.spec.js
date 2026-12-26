@@ -1592,6 +1592,8 @@ test("a late outline cannot replace edits or a new photo, run with OCR, or start
   await stopped();
   await pending();
   await page.clock.fastForward(700);
+  await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "pending");
+  await page.clock.fastForward(1300);
   await stopped();
   await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "rejected");
   await expect(page.locator("#edge-status")).toHaveText(
