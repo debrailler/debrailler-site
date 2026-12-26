@@ -249,7 +249,28 @@ test("parallel tabs share downloads and a missing shell entry revokes offline re
   expect((await status(page)).ready).toBe(true);
 });
 
+// Tiny synthetic files cannot execute ORT. Model only the two worker replies
+// here. The full PWA tests exercise both real worker probes and the GPU.
+async function selectProbe(page, variant = "webgpu", smoke = variant) {
+  await page.evaluate(
+    ({ variant, smoke }) => {
+      const Real = globalThis.Worker;
+      globalThis.Worker = class {
+        constructor(url, opts) {
+          if (!String(url).endsWith("/offline/probe.js")) return new Real(url, opts);
+        }
+        postMessage(job) {
+          queueMicrotask(() => this.onmessage({ data: job.urls ? smoke : variant }));
+        }
+        terminate() {}
+      };
+    },
+    { variant, smoke },
+  );
+}
+
 test("enabling GPU adds only its runtime and keeps offline CPU fallback", async ({ page }) => {
+  await selectProbe(page);
   const cpu = await prepare(page);
   const gpu = await page.evaluate(() => window.api.prepare("document", { backend: "webgpu" }));
   expect(gpu.bytes).toBeGreaterThan(cpu.bytes);
@@ -355,4 +376,103 @@ test("hard reload during a pack change keeps old clients on their checked releas
   expect(await status(page)).toMatchObject({ ready: false, version: next.manifest.version });
   expect(fetched).toHaveLength(count);
   expect((await prepare(page)).timings.files.map((entry) => entry.file)).toEqual(["printed.onnx"]);
+});
+
+test("GPU upgrade preserves the CPU receipt across corruption and abort, then repairs only missing objects", async ({
+  page,
+}) => {
+  await selectProbe(page, "jspi");
+  const cpu = await prepare(page);
+  const upgrade = () => page.evaluate(() => window.api.prepare("document", { backend: "webgpu" }));
+  const jspi = site.manifest.jspi;
+  corrupt = jspi[1];
+  await expect(upgrade()).rejects.toThrow(/checksum/);
+  expect(await status(page)).toMatchObject({ ready: true, bytes: cpu.bytes, variant: "wasm" });
+  corrupt = "";
+  const aborted = await page.evaluate(async (file) => {
+    const ctrl = new AbortController();
+    try {
+      await window.api.prepare("document", {
+        backend: "webgpu",
+        signal: ctrl.signal,
+        onProgress: (p) => {
+          if (p.file === file) ctrl.abort();
+        },
+      });
+    } catch (error) {
+      return error.name;
+    }
+  }, jspi[2]);
+  expect(aborted).toBe("AbortError");
+  expect((await status(page)).ready).toBe(true);
+  const done = await upgrade();
+  expect(done.variant).toBe("jspi");
+  expect(done.timings.files.map((x) => x.file)).toEqual([jspi[2]]);
+  expect(fetched.filter((x) => x.endsWith(".onnx"))).toEqual(["printed.onnx"]);
+  expect(Object.keys(done.urls).filter((x) => x.includes("asyncify"))).toEqual([]);
+  expect(done.bytes).toBe(cpu.bytes + jspi.reduce((n, k) => n + site.manifest.files[k].bytes, 0));
+  await page.evaluate(async (sha) => {
+    const cache = await caches.open("debrailler:/app/:assets");
+    await cache.delete("./objects/" + sha);
+  }, site.manifest.files[jspi[1]].sha256);
+  const opened = await page.evaluate(() => window.api.openReader("document"));
+  expect(Object.keys(opened).sort()).toEqual(Object.keys(cpu.urls).sort());
+  expect((await upgrade()).timings.files.map((x) => x.file)).toEqual([jspi[1]]);
+});
+
+test("a failed GPU smoke check certifies only complete CPU assets", async ({ page }) => {
+  await selectProbe(page, "jspi", "wasm");
+  const result = await page.evaluate(() => window.api.prepare("signs"));
+  expect(result).toMatchObject({ variant: "wasm", backend: "wasm", ready: true });
+  expect(Object.keys(result.urls)).toEqual(site.manifest.readers.signs);
+  expect((await status(page, "signs")).ready).toBe(true);
+  expect(fetched.some((f) => f.includes("asyncify"))).toBe(false);
+});
+
+test("confirmed same-length cache corruption revokes only the failed object", async ({ page }) => {
+  await prepare(page);
+  const hash = site.manifest.files["printed.onnx"].sha256;
+  await page.evaluate(async (sha) => {
+    const cache = await caches.open("debrailler:/app/:assets");
+    const key = "./objects/" + sha;
+    const previous = await cache.match(key);
+    const data = new Uint8Array(await previous.arrayBuffer());
+    data[17] ^= 127;
+    await cache.put(key, new Response(data, { headers: previous.headers }));
+    await window.api.checkModel("document", "printed.onnx");
+  }, hash);
+  expect((await status(page)).ready).toBe(false);
+  await expect(page.evaluate(() => window.api.openReader("document"))).rejects.toThrow(/Download/);
+  expect((await prepare(page)).timings.files.map((x) => x.file)).toEqual(["printed.onnx"]);
+});
+
+test("insufficient space for acceleration preserves the existing CPU installation", async ({
+  page,
+}) => {
+  await selectProbe(page, "jspi");
+  const original = await prepare(page);
+  await page.evaluate(() =>
+    Object.defineProperty(navigator.storage, "estimate", {
+      value: async () => ({ usage: 1, quota: 1 }),
+    }),
+  );
+  await expect(
+    page.evaluate(() => window.api.prepare("document", { backend: "webgpu" })),
+  ).rejects.toThrow(/storage/);
+  expect(await status(page)).toMatchObject({ ready: true, bytes: original.bytes });
+  expect(fetched).toEqual(site.manifest.readers.document);
+});
+
+test("a failed JSPI upgrade keeps the previous verified Asyncify receipt", async ({ page }) => {
+  await selectProbe(page, "webgpu");
+  const previous = await page.evaluate(() => window.api.prepare("document", { backend: "webgpu" }));
+  expect(previous.variant).toBe("webgpu");
+  await page.reload();
+  await load(page);
+  await selectProbe(page, "jspi", "wasm");
+  const upgraded = await page.evaluate(() => window.api.prepare("document", { backend: "webgpu" }));
+  expect(upgraded.urls).toEqual(previous.urls);
+  expect(upgraded.variant).toBe("webgpu");
+  expect(upgraded.timings.files.map((entry) => entry.file)).toEqual(site.manifest.jspi);
+  expect(await page.evaluate(() => window.api.openReader("document"))).toEqual(previous.urls);
 });

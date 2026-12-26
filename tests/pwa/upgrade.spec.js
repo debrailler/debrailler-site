@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { preview, scan } from "./preview.js";
+import { gpu, preview, scan } from "./preview.js";
 
 async function build(directory) {
   const index = await readFile(
@@ -15,7 +15,14 @@ test("a shell update reuses the installed models on a cold offline restart", asy
   const current = await build(".pwa-preview");
   const next = await build(".pwa-candidate");
   expect(next.release).not.toBe(current.release);
-  expect(next.manifest.version).toBe(current.manifest.version);
+  if (next.manifest.version !== current.manifest.version) {
+    for (const name of [
+      ...new Set([...Object.values(current.manifest.readers).flat(), ...current.manifest.gpu]),
+    ]) {
+      expect(next.manifest.files[name].sha256).toBe(current.manifest.files[name].sha256);
+    }
+    expect(next.manifest.jspi).toHaveLength(3);
+  }
   const app = await preview({ candidate: false });
   try {
     const page = await app.open();
@@ -122,6 +129,78 @@ test("a hard reload waits for a second tab using the previous version", async ()
     await expect(page.locator("#readiness")).toContainText("ready offline", { timeout: 6000 });
     expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     expect(app.downloads.length).toBe(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("one installed Signs pack survives a real pack-version upgrade and a sibling GPU migration", async () => {
+  test.skip(process.env.PWA_UPDATE !== "1", "Requires a legacy preview and staged candidate.");
+  const previous = await build(".pwa-preview");
+  const next = await build(".pwa-candidate");
+  test.skip(next.manifest.version === previous.manifest.version, "Identical packs");
+  const app = await preview({ candidate: false });
+  try {
+    const initial = await app.open();
+    await initial.locator('input[name=reader][value="signs"]').locator("..").click();
+    await expect(initial.locator("#readiness")).toContainText(/Signs reader .*MB/);
+    await initial.locator("#prepare").click();
+    await expect(initial.locator("#readiness")).toContainText("ready offline");
+    const count = app.downloads.length;
+    const before = await app.open(true);
+    const expected = await scan(before, "signs");
+    await before.locator("#again").click();
+    await app.upgrade();
+    await before.context().setOffline(false);
+    await before.evaluate(async () => {
+      await (await navigator.serviceWorker.ready).update();
+    });
+    await expect
+      .poll(() => before.evaluate(async () => !!(await navigator.serviceWorker.ready).waiting))
+      .toBe(true);
+    await before.goto("/");
+    await expect
+      .poll(() => before.evaluate(() => globalThis.caches.keys()))
+      .toContain("debrailler:/app/:shell:" + next.release);
+    const after = await app.open(true);
+    const current = await scan(after, "signs");
+    expect([current.cells, current.text]).toEqual([expected.cells, expected.text]);
+    expect(app.downloads).toHaveLength(count);
+    await after.locator("#again").click();
+    if (!gpu) return;
+    expect(
+      (await after.evaluate(async () => (await import("/app/reader.js")).getStatus("signs")))
+        .variant,
+    ).toBe("webgpu");
+    await app.upgrade();
+    await after.context().setOffline(false);
+    const other = await after.context().newPage();
+    await other.goto(app.baseURL + "/app/");
+    await other.locator("#preferences").click();
+    const update = other.locator('[data-pack="signs"] [data-accelerate]');
+    await expect(update).toContainText(/Update acceleration .*19 MB/);
+    await expect(other.locator("#signs-state")).toHaveText("Ready offline");
+    await update.click();
+    await expect
+      .poll(() =>
+        other.evaluate(
+          async () => (await (await import("/app/reader.js")).getStatus("signs")).variant,
+        ),
+      )
+      .toBe("jspi");
+    await expect(update).toHaveCount(0);
+    await expect(other.locator("#storage-error")).toBeEmpty();
+    expect(app.downloads.slice(count)).toEqual(next.manifest.jspi);
+    await other.close();
+    app.runtime.clear();
+    await after.context().setOffline(true);
+    const migrated = await scan(after, "signs");
+    expect([migrated.cells, migrated.text]).toEqual([expected.cells, expected.text]);
+    expect([...app.runtime]).toContain("ort.jspi.min.mjs");
+    expect([...app.runtime].some((name) => name.includes("asyncify"))).toBe(false);
+    const offline = await app.open(true);
+    expect((await scan(offline, "signs")).cells).toBe(expected.cells);
+    expect(app.downloads.slice(count)).toEqual(next.manifest.jspi);
   } finally {
     await app.close();
   }

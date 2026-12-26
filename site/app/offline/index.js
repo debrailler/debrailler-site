@@ -1,4 +1,4 @@
-import { download } from "./download.js";
+import { download, corrupt } from "./download.js";
 import { readBuild } from "./worker.js";
 export { initOffline } from "./worker.js";
 export { observeInstall, promptInstall, requestPersistence } from "./install.js";
@@ -8,25 +8,33 @@ const objectKey = (sha) => new URL("objects/" + sha, scope).href;
 const receiptKey = (reader) => new URL("active/" + reader, scope).href;
 
 let adapterCheck;
-async function hasGpu() {
-  try {
-    const adapter = await navigator.gpu?.requestAdapter({ powerPreference: "high-performance" });
-    if (!adapter || adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter) return false;
-    return !/swiftshader|llvmpipe|software/i.test(
-      [adapter.info?.architecture, adapter.info?.description].join(" "),
-    );
-  } catch {
-    return false;
-  }
-}
-
-async function detectGpu() {
-  if (!navigator.gpu) return false;
-  if (await hasGpu()) return true;
-  // Give the browser a chance to start its GPU process before choosing a
-  // CPU-only download for this visit.
-  await new Promise((resolve) => setTimeout(resolve, 350));
-  return hasGpu();
+function probe(data = {}, signal) {
+  signal?.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    let worker;
+    const cancel = () => done(null, signal.reason);
+    const timer = setTimeout(() => done("wasm"), data.urls ? 20000 : 3000);
+    function done(value, error) {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", cancel);
+      worker?.terminate();
+      if (error) reject(error);
+      else resolve(value);
+    }
+    signal?.addEventListener("abort", cancel, { once: true });
+    try {
+      worker = new Worker(new URL("./probe.js", import.meta.url), { type: "module" });
+      worker.onmessage = ({ data }) => done(data);
+      worker.onerror = (event) => {
+        event.preventDefault();
+        done("wasm");
+      };
+      worker.onmessageerror = () => done("wasm");
+      worker.postMessage(data);
+    } catch {
+      done("wasm");
+    }
+  });
 }
 
 // Serialize writes, including across tabs where Web Locks are available.
@@ -69,47 +77,68 @@ async function inspect(reader, backend, repair) {
     receipt(cache, reader),
     receipt(cache, reader === "signs" ? "document" : "signs"),
   ]);
-  // Changing only the other reader does not invalidate this one's checked assets.
-  const current =
-    !!saved &&
-    manifest.readers[reader].every((key) => saved.hashes.includes(manifest.files[key].sha256));
-  let removable = !!saved;
-  let gpu = backend === "webgpu";
-  if (backend === "auto") {
-    // Hardware discovery may briefly return null during a cold browser launch.
-    // Always return the installed runtime URLs. The inference worker chooses
-    // the provider at scan time, with WASM available even after a GPU failure.
-    gpu = current ? saved.gpu : await (adapterCheck ??= detectGpu());
+  const core = manifest.readers[reader];
+  const groups = { wasm: [], webgpu: manifest.gpu, jspi: manifest.jspi };
+  const recorded = (keys) =>
+    !!saved && keys.every((key) => saved.hashes.includes(manifest.files[key].sha256));
+  const current = recorded(core);
+  // Match old receipts by their actual object hashes, even across a change
+  // of manifest version. The CPU set must always stand on its own.
+  const installed =
+    saved?.gpu && ["jspi", "webgpu"].find((v) => groups[v]?.length && recorded(groups[v]));
+  let variant = "wasm";
+  if (backend === "auto" && current) variant = installed || "wasm";
+  else if (backend !== "wasm") {
+    const available = await (adapterCheck ??= probe());
+    if (groups[available]) variant = available;
   }
-  const keys = [...manifest.readers[reader]];
-  if (gpu) keys.push(...manifest.gpu);
+  let removable = !!saved;
   const urls = {};
   const missing = [];
   let bytes = 0;
   let cachedBytes = 0;
-  for (const key of keys) {
-    const file = manifest.files[key];
-    urls[key] = new URL(file.path, pack).href;
-    bytes += file.bytes;
-    if (await present(cache, file)) {
-      cachedBytes += file.bytes;
-      if (!other?.hashes.includes(file.sha256)) removable = true;
-    } else missing.push(key);
+  async function inspectKeys(keys) {
+    for (const key of keys) {
+      const file = manifest.files[key];
+      urls[key] = new URL(file.path, pack).href;
+      bytes += file.bytes;
+      if (await present(cache, file)) {
+        cachedBytes += file.bytes;
+        if (!other?.hashes.includes(file.sha256)) removable = true;
+      } else missing.push(key);
+    }
   }
-  const ready =
-    shellReady &&
-    current &&
-    !missing.length &&
-    keys.every((key) => saved.hashes.includes(manifest.files[key].sha256));
+  await inspectKeys(core);
+  const cpuBytes = bytes;
+  const cpuReady = current && !missing.length;
+  await inspectKeys(groups[variant]);
+  // An evicted optional file must not strand the complete CPU installation.
+  if (backend === "auto" && cpuReady && missing.length) {
+    for (const key of groups[variant]) delete urls[key];
+    bytes = cachedBytes = cpuBytes;
+    missing.length = 0;
+    variant = "wasm";
+  }
+  const keys = [...core, ...groups[variant]];
+  const ready = shellReady && !missing.length && recorded(keys);
   const status = {
     ready,
     removable,
     bytes,
     cachedBytes,
     version: manifest.version,
-    backend: gpu ? "webgpu" : "wasm",
+    backend: variant === "wasm" ? "wasm" : "webgpu",
+    variant,
   };
-  return { status, cache, manifest, gpu, keys, urls, missing };
+  return { status, cache, manifest, keys, urls, missing, cpuBytes, installed };
+}
+
+// Resolve on every scan. A sibling tab may have replaced a receipt, and
+// opening a photo must never turn missing files into an automatic download.
+export async function openReader(reader, { backend = "auto" } = {}) {
+  const { status, urls } = await inspect(reader, backend, false);
+  if (!status.ready) throw new Error("Download the reader before translating.");
+  return urls;
 }
 
 export async function getStatus(reader, { backend = "auto" } = {}) {
@@ -147,7 +176,7 @@ export function prepare(reader, { onProgress, signal, backend = "auto" } = {}) {
   return write(async () => {
     signal?.throwIfAborted();
     const started = performance.now();
-    const { status, cache, manifest, keys, urls, missing, gpu } = await inspect(
+    const { status, cache, manifest, keys, urls, missing, cpuBytes, installed } = await inspect(
       reader,
       backend,
       true,
@@ -171,6 +200,26 @@ export function prepare(reader, { onProgress, signal, backend = "auto" } = {}) {
     }
     signal?.throwIfAborted();
     if (!status.ready) {
+      if (status.variant !== "wasm" && (status.variant !== installed || missing.length)) {
+        const result = await probe({ variant: status.variant, urls }, signal);
+        if (result !== status.variant) {
+          // A failed optional upgrade must not downgrade a working offline
+          // installation. Recheck it in case storage was evicted mid-probe.
+          if (installed && installed !== status.variant) {
+            const previous = await inspect(reader, "auto", false);
+            signal?.throwIfAborted();
+            if (previous.status.ready) {
+              timings.elapsedMs = performance.now() - started;
+              return { ...previous.status, urls: previous.urls, timings };
+            }
+          }
+          // Do not advertise or request a second GPU runtime after failure.
+          for (const key of keys.splice(manifest.readers[reader].length)) delete urls[key];
+          status.variant = "wasm";
+          status.backend = "wasm";
+          status.bytes = cpuBytes;
+        }
+      }
       const hashes = keys.map((key) => manifest.files[key].sha256);
       // A single atomic receipt is the commit point. Failed writes leave the
       // previous release and every completed, verified object available.
@@ -182,12 +231,17 @@ export function prepare(reader, { onProgress, signal, backend = "auto" } = {}) {
       signal?.throwIfAborted();
       await cache.put(
         receiptKey(reader),
-        Response.json({ version: manifest.version, gpu, hashes }),
+        Response.json({
+          version: manifest.version,
+          gpu: status.variant !== "wasm",
+          variant: status.variant,
+          hashes,
+        }),
       );
       await collect(cache, manifest);
     }
     timings.elapsedMs = performance.now() - started;
-    return { ...status, ready: true, removable: true, cachedBytes: total, urls, timings };
+    return { ...status, ready: true, removable: true, cachedBytes: status.bytes, urls, timings };
   }, signal);
 }
 
@@ -195,9 +249,23 @@ export function clear(reader) {
   return write(async () => {
     const { cache, manifest } = await inspect(reader, "wasm", false);
     await cache.delete(receiptKey(reader));
-    const removed = [...manifest.readers[reader], ...manifest.gpu].map(
+    const removed = [...manifest.readers[reader], ...manifest.gpu, ...(manifest.jspi || [])].map(
       (key) => manifest.files[key].sha256,
     );
     await collect(cache, manifest, removed);
+  });
+}
+
+// Keep the receipt and sibling objects. The missing file revokes readiness,
+// and an explicit repair downloads only this object.
+export function checkModel(reader, key) {
+  return write(async () => {
+    const { manifest, cacheName } = await readBuild(false);
+    if (!manifest.readers[reader]?.includes(key) || !key.endsWith(".onnx")) return;
+    const file = manifest.files[key];
+    const cache = await caches.open(cacheName);
+    const url = objectKey(file.sha256);
+    const response = await cache.match(url);
+    if (response?.body && (await corrupt(response, file))) await cache.delete(url);
   });
 }

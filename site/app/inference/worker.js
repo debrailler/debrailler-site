@@ -1,3 +1,4 @@
+import { createSignRuntime } from "./detector.js";
 import { readDocument, readSigns } from "../engine/decoder/index.js";
 import { rasterize } from "./image.js";
 import { createRuntime } from "./runtime.js";
@@ -5,7 +6,18 @@ import { documentTensor } from "./tensor.js";
 import { sceneTensor } from "./scene.js";
 import { outputShape } from "./models.js";
 
-async function recognize({ reader, image, size, rotation, corners, side, backend, urls, threads }) {
+async function recognize({
+  reader,
+  image,
+  size,
+  rotation,
+  corners,
+  side,
+  backend,
+  urls,
+  threads,
+  variant,
+}) {
   const start = performance.now();
   const timings = { loadMs: 0, sessionMs: 0, inferenceMs: 0, runs: 0 };
   const page = await rasterize(image, size, rotation, corners);
@@ -26,7 +38,7 @@ async function recognize({ reader, image, size, rotation, corners, side, backend
       previous?.buffer.transfer?.(0);
       previous = undefined;
       if (input?.length !== 3 * width * height) {
-        input?.buffer.transfer?.(0);
+        if (input?.byteLength) input.buffer.transfer?.(0);
         input = undefined;
       }
       await runtime.select(model);
@@ -34,6 +46,9 @@ async function recognize({ reader, image, size, rotation, corners, side, backend
       if (documentMode) documentTensor(request, input);
       else sceneTensor(page, request, input);
       previous = await runtime.run(model, input, width, height);
+      // A nested detector takes the buffer by transfer. Do not try to
+      // detach it twice on the 1280 pass, model changes or teardown.
+      if (!input.byteLength) input = undefined;
       return previous;
     } catch (error) {
       inferenceFailure = true;
@@ -43,7 +58,10 @@ async function recognize({ reader, image, size, rotation, corners, side, backend
   try {
     report("load");
     inferenceFailure = true;
-    runtime = await createRuntime(backend, urls, timings, threads);
+    runtime =
+      !documentMode && backend === "wasm" && threads === 1
+        ? await createSignRuntime(urls, timings)
+        : await createRuntime(backend, urls, timings, threads, variant);
     await runtime.select(documentMode ? "printed" : "stage1");
     inferenceFailure = false;
     report("inference");
@@ -74,7 +92,7 @@ async function recognize({ reader, image, size, rotation, corners, side, backend
   } finally {
     // The raster belongs to this worker. Drop it before any idle interval.
     page.data.fill(0);
-    input?.buffer.transfer?.(0);
+    if (input?.byteLength) input.buffer.transfer?.(0);
     previous?.buffer.transfer?.(0);
     if (threads > 1) await runtime?.dispose();
     else await runtime?.dispose().catch(() => {});
@@ -86,6 +104,10 @@ globalThis.onmessage = async ({ data }) => {
     const result = await recognize(data);
     globalThis.postMessage({ result });
   } catch (error) {
-    globalThis.postMessage({ error: error.message || "Reading failed.", retry: !!error.retry });
+    globalThis.postMessage({
+      error: error.message || "Reading failed.",
+      asset: error.asset,
+      retry: !!error.retry && !error.asset,
+    });
   }
 };

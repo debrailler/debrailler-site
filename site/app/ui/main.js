@@ -498,7 +498,7 @@ busy.addEventListener("cancel", (event) => {
 });
 
 let removal;
-function manage(target, action) {
+function manage(target, action, acceleration) {
   if (task || photo) return;
   if (action === "remove") {
     removal = target;
@@ -509,8 +509,19 @@ function manage(target, action) {
   requestPersistence();
   run(
     "Preparing reader…",
-    (signal) => prepare(target, { onProgress: report, signal }),
-    () => "Couldn’t download the reader. Check your connection and available storage, then retry.",
+    async (signal) => {
+      const result = await prepare(target, {
+        onProgress: report,
+        signal,
+        backend: acceleration ? "webgpu" : "auto",
+      });
+      if (acceleration && result.variant !== acceleration)
+        throw new Error("Acceleration unavailable");
+    },
+    () =>
+      acceleration
+        ? "Couldn’t update acceleration. Check the connection and try again."
+        : "Couldn’t download the reader. Check your connection and available storage, then retry.",
   );
 }
 for (const [id, action] of [

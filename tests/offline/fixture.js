@@ -16,6 +16,9 @@ const inference = [
   "ort.wasm.min.mjs",
   "ort-wasm-simd-threaded.mjs",
   "ort-wasm-simd-threaded.wasm",
+  "ort.jspi.min.mjs",
+  "ort-wasm-simd-threaded.jspi.mjs",
+  "ort-wasm-simd-threaded.jspi.wasm",
   "ort.webgpu.min.mjs",
   "ort-wasm-simd-threaded.asyncify.mjs",
   "ort-wasm-simd-threaded.asyncify.wasm",
@@ -32,6 +35,7 @@ export async function fixture() {
   const app = join(root, "app");
   for (const path of [
     "app/offline",
+    "app/inference/adapter.js",
     "app/sw.js",
     "app/manifest.webmanifest",
     "app/icons",

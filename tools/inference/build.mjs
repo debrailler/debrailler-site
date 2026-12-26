@@ -3,6 +3,7 @@ import { createReadStream } from "node:fs";
 import { copyFile, mkdir, readFile, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { externalGraph } from "../../site/app/inference/graph.js";
 import { runtimeFiles, weights } from "../../site/app/inference/models.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -30,9 +31,11 @@ for (const [key, [bytes, integrity]] of Object.entries(weights)) {
 await mkdir(target, { recursive: true });
 for (const key of Object.keys(weights)) {
   const file = key + ".onnx";
-  await copyFile(join(models, file), join(target, file));
+  const source = join(models, file);
+  await externalGraph(key, await readFile(source));
+  if (source !== join(target, file)) await copyFile(source, join(target, file));
 }
-for (const backend of ["wasm", "webgpu"]) {
+for (const backend of ["wasm", "webgpu", "jspi"]) {
   const files = runtimeFiles(backend);
   const external = pkg.exports["./" + backend].import["onnxruntime-web-use-extern-wasm"];
   if (external !== "./dist/" + files[0]) throw new Error("Unexpected ORT entry point");

@@ -73,8 +73,10 @@ for (const [name, keys] of Object.entries({ ...manifest.readers, both: together 
     name,
     "WASM",
     bytes(keys),
-    "bytes, with WebGPU",
+    "bytes, with Asyncify WebGPU",
     bytes([...keys, ...manifest.gpu]),
+    "bytes, with JSPI WebGPU",
+    bytes([...keys, ...manifest.jspi]),
     "bytes",
   );
 }

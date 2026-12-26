@@ -40,7 +40,8 @@ async function memoryProbe(browser) {
 
 const fixture = resolve("node_modules/.inference/fixtures");
 const site = resolve("site");
-const gpu = process.argv.includes("--gpu");
+const forceJspi = process.argv.includes("--jspi");
+const gpu = forceJspi || process.argv.includes("--gpu");
 const e2e = process.argv.includes("--e2e");
 const isolated = process.argv.includes("--isolated");
 const types = {
@@ -128,7 +129,11 @@ try {
           () => false,
           (e) => e.name === "AbortError",
         );
-      const bad = { ...urls, "ort-wasm-simd-threaded.asyncify.wasm": "/missing-gpu.wasm" };
+      const bad = {
+        ...urls,
+        "ort-wasm-simd-threaded.jspi.wasm": "/missing-gpu.wasm",
+        "ort-wasm-simd-threaded.asyncify.wasm": "/missing-gpu.wasm",
+      };
       const { backend, braille, timings } = await engine.recognize("signs", image, { urls: bad });
       const corrupt = { ...urls, "stage1.onnx": "/fixtures/page.png" };
       const refused = await engine
@@ -250,11 +255,11 @@ try {
     assert.equal(remaining(), 0);
   } else {
     const observations = await page.evaluate(
-      async ({ urls, backend }) => {
+      async ({ urls, backend, variant }) => {
         const { createRuntime } = await import("/app/inference/runtime.js");
         const { documentTensor } = await import("/app/inference/tensor.js");
         const timings = { loadMs: 0, sessionMs: 0, inferenceMs: 0, runs: 0 };
-        const runner = await createRuntime(backend, urls, timings);
+        const runner = await createRuntime(backend, urls, timings, 1, variant);
         const load = async (name) => (await fetch("/fixtures/" + name)).arrayBuffer();
         const results = [];
         try {
@@ -303,7 +308,7 @@ try {
         console.log(JSON.stringify(timings));
         return results;
       },
-      { urls, backend },
+      { urls, backend, variant: forceJspi ? "jspi" : backend },
     );
     for (const { scores, boxes } of observations) {
       assert.ok(scores < 0.0002, "Probability mismatch " + scores);
@@ -317,11 +322,12 @@ try {
     ),
   ]);
   assert.ok(requests.every((url) => new URL(url).origin === origin));
-  assert.ok(requests.some((url) => url.endsWith("/ort." + backend + ".min.mjs")));
+  const jspi = gpu && requests.some((url) => url.endsWith("/ort.jspi.min.mjs"));
+  assert.ok(requests.some((url) => url.endsWith("/ort." + (jspi ? "jspi" : backend) + ".min.mjs")));
+  if (forceJspi) assert.ok(jspi, "JSPI was not imported");
+  const gpuSuffix = jspi ? ".jspi" : ".asyncify";
   if (!process.argv.includes("--recovery"))
-    assert.ok(
-      requests.some((url) => url.endsWith(gpu ? "threaded.asyncify.wasm" : "threaded.wasm")),
-    );
+    assert.ok(requests.some((url) => url.endsWith("threaded" + (gpu ? gpuSuffix : "") + ".wasm")));
   if (!gpu) assert.ok(!requests.some((url) => /jsep|asyncify|webgpu|jspi/.test(url)));
 } finally {
   await browser?.close();

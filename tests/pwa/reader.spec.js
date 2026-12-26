@@ -40,12 +40,23 @@ test("the installable reader fetches only the requested runtime and Signs models
       "ort-wasm-simd-threaded.mjs",
       "ort-wasm-simd-threaded.wasm",
     ];
-    if (gpu)
-      expected.push(
-        "ort.webgpu.min.mjs",
-        "ort-wasm-simd-threaded.asyncify.mjs",
-        "ort-wasm-simd-threaded.asyncify.wasm",
+    if (gpu) {
+      const variant = await page.evaluate(
+        async () => (await (await import("/app/reader.js")).getStatus("signs")).variant,
       );
+      if (variant === "jspi")
+        expected.push(
+          "ort.jspi.min.mjs",
+          "ort-wasm-simd-threaded.jspi.mjs",
+          "ort-wasm-simd-threaded.jspi.wasm",
+        );
+      else
+        expected.push(
+          "ort.webgpu.min.mjs",
+          "ort-wasm-simd-threaded.asyncify.mjs",
+          "ort-wasm-simd-threaded.asyncify.wasm",
+        );
+    }
     expect([...app.runtime].sort()).toEqual(expected.sort());
   } finally {
     await app.close();

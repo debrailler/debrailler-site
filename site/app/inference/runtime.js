@@ -1,3 +1,5 @@
+import { externalGraph } from "./graph.js";
+import { hardwareAdapter, hasJspi } from "./adapter.js";
 import { outputShape, runtimeFiles, weights } from "./models.js";
 
 function asset(urls, file) {
@@ -22,28 +24,13 @@ async function load(urls, model) {
 }
 
 // A runtime belongs to one worker and owns at most one session, even during a model switch.
-export async function createRuntime(backend, urls, timings, threads = 1) {
+export async function createRuntime(backend, urls, timings, threads = 1, variant = backend) {
   const gpu = backend === "webgpu";
-  let adapter;
-  if (gpu) {
-    const choose = () => navigator.gpu?.requestAdapter({ powerPreference: "high-performance" });
-    adapter = await choose();
-    if (!adapter && navigator.gpu) {
-      // A cold browser can expose navigator.gpu before its GPU process is ready.
-      await new Promise((resolve) => setTimeout(resolve, 350));
-      adapter = await choose();
-    }
-    const info = adapter?.info;
-    if (
-      !adapter ||
-      adapter.isFallbackAdapter ||
-      info?.isFallbackAdapter ||
-      /swiftshader|llvmpipe|software/i.test([info?.architecture, info?.description].join(" "))
-    ) {
-      throw new Error("Hardware WebGPU is unavailable");
-    }
-  }
-  const [entry, mjs, wasm] = runtimeFiles(backend).map((file) => asset(urls, file));
+  if (variant === "jspi" && !hasJspi()) throw new Error("JSPI unavailable in this worker");
+  const adapter = gpu ? await hardwareAdapter() : null;
+  if (gpu && !adapter) throw new Error("Hardware WebGPU is unavailable");
+  timings.runtime = variant;
+  const [entry, mjs, wasm] = runtimeFiles(variant).map((file) => asset(urls, file));
   const ort = await import(entry);
   ort.env.wasm.numThreads = gpu || !globalThis.crossOriginIsolated ? 1 : threads;
   timings.threads = ort.env.wasm.numThreads;
@@ -76,19 +63,27 @@ export async function createRuntime(backend, urls, timings, threads = 1) {
     if (active === model) return;
     await release();
     const before = performance.now();
-    const bytes = await load(urls, model);
+    const bytes = await load(urls, model).catch((error) => {
+      throw Object.assign(error, { asset: model + ".onnx" });
+    });
     const start = performance.now();
     timings.loadMs += start - before;
-    session = await ort.InferenceSession.create(bytes, {
-      executionProviders: [provider],
-      graphOptimizationLevel: "all",
-      enableCpuMemArena: false,
-      enableMemPattern: !gpu && model !== "stage1",
-      executionMode: "sequential",
-    });
-    // The pinned ORT web adapter has copied this buffer into its own heap.
-    // Avoid waiting for a GC cycle before the next arm or the first big tile.
-    bytes.buffer.transfer?.(0);
+    let graph;
+    try {
+      graph = await externalGraph(model, bytes);
+      session = await ort.InferenceSession.create(graph, {
+        externalData: [{ path: model + ".onnx", data: bytes }],
+        executionProviders: [provider],
+        graphOptimizationLevel: "all",
+        enableCpuMemArena: false,
+        enableMemPattern: !gpu && model !== "stage1",
+        executionMode: "sequential",
+      });
+    } finally {
+      // This pinned ORT unmounts external files when create() finishes.
+      graph?.buffer.transfer?.(0);
+      bytes.buffer.transfer?.(0);
+    }
     timings.threads = ort.env.wasm.numThreads;
     timings.sessionMs += performance.now() - start;
     const output = model === "printed" ? "probabilities" : "predictions";
@@ -130,6 +125,33 @@ export async function createRuntime(backend, urls, timings, threads = 1) {
   return {
     run,
     select,
+    async checkGpu() {
+      if (!gpu || session) throw new Error("Invalid GPU check");
+      // A single untrained Relu on four literals. IR 9, opset 17, f32[4].
+      const graph = Uint8Array.from(
+        atob(
+          "CAk6NgoMCgF4EgF5IgRSZWx1EgR0ZXN0Wg8KAXgSCgoICAESBAoCCARiDwoBeRIKCggIARIECgIIBEICEBE=",
+        ),
+        (c) => c.charCodeAt(0),
+      );
+      session = await ort.InferenceSession.create(graph, {
+        executionProviders: [provider],
+        // Exercise the same readback path as the real models, with CPU
+        // placement disallowed for this single known GPU operator.
+        extra: { session: { disable_cpu_ep_fallback: "1" } },
+        enableCpuMemArena: false,
+        executionMode: "sequential",
+      });
+      const x = new ort.Tensor("float32", Float32Array.of(-2, 1, 0, 3), [4]);
+      let y;
+      try {
+        ({ y } = await session.run({ x }));
+        if (y.data.join() !== "0,1,0,3" || lost) throw new Error("GPU verification failed");
+      } finally {
+        y?.dispose();
+        x.dispose();
+      }
+    },
     async dispose() {
       try {
         await release();

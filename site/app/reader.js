@@ -63,12 +63,9 @@ export async function recognize(reader, file, options = {}) {
   try {
     // Never start an unrequested download on a photo import. A cold offline
     // launch must recover the verified URLs again, even if the UI is ready.
-    const status = await getStatus(reader, { backend });
+    const urls = await packs.openReader(reader, { backend });
     active.throwIfAborted();
-    if (!status.ready) throw new Error("Download the reader before translating.");
-    if (!current) await prepare(reader, { signal: active, backend, onProgress });
-    active.throwIfAborted();
-    const { urls } = current;
+    current = { reader, urls };
     const start = performance.now();
     const {
       braille: cells,
@@ -109,6 +106,9 @@ export async function recognize(reader, file, options = {}) {
       orientationRetried,
       timings: { ...timings, translationMs: end - translationStart, totalMs: end - start },
     };
+  } catch (error) {
+    if (error.asset) await packs.checkModel(reader, error.asset).catch(() => {});
+    throw error;
   } finally {
     signal?.removeEventListener("abort", cancel);
     if (operation === controller) operation = undefined;

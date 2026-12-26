@@ -488,6 +488,16 @@ const translations = {
     "请尝试不超过 1600 万像素的照片。",
   ],
   Unavailable: ["Недоступен", "Nicht verfügbar", "不可用"],
+  "Update acceleration ({size})": [
+    "Обновить ускорение ({size})",
+    "Beschleunigung aktualisieren ({size})",
+    "更新硬件加速（{size}）",
+  ],
+  "Couldn’t update acceleration. Check the connection and try again.": [
+    "Не удалось обновить ускорение. Проверьте подключение и повторите попытку.",
+    "Beschleunigung konnte nicht aktualisiert werden. Prüfe die Verbindung und versuche es erneut.",
+    "无法更新硬件加速。请检查网络连接后重试。",
+  ],
   "Ready offline": ["Доступен офлайн", "Offline bereit", "可离线使用"],
   "{size} remaining": ["Осталось {size}", "Noch {size}", "还需下载 {size}"],
   Russian: ["Русский", "Russisch", "俄语"],

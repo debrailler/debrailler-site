@@ -73,7 +73,8 @@ async function attempt(payload, signal, onProgress) {
           } catch (error) {
             reject(error);
           }
-        } else if (data.error) reject(Object.assign(new Error(data.error), { retry: data.retry }));
+        } else if (data.error)
+          reject(Object.assign(new Error(data.error), { retry: data.retry, asset: data.asset }));
         else {
           reusable = !!key;
           resolve(data.result);
@@ -130,16 +131,28 @@ export async function recognize(reader, image, options = {}) {
       const result = await attempt({ ...payload, ...config }, operation.signal, onProgress);
       return { ...result, side: pageSide };
     }
-    const gpu =
-      backend !== "wasm" && navigator.gpu && runtimeFiles("webgpu").every((key) => urls[key]);
+    // A pack contains one optional GPU triplet. A failed provider only
+    // retries with installed files, and every attempt owns a fresh worker.
+    const variants = ["jspi", "webgpu"].filter((v) => runtimeFiles(v).every((k) => urls[k]));
+    const hadGpu = backend !== "wasm" && variants.length > 0;
+    if (hadGpu && navigator.gpu) {
+      for (const variant of variants) {
+        try {
+          return await run({ backend: "webgpu", variant, threads: 1 });
+        } catch (error) {
+          operation.signal.throwIfAborted();
+          if (!error.retry) throw error;
+        }
+      }
+    }
     // Isolated origins can use SIMD with a bounded thread pool. On any failure
     // the recovery path always gets a fresh, single-thread, WASM-only worker.
     const threads = cpuThreads(
       navigator,
       globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined",
     );
-    if (gpu || threads > 1) {
-      const accelerated = gpu ? { backend: "webgpu", threads: 1 } : { backend: "wasm", threads };
+    if (!hadGpu && threads > 1) {
+      const accelerated = { backend: "wasm", threads };
       try {
         return await run(accelerated);
       } catch (error) {

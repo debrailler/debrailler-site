@@ -1,7 +1,10 @@
 // Cache.put consumes the only stream. Each block is hashed before it is
 // enqueued, and the cache write is atomic if the stream fails or is cancelled.
+class ChecksumError extends Error {}
 function mismatch(file) {
-  return new Error("The download did not match the checksum for " + file + ". Please retry.");
+  return new ChecksumError(
+    "The download did not match the checksum for " + file + ". Please retry.",
+  );
 }
 
 export async function download(cache, key, url, file, { signal, progress }) {
@@ -18,6 +21,44 @@ export async function download(cache, key, url, file, { signal, progress }) {
     throw new Error("Could not download " + file.path + " (HTTP " + response.status + ").");
   }
 
+  const checked = verify(response, file, signal, progress);
+  // The runtime uses the same module as a nested worker entry point.
+  const headers = new Headers({
+    "Content-Type": file.type,
+    "Content-Length": String(file.bytes),
+    "X-Debrailler-SHA256": file.sha256,
+    "Cross-Origin-Embedder-Policy": "require-corp",
+    "Cross-Origin-Resource-Policy": "same-origin",
+  });
+  const policy = response.headers.get("Content-Security-Policy");
+  if (policy) headers.set("Content-Security-Policy", policy);
+  try {
+    await cache.put(key, new Response(checked.body, { headers }));
+  } catch (error) {
+    await checked.cancel().catch(() => {});
+    signal?.throwIfAborted();
+    throw checked.failure() ?? error;
+  }
+  return {
+    file: file.path,
+    bytes: file.bytes,
+    elapsedMs: performance.now() - started,
+    verifyMs: checked.verifyMs(),
+  };
+}
+
+// Only audit on a model read failure. A transient failure to access the cache
+// must never discard an intact model or trigger an automatic redownload.
+export async function corrupt(response, file) {
+  const checked = verify(response, file, undefined, () => {});
+  try {
+    await checked.body.pipeTo(new WritableStream());
+    return false;
+  } catch (error) {
+    return error instanceof ChecksumError;
+  }
+}
+function verify(response, file, signal, progress) {
   const source = response.body.getReader();
   let leftover;
   let received = 0;
@@ -68,22 +109,5 @@ export async function download(cache, key, url, file, { signal, progress }) {
     { highWaterMark: 0 },
   );
 
-  // The runtime uses the same module as a nested worker entry point.
-  const headers = new Headers({
-    "Content-Type": file.type,
-    "Content-Length": String(file.bytes),
-    "X-Debrailler-SHA256": file.sha256,
-    "Cross-Origin-Embedder-Policy": "require-corp",
-    "Cross-Origin-Resource-Policy": "same-origin",
-  });
-  const policy = response.headers.get("Content-Security-Policy");
-  if (policy) headers.set("Content-Security-Policy", policy);
-  try {
-    await cache.put(key, new Response(body, { headers }));
-  } catch (error) {
-    await source.cancel().catch(() => {});
-    signal?.throwIfAborted();
-    throw failure ?? error;
-  }
-  return { file: file.path, bytes: received, elapsedMs: performance.now() - started, verifyMs };
+  return { body, failure: () => failure, cancel: () => source.cancel(), verifyMs: () => verifyMs };
 }

@@ -63,6 +63,8 @@ export async function refreshStorage(locked, origin) {
     entries.map(async (entry) => {
       const mode = entry.dataset.pack;
       const button = entry.querySelector("button");
+      const upgrade = entry.querySelector("[data-accelerate]");
+      upgrade?.remove();
       button.hidden = locked;
       button.disabled = true;
       const info = await getStatus(mode).catch(() => null);
@@ -84,8 +86,25 @@ export async function refreshStorage(locked, origin) {
         "aria-label",
         button.textContent + " " + t(mode === "document" ? "Document" : "Signs"),
       );
+      // Allow a compatible older installation to opt into the newer GPU
+      // runtime without deleting its working reader or downloading weights.
+      if (!locked && remove && info.variant !== "jspi" && navigator.gpu) {
+        const plan = await getStatus(mode, { backend: "webgpu" }).catch(() => null);
+        if (id !== revision || !dialog.open) return;
+        if (plan?.backend === "webgpu" && plan.variant !== info.variant) {
+          const update = document.createElement("button");
+          update.type = "button";
+          update.dataset.accelerate = plan.variant;
+          const size = megabytes(plan.bytes - plan.cachedBytes);
+          const name = t(mode === "document" ? "Document" : "Signs");
+          update.textContent = t("Update acceleration ({size})", { size });
+          update.setAttribute("aria-label", update.textContent + " " + name);
+          update.setAttribute("aria-describedby", state.id);
+          entry.append(update);
+        }
+      }
       if (
-        origin === button &&
+        (origin === button || (upgrade && origin === upgrade)) &&
         (document.activeElement === document.body || document.activeElement === dialog)
       )
         button.focus({ preventScroll: true });
@@ -134,10 +153,11 @@ export function setupSettings({ hasPhoto, onDefaults, onLanguage, manage }) {
     persist();
   });
   for (const entry of entries) {
-    const button = entry.querySelector("button");
-    button.addEventListener("click", () => {
+    entry.addEventListener("click", ({ target }) => {
+      const button = target.closest("button");
+      if (!button || button.disabled) return;
       el("storage-error").textContent = "";
-      manage(entry.dataset.pack, button.dataset.action);
+      manage(entry.dataset.pack, button.dataset.action, button.dataset.accelerate);
     });
   }
 

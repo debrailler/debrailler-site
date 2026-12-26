@@ -1,6 +1,13 @@
 ONNX Runtime Web 1.31.1
 https://github.com/microsoft/onnxruntime
 
+The reader uses the MIT-licensed onnxruntime-web 1.31.1 package.
+The plain WebAssembly reader uses ort.wasm.min.mjs and its SIMD module.
+The optional WebGPU reader uses either ort.jspi.min.mjs with its JSPI
+module or ort.webgpu.min.mjs with its Asyncify module. Matching loader
+scripts and WASM binaries come from the same package. See the adjacent
+ONNX-ThirdPartyNotices.txt for the bundled dependencies.
+
 MIT License
 
 Copyright (c) Microsoft Corporation

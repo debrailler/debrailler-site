@@ -4,12 +4,11 @@ import { copyFile, mkdir, open, readdir, readFile, rename, writeFile } from "nod
 import { extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const runtime = ["ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"];
-const gpu = [
-  "ort.webgpu.min.mjs",
-  "ort-wasm-simd-threaded.asyncify.mjs",
-  "ort-wasm-simd-threaded.asyncify.wasm",
-];
+import { runtimeFiles } from "../../site/app/inference/models.js";
+
+const runtime = runtimeFiles("wasm");
+const gpu = runtimeFiles("webgpu");
+const jspi = runtimeFiles("jspi");
 const common = ["louis.mjs", "louis.wasm", "scene.wasm"];
 const documentDecoder = ["document.mjs", "document.wasm"];
 const readers = {
@@ -77,13 +76,13 @@ export async function buildOffline(app = resolve("site/app")) {
   const output = join(app, "generated/offline");
   const files = {};
   const inputs = new Map();
-  for (const key of new Set([...Object.values(readers).flat(), ...gpu])) {
+  for (const key of new Set([...Object.values(readers).flat(), ...gpu, ...jspi])) {
     const decoder = [...common, ...documentDecoder].includes(key);
     const path = join(app, "generated", decoder ? "decoder" : "inference", key);
     inputs.set(key, path);
     files[key] = await describe(path, key);
   }
-  const contents = { readers, gpu, files };
+  const contents = { readers, gpu, jspi, files };
   const version = hash(JSON.stringify(contents));
   const folder = "generated/offline/packs/" + version;
   const manifest = { version, ...contents };
@@ -136,8 +135,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       reader,
       "WASM",
       bytes(keys),
-      "bytes, with WebGPU",
+      "bytes, with Asyncify WebGPU",
       bytes([...keys, ...manifest.gpu]),
+      "bytes, with JSPI WebGPU",
+      bytes([...keys, ...manifest.jspi]),
       "bytes",
     );
   }

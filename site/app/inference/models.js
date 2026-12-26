@@ -7,7 +7,9 @@ export const weights = {
 };
 
 export function runtimeFiles(backend) {
-  const name = "ort-wasm-simd-threaded" + (backend === "webgpu" ? ".asyncify" : "");
+  if (!["wasm", "webgpu", "jspi"].includes(backend)) throw new TypeError("Unknown runtime");
+  const suffix = { wasm: "", webgpu: ".asyncify", jspi: ".jspi" };
+  const name = "ort-wasm-simd-threaded" + suffix[backend];
   return ["ort." + backend + ".min.mjs", name + ".mjs", name + ".wasm"];
 }
 

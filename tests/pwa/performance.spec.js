@@ -176,7 +176,7 @@ test("a failed GPU worker terminates before real CPU inference starts", async ()
       const { urls } = await prepare("signs", { backend: "webgpu" });
       // Intentionally provide a non-module in place of the GPU entry. The
       // fallback reads the real verified CPU runtime and all three models.
-      urls["ort.webgpu.min.mjs"] = new URL(
+      urls[urls["ort.jspi.min.mjs"] ? "ort.jspi.min.mjs" : "ort.webgpu.min.mjs"] = new URL(
         "/app/manifest.webmanifest",
         globalThis.location.href,
       ).href;
