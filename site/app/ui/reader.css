@@ -18,6 +18,8 @@
 }
 :root:has(dialog:modal) {
   overflow: hidden;
+  /* Reserved root gutters clip both backdrop paint and pointer events. */
+  scrollbar-gutter: auto;
 }
 :focus-visible {
   outline-color: var(--accent);
@@ -32,6 +34,7 @@
     #live,
     #open-guide,
     #preferences,
+    #install,
     #outline button,
     #adjust
   ):focus {
@@ -95,7 +98,7 @@ button {
   .storage button:hover,
   #pack button:hover,
   #dismiss-suggestion:hover,
-  #suggest:hover {
+  #suggest:hover #suggest-action {
     text-decoration: underline;
     text-underline-offset: 0.24em;
   }
@@ -409,6 +412,12 @@ dialog p,
 }
 #review:has(#corners:not([hidden])) {
   margin-inline: clamp(-3vw, 16px - 1rem, 0px);
+}
+#surface,
+#outline button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 #surface {
   position: relative;
@@ -772,12 +781,21 @@ select:hover {
 }
 #suggestion {
   flex-wrap: nowrap;
-  min-height: 44px;
+  min-height: max(44px, 3.5rem);
 }
 #suggest {
+  display: grid;
+  gap: 0.15rem;
+  padding-block: 0.4rem;
   min-width: 0;
   text-align: start;
   overflow-wrap: anywhere;
+}
+#suggest-source {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: normal;
 }
 #dismiss-suggestion {
   flex: none;
@@ -879,16 +897,6 @@ summary {
   margin-top: 0.65rem;
   color: var(--danger);
 }
-#busy:not(:modal) {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  box-shadow: 0 0 0 100vmax #08162487;
-}
-body:has(#busy[open]:not(:modal)) .brand {
-  position: relative;
-  z-index: 2;
-}
 #phase {
   margin: 0 0 0.85rem;
   color: var(--ink);
@@ -956,8 +964,13 @@ footer > a:not(.brand) {
 }
 dialog {
   width: min(90vw, 28rem);
-  padding: 1.65rem;
+  max-width: 90vw;
+  padding: min(1.65rem, 6vw);
   max-height: 90svh;
+}
+dialog .row button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 dialog h2 {
   line-height: 1.14;
@@ -971,7 +984,6 @@ dialog .row {
    photographed area visible, including the edges used to align a page. */
 :root:has(#viewfinder[open]) {
   overscroll-behavior: none;
-  scrollbar-gutter: auto;
 }
 #viewfinder[open] {
   container-type: size;
@@ -1174,7 +1186,7 @@ dialog .row {
 }
 #guide,
 #settings {
-  --space: clamp(1.15rem, 4vw, 2rem);
+  --space: clamp(min(1.15rem, 20px), 4vw, 2rem);
   padding: 0 var(--space) max(1rem, env(safe-area-inset-bottom));
   width: min(94vw, 32rem);
   border-radius: 1.5rem;
@@ -1211,16 +1223,16 @@ dialog .row {
 #guide li {
   counter-increment: steps;
   position: relative;
-  padding-left: 2.7rem;
-  margin-block: 1.7rem;
+  padding-left: min(2.7rem, 60px);
+  margin-block: 1.35rem;
 }
 #guide li::before {
   position: absolute;
   left: 0;
   top: -0.2rem;
   content: counter(steps) / "";
-  width: 2rem;
-  height: 2rem;
+  width: min(2rem, 48px);
+  height: min(2rem, 48px);
   display: grid;
   place-items: center;
   font-weight: 700;

@@ -193,7 +193,10 @@
             <button class="primary" id="scan" aria-describedby="readiness">Translate page</button>
           </div>
           <div id="suggestion" class="row" aria-live="polite" aria-atomic="true" hidden>
-            <button id="suggest" hidden></button>
+            <button id="suggest" hidden>
+              <span id="suggest-action"></span>
+              <span id="suggest-source">Suggested from the text</span>
+            </button>
             <button id="dismiss-suggestion" aria-label="Dismiss suggestion" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
             </button>
@@ -275,43 +278,24 @@
       <img src="./ui/guide.svg" alt="" width="600" height="266" />
       <ol role="list">
         <li>
-          <h3>Set up the page</h3>
+          <h3>Photograph a page</h3>
           <p>
-            Lay the page flat on a dark surface. Aim a lamp from the top edge so the raised dots cast small shadows. Keep the
-            phone flash off.
+            Choose Document. Lay the page flat on a dark surface. Light it from the top edge with the flash off. Hold the phone
+            parallel and frame all four corners.
           </p>
         </li>
         <li>
-          <h3>Frame all four corners</h3>
-          <p>
-            Choose Document and hold the phone parallel to the page. Take or import a photo. Rotate it upright, then use Adjust
-            corners if the edges look skewed.
-          </p>
-          <p>
-            Small markers show a suggested outline. A dashed line and diamonds mean it’s uncertain. Open Adjust corners to check
-            the edges. Choose Apply to use the outline or Keep original to read the full photo.
-          </p>
-          <p>If no outline appears, set the corners manually or retake the photo with all four corners in view.</p>
-          <p>Drag a corner to see a magnified view. For smaller steps, open Fine adjustments.</p>
-          <p>
-            Document starts with Single-sided unless you’ve saved a different page type in Settings. For dots on both sides,
-            choose Double-sided and photograph each side separately. If you’re unsure, choose Not set.
-          </p>
+          <h3>Check the page</h3>
+          <p>Rotate the photo upright. Use Adjust corners to align the edges.</p>
+          <p>Choose Single-sided or Double-sided. Photograph each side separately. If unsure, choose Not set.</p>
         </li>
         <li>
           <h3>Scan a sign or package</h3>
-          <p>
-            Choose Signs. Face the dots straight on and move close enough to see them clearly. Keep the entire line in the
-            frame.
-          </p>
+          <p>Choose Signs. Move close and face the dots straight on. Keep the whole line in focus.</p>
         </li>
         <li>
           <h3>Check the translation</h3>
-          <p>
-            The whole scan uses the selected Braille code. If another code looks likely, you can switch or dismiss the
-            suggestion. Changing the code translates the same cells again.
-          </p>
-          <p>Open Raw Braille to compare the cells. You can copy the text or the Braille separately.</p>
+          <p>Your Braille code applies to the whole scan. Switch codes without rescanning or dismiss the suggestion.</p>
         </li>
       </ol>
       <p id="guide-offline">Before going offline, download the readers you need in Settings. Photos stay on this device.</p>

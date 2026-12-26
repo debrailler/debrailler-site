@@ -10,7 +10,7 @@ import {
 } from "../reader.js";
 import { observeInstall, promptInstall, requestPersistence } from "../offline/index.js";
 import { t } from "./language.js";
-import { setupSettings, applyDefaults, refreshStorage, megabytes } from "./settings.js";
+import { setupSettings, applyDefaults, refreshStorage, megabytes, onBackdrop } from "./settings.js";
 import { setupCamera } from "./camera.js";
 import { findEdges, stopEdges, photoOptions, preview, resetPreview, selectMode } from "./photo.js";
 
@@ -107,7 +107,7 @@ function renderSuggestion() {
   if (!suggested) return;
   const action = accepted ? "Using {code}" : "Switch to {code}";
   const label = t(action, { code: t(suggested.label) });
-  const target = el(accepted ? "accepted-code" : "suggest");
+  const target = el(accepted ? "accepted-code" : "suggest-action");
   if (target.textContent !== label) target.textContent = label;
 }
 
@@ -239,12 +239,9 @@ function report({ phase, loaded, total }) {
   } else progress.removeAttribute("value");
 }
 
-// Keep the home link and Cancel reachable during a scan. A task launched
-// from Settings still needs a modal progress dialog above that panel.
+// Block the reader immediately, including the delay before progress appears.
 function blockReader(blocked) {
-  for (const item of document.querySelectorAll("main, footer, .skip, #install"))
-    item.inert = blocked;
-  el("preferences").disabled = el("open-guide").disabled = blocked;
+  for (const item of document.querySelectorAll("main, footer, .skip, header")) item.inert = blocked;
 }
 
 async function run(message, operation, fallback, cancellable = true) {
@@ -260,11 +257,7 @@ async function run(message, operation, fallback, cancellable = true) {
   scan.disabled = true;
   show("cancel", cancellable);
   // Fast local operations should never flash a loading screen.
-  const showProgress = setTimeout(() => {
-    if (settings.open) busy.showModal();
-    else busy.show();
-    if (cancellable && !home.open) el("cancel").focus();
-  }, 120);
+  const showProgress = setTimeout(() => busy.showModal(), 120);
   let failure;
   try {
     await operation(current.signal);
@@ -532,8 +525,10 @@ function setupInstall() {
         // Fall back to the browser’s own menu when its one-shot prompt expires.
       }
     }
+    button.focus({ preventScroll: true });
     dialog.showModal();
   });
+  onBackdrop(dialog);
   el("close-install").addEventListener("click", () => dialog.close());
 }
 
@@ -545,17 +540,8 @@ mode.addEventListener("change", () => {
   changeReader();
 });
 el("cancel").addEventListener("click", cancel);
-document.addEventListener("keydown", (event) => {
-  if (
-    event.key === "Escape" &&
-    busy.open &&
-    !document.querySelector("dialog:modal") &&
-    !el("cancel").hidden
-  ) {
-    event.preventDefault();
-    cancel();
-  }
-});
+onBackdrop(home);
+onBackdrop(el("confirm"));
 busy.addEventListener("cancel", (event) => {
   event.preventDefault();
   if (!el("cancel").hidden) cancel();
@@ -627,7 +613,7 @@ code.addEventListener("change", changeCode);
 el("suggest").addEventListener("click", () => {
   if (!result?.suggestion || result.suggestion === code.value) return;
   code.value = result.suggestion;
-  code.focus();
+  title.focus({ preventScroll: root.hasAttribute("data-pointer") });
   changeCode();
 });
 
@@ -635,7 +621,7 @@ el("dismiss-suggestion").addEventListener("click", () => {
   if (!result) return;
   result.dismissed = true;
   result.suggestion = null;
-  code.focus();
+  title.focus({ preventScroll: root.hasAttribute("data-pointer") });
   renderSuggestion();
 });
 

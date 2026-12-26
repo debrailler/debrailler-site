@@ -174,6 +174,28 @@ export function setupSettings({ hasPhoto, onDefaults, onLanguage, manage }) {
   setupPanel(el("guide"), el("open-guide"), [el("close-guide"), el("guide-done")]);
 }
 
+// Native backdrops retarget events to their dialog, as does a click on
+// padding or a scrollbar. Only dismiss a tap that began and ended outside.
+export function onBackdrop(panel, close = () => panel.close()) {
+  let start;
+  function outside(event) {
+    if (event.target !== panel) return false;
+    const { left, top, right, bottom } = panel.getBoundingClientRect();
+    const { clientX: x, clientY: y } = event;
+    return x < left || x >= right || y < top || y >= bottom;
+  }
+  panel.addEventListener("pointerdown", (event) => {
+    start = event.isPrimary && event.button === 0 && outside(event) ? event : null;
+  });
+  panel.addEventListener("pointercancel", () => (start = null));
+  panel.addEventListener("click", (event) => {
+    const down = start;
+    start = null;
+    if (!down || !outside(event)) return;
+    if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < 10) close();
+  });
+}
+
 // Back, gesture navigation and Escape must leave the current scan intact.
 function setupPanel(panel, trigger, backButtons, onOpen) {
   const hash = "#" + panel.id;
@@ -199,6 +221,7 @@ function setupPanel(panel, trigger, backButtons, onOpen) {
     history.pushState({ readerPanel: panel.id }, "", hash);
     sync();
   });
+  onBackdrop(panel, back);
   for (const button of backButtons) button.addEventListener("click", back);
   panel.addEventListener("cancel", (event) => {
     event.preventDefault();

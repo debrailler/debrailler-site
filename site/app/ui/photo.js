@@ -384,16 +384,24 @@ function showLoupe() {
     ctx.clearRect(0, 0, size, size);
     const w = (size * canvas.width) / (rect.width * 2.5);
     const h = (size * canvas.height) / (rect.height * 2.5);
+    // Safari can stretch a partially out-of-bounds source over the entire
+    // lens. Leave the clipped portion blank so the reticle stays on the corner.
+    const sx = point.x * canvas.width - w / 2;
+    const sy = point.y * canvas.height - h / 2;
+    const x0 = Math.max(0, sx);
+    const y0 = Math.max(0, sy);
+    const sw = Math.min(canvas.width, sx + w) - x0;
+    const sh = Math.min(canvas.height, sy + h) - y0;
     ctx.drawImage(
       canvas,
-      point.x * canvas.width - w / 2,
-      point.y * canvas.height - h / 2,
-      w,
-      h,
-      0,
-      0,
-      size,
-      size,
+      x0,
+      y0,
+      sw,
+      sh,
+      ((x0 - sx) * size) / w,
+      ((y0 - sy) * size) / h,
+      (sw * size) / w,
+      (sh * size) / h,
     );
     ctx.beginPath();
     ctx.arc(size / 2, size / 2, 3, 0, Math.PI * 2);
@@ -441,6 +449,7 @@ const handles = Array.from(selector.options, (option, i) => {
   handle.setAttribute("aria-describedby", "edge-status corner-help keys position");
   handle.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary || event.button !== 0) return;
+    if (event.pointerType === "touch") event.preventDefault();
     clearTimeout(loupeTimer);
     selector.selectedIndex = i;
     const rect = handle.getBoundingClientRect();

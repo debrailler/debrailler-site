@@ -124,76 +124,49 @@ const translations = {
   Apply: ["Применить", "Anwenden", "应用"],
   "Keep original": ["Оставить фото", "Original behalten", "保留原图"],
   "Preview outline": ["Показать контур", "Rahmen anzeigen", "预览轮廓"],
-  "Small markers show a suggested outline. A dashed line and diamonds mean it’s uncertain. Open Adjust corners to check the edges. Choose Apply to use the outline or Keep original to read the full photo.":
-    [
-      "Метки показывают предложенный контур. Пунктир и ромбы означают, что он неточный. Откройте «Углы страницы» и проверьте края. Нажмите «Применить», чтобы использовать контур, или «Оставить фото», чтобы прочитать весь снимок.",
-      "Kleine Markierungen zeigen den vorgeschlagenen Rahmen. Eine gestrichelte Linie und Rauten weisen auf Unsicherheit hin. Prüfe den Rahmen unter „Ecken anpassen“. Mit „Anwenden“ übernimmst du ihn. „Original behalten“ liest das ganze Foto.",
-      "小标记显示建议的页面轮廓。虚线和菱形表示轮廓不确定。点按“调整四角”核对边缘。选择“应用”以使用该轮廓，或选“保留原图”以读取完整照片。",
-    ],
-  "If no outline appears, set the corners manually or retake the photo with all four corners in view.":
-    [
-      "Если контур не появился, укажите углы вручную или переснимите лист так, чтобы все четыре угла попали в кадр.",
-      "Fehlt der Rahmen, setze die Ecken von Hand oder fotografiere die Seite erneut mit allen vier Ecken im Bild.",
-      "如果没有出现轮廓，请手动调整四角，或重新拍照，确保四个角都在画面内。",
-    ],
   "Scan guide": ["Как сканировать", "Scan-Anleitung", "扫描指南"],
-  "Set up the page": ["Подготовьте лист", "Seite vorbereiten", "摆好纸张"],
-  "Lay the page flat on a dark surface. Aim a lamp from the top edge so the raised dots cast small shadows. Keep the phone flash off.":
+  "Photograph a page": ["Снимите страницу", "Seite fotografieren", "拍摄纸张"],
+  "Choose Document. Lay the page flat on a dark surface. Light it from the top edge with the flash off. Hold the phone parallel and frame all four corners.":
     [
-      "Положите лист на тёмную ровную поверхность. Направьте свет от верхнего края листа, чтобы от выпуклых точек падали короткие тени. Отключите вспышку.",
-      "Lege das Blatt flach auf eine dunkle Fläche. Beleuchte es von der Oberkante her, damit die Punkte kleine Schatten werfen. Lass den Blitz aus.",
-      "把纸平放在深色桌面上。让灯光从纸张上沿照过来，使凸点投下细小的阴影。关闭手机闪光灯。",
+      "Выберите «Документ». Положите лист на ровную тёмную поверхность. Направьте свет от верхнего края и отключите вспышку. Держите телефон параллельно листу, чтобы в кадр попали все четыре угла.",
+      "Wähle „Dokument“. Lege das Blatt flach auf eine dunkle Fläche. Beleuchte es von der Oberkante her und schalte den Blitz aus. Halte das Handy parallel zum Blatt, mit allen vier Ecken im Bild.",
+      "选择“文档”。将纸张平放在深色桌面上，从纸张上沿打光，关闭闪光灯。让手机与纸面平行，拍全四个角。",
     ],
-  "Frame all four corners": [
-    "Включите в кадр все четыре угла",
-    "Alle vier Ecken erfassen",
-    "拍全四个角",
+  "Check the page": ["Проверьте снимок", "Aufnahme prüfen", "检查页面"],
+  "Rotate the photo upright. Use Adjust corners to align the edges.": [
+    "Поверните фото, если нужно. Выровняйте края в разделе «Углы страницы».",
+    "Drehe das Foto richtig herum. Richte die Kanten mit „Ecken anpassen“ aus.",
+    "将照片转正，用“调整四角”对齐纸张边缘。",
   ],
-  "Choose Document and hold the phone parallel to the page. Take or import a photo. Rotate it upright, then use Adjust corners if the edges look skewed.":
+  "Choose Single-sided or Double-sided. Photograph each side separately. If unsure, choose Not set.":
     [
-      "Выберите «Документ». Держите телефон параллельно листу. Сделайте или выберите фото. Если нужно, поверните фото и выровняйте края кнопкой «Углы страницы».",
-      "Wähle „Dokument“ und halte das Handy parallel zum Blatt. Nimm ein Foto auf oder wähle eines aus. Drehe es richtig herum und korrigiere schräge Kanten mit „Ecken anpassen“.",
-      "选择“文档”，让手机与纸面平行。拍照或导入照片，旋转到正向。若纸张边缘倾斜，可用“调整四角”校正。",
-    ],
-  "Drag a corner to see a magnified view. For smaller steps, open Fine adjustments.": [
-    "Потяните за угол, чтобы рассмотреть его под увеличением. Для небольших перемещений откройте «Точная настройка».",
-    "Ziehe an einer Ecke, um sie vergrößert zu sehen. Für kleinere Schritte öffne „Feineinstellung“.",
-    "拖动角点可查看放大图。要小幅移动，请打开“微调”。",
-  ],
-  "Document starts with Single-sided unless you’ve saved a different page type in Settings. For dots on both sides, choose Double-sided and photograph each side separately. If you’re unsure, choose Not set.":
-    [
-      "По умолчанию тип страницы в режиме «Документ» — «Односторонняя», если в настройках не выбран другой тип. Если точки есть с обеих сторон, выберите «Двусторонняя» и сфотографируйте каждую сторону отдельно. Если не уверены, выберите «Не задан».",
-      "Im Modus „Dokument“ ist „Einseitig“ voreingestellt, sofern du in den Einstellungen keinen anderen Seitentyp gespeichert hast. Bei beidseitiger Prägung wähle „Doppelseitig“ und fotografiere jede Seite einzeln. Wenn du unsicher bist, wähle „Nicht festgelegt“.",
-      "“文档”默认使用“单面”，除非你在设置中保存了其他页面类型。如果纸张两面都有凸点，请选择“双面”，分别拍摄每一面。不确定时，请选择“未设置”。",
+      "Выберите тип страницы «Односторонняя» или «Двусторонняя». Снимайте каждую сторону отдельно. Если сомневаетесь, выберите «Не задан».",
+      "Wähle „Einseitig“ oder „Doppelseitig“. Fotografiere jede Seite einzeln. Im Zweifel wähle „Nicht festgelegt“.",
+      "选择“单面”或“双面”，每面单独拍摄。不确定时选“未设置”。",
     ],
   "Scan a sign or package": [
     "Снимите вывеску или упаковку",
-    "Schild oder Verpackung aufnehmen",
+    "Schild oder Verpackung scannen",
     "扫描标牌或包装",
   ],
-  "Choose Signs. Face the dots straight on and move close enough to see them clearly. Keep the entire line in the frame.":
-    [
-      "Выберите «Вывески». Направьте камеру прямо на точки. Приблизьтесь так, чтобы они были в фокусе и вся строка помещалась в кадр.",
-      "Wähle „Schilder“. Richte die Kamera gerade auf die Punkte und gehe näher heran, bis sie scharf sind. Die ganze Zeile sollte im Bild bleiben.",
-      "选择“标牌”。让相机正对盲文，靠近到能清晰看见每个点，同时拍全整行。",
-    ],
-  "Check the translation": ["Проверьте перевод", "Übersetzung prüfen", "核对翻译"],
-  "The whole scan uses the selected Braille code. If another code looks likely, you can switch or dismiss the suggestion. Changing the code translates the same cells again.":
-    [
-      "Для всего текста используется выбранная система Брайля. Если подойдёт другая система, можно принять или отклонить подсказку. При смене системы те же ячейки переводятся заново.",
-      "Der gewählte Braillecode gilt für den ganzen Scan. Wenn ein anderer Code besser passt, kannst du den Vorschlag annehmen oder ausblenden. Beim Wechsel werden dieselben Zeichen erneut übersetzt.",
-      "整次扫描都使用所选的盲文方案。如果其他方案可能更合适，你可以切换或忽略建议。切换方案会重新翻译同一组盲文点字。",
-    ],
-  "Open Raw Braille to compare the cells. You can copy the text or the Braille separately.": [
-    "Откройте «Брайлевские ячейки» для сверки. Текст и Брайль можно скопировать по отдельности.",
-    "Öffne „Braillezeichen“, um die Zeichen zu vergleichen. Text und Braille lassen sich getrennt kopieren.",
-    "展开“原始盲文”核对点字。你可以分别复制文字和盲文。",
+  "Choose Signs. Move close and face the dots straight on. Keep the whole line in focus.": [
+    "Выберите «Вывески». Поднесите камеру ближе и направьте прямо на точки. Вся строка должна быть в фокусе.",
+    "Wähle „Schilder“. Gehe nah heran und richte die Kamera gerade auf die Punkte. Die ganze Zeile sollte scharf sein.",
+    "选择“标牌”。靠近并正对盲文拍摄，确保整行清晰可见。",
   ],
+  "Check the translation": ["Проверьте перевод", "Übersetzung prüfen", "核对翻译"],
+  "Your Braille code applies to the whole scan. Switch codes without rescanning or dismiss the suggestion.":
+    [
+      "Выбранная система Брайля действует для всего текста. Подсказку можно скрыть или принять без повторного сканирования.",
+      "Dein Braillecode gilt für den ganzen Scan. Du kannst den Vorschlag ausblenden oder ohne neuen Scan wechseln.",
+      "所选盲文方案适用于全文。可忽略建议，也可切换方案，无需重新扫描。",
+    ],
   "Before going offline, download the readers you need in Settings. Photos stay on this device.": [
     "Перед работой без интернета скачайте нужные сканеры в настройках. Фото остаются на устройстве.",
     "Lade vor der Offline-Nutzung die benötigten Scanner in den Einstellungen herunter. Deine Fotos bleiben auf diesem Gerät.",
     "离线使用前，请在设置中下载所需的阅读器。照片只保留在本设备上。",
   ],
+  "Suggested from the text": ["Подсказка по тексту", "Vorschlag anhand des Textes", "根据文本推荐"],
   "Frame the whole page. Aim a lamp from the top edge and keep the flash off.": [
     "Снимите лист целиком. Направьте свет от верхнего края листа и отключите вспышку.",
     "Erfasse das ganze Blatt. Beleuchte es von der Oberkante her und lass den Blitz aus.",

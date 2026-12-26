@@ -149,7 +149,7 @@ test("offline suggestions respect the saved code and reuse all cells without ano
       }, language);
     expect(await matchesTable("german")).toBe(true);
     await suggestion.press("Enter");
-    await expect(code).toBeFocused();
+    await expect(page.locator("#title")).toBeFocused();
     await expect(code).toHaveValue("russian");
     await expect(page.locator("#text")).toContainText("алфавит");
     expect(await matchesTable("russian")).toBe(true);
@@ -160,7 +160,7 @@ test("offline suggestions respect the saved code and reuse all cells without ano
     // press on a still-hidden button would go to the focused code picker.
     await expect(suggestion).toBeVisible();
     await page.locator("#dismiss-suggestion").press("Enter");
-    await expect(code).toBeFocused();
+    await expect(page.locator("#title")).toBeFocused();
     await expect(suggestion).toBeHidden();
     await code.selectOption("german");
     await expect(page.locator("#text")).toHaveText(original);

@@ -293,10 +293,10 @@ test("cancel one in-flight scan, retry and remove the downloaded reader", async 
   await expect(page.locator("#scan")).toBeDisabled();
   const stop = page.getByRole("button", { name: "Cancel" });
   await expect(stop).toBeFocused();
-  await page.locator(".brand").click();
-  await expect(page.locator("#stay")).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".brand")).toBeFocused();
+  await expect(page.locator("#busy:modal")).toBeVisible();
+  const logo = await page.locator(".brand img").boundingBox();
+  await page.mouse.click(logo.x + 10, logo.y + 10);
+  await expect(page.locator("#home")).toBeHidden();
   await expect(stop).toBeVisible();
   await stop.press("Enter");
   await expect(page.locator("#status")).toHaveText("Cancelled.");
@@ -311,6 +311,41 @@ test("cancel one in-flight scan, retry and remove the downloaded reader", async 
   await page.getByRole("button", { name: "Remove reader" }).press("Enter");
   await expect(page.locator("#readiness")).toContainText("9 MB");
   await expect(page.locator("#remove")).toBeHidden();
+});
+
+test("only deliberate backdrop clicks close the top dialog and preserve settings", async ({
+  page,
+}) => {
+  await open(page);
+  await page.locator("#preferences").click();
+  const settings = page.locator("#settings");
+  await page.locator("#default-side").selectOption("double");
+  await page.getByRole("button", { name: "Download Signs" }).click();
+  const remove = page.getByRole("button", { name: "Remove Signs" });
+  await remove.click();
+  await expect(page.locator("#confirm")).toBeVisible();
+  await page.mouse.click(4, 4);
+  await expect(remove).toBeFocused();
+  await expect(page.locator("#signs-state")).toHaveText("Ready offline");
+  const box = await settings.boundingBox();
+  await page.mouse.move(box.x + 5, box.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(4, 4);
+  await page.mouse.up();
+  await expect(settings).toBeVisible();
+  await page.mouse.click(4, 4);
+  await expect(page.locator("#preferences")).toBeFocused();
+  await expect(page.locator("#page-side")).toHaveValue("double");
+  for (const [trigger, name] of [
+    ["open-guide", "guide"],
+    ["install", "instructions"],
+  ]) {
+    const button = page.locator("#" + trigger);
+    await button.click();
+    await expect(page.locator("#" + name)).toBeVisible();
+    await page.mouse.click(4, 4);
+    await expect(button).toBeFocused();
+  }
 });
 
 test("iOS gives manual Home Screen instructions and standalone mode stays quiet", async ({
@@ -753,7 +788,21 @@ test("the loupe samples the oriented photo through drag, rotation, pinch zoom an
         )
         .toBeLessThan(5);
     };
+    // Chromium clips automatically. Check the actual source passed to
+    // drawImage too, since Safari stretches an out-of-bounds sample.
+    await loupe.evaluate((lens) => {
+      const ctx = lens.getContext("2d");
+      const draw = ctx.drawImage.bind(ctx);
+      ctx.drawImage = (image, ...args) => {
+        globalThis.sample = args;
+        draw(image, ...args);
+      };
+    });
+    await expect(page.locator("#outline button").first()).toHaveCSS("user-select", "none");
     await touch("touchStart", 0, 0);
+    await sample(false);
+    const [sx, sy, , , dx, dy, w, h] = await page.evaluate(() => globalThis.sample);
+    expect([sx, sy, dx, dy, w, h]).toEqual([0, 0, 45, 45, 45, 45]);
     await touch("touchMove", 0.24, 0.26);
     await sample(false);
     await touch("touchEnd");
@@ -1135,8 +1184,9 @@ test("saved code is used until a switch, with dismiss and manual choices local t
   await expect(page.locator("#text")).toHaveText("ab");
   await expect(page.locator("#text")).toHaveAttribute("lang", "en");
   await check(page);
+  await expect(suggestion).toHaveAccessibleName("Switch to Russian Suggested from the text");
   await page.getByRole("button", { name: "Dismiss suggestion" }).press("Space");
-  await expect(code).toBeFocused();
+  await expect(page.locator("#title")).toBeFocused();
   await expect(suggestion).toBeHidden();
   await expect(page.locator("#text")).toHaveText("ab");
   await code.selectOption("russian");
@@ -1148,7 +1198,7 @@ test("saved code is used until a switch, with dismiss and manual choices local t
   await importPhoto(page);
   await page.locator("#scan").press("Enter");
   await suggestion.press("Enter");
-  await expect(code).toBeFocused();
+  await expect(page.locator("#title")).toBeFocused();
   await expect(suggestion).toBeHidden();
   await expect(page.locator("#text")).toHaveText("аб");
   await expect(page.locator("#cells")).toHaveText("⠁⠃");
@@ -1225,7 +1275,7 @@ test("page type follows the document default and per-scan override, never Signs"
   await page.locator("#page-side").selectOption("single");
   await page.locator("#code").selectOption("englishUncontracted");
   await page.locator("#scan").click();
-  await expect(page.locator("#suggest")).toHaveText("Switch to Russian");
+  await expect(page.locator("#suggest-action")).toHaveText("Switch to Russian");
   await page.locator("#suggest").press("Enter");
   await expect(page.locator("#text")).toHaveText("аб");
   await expect(page.locator("#page-side")).toBeHidden();
