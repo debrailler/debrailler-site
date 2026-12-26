@@ -58,6 +58,7 @@ async function record(page, trigger) {
         opacity,
         visibility: style.visibility,
         color: style.color,
+        background: style.backgroundColor,
         weight: style.fontWeight,
       };
     }
@@ -194,7 +195,11 @@ test("record normal-motion reader switch positions with recent input", async () 
           if (directory === "candidate") {
             for (const key of ["heading", "tabs", "document", "signs", "brand"]) {
               expect.soft(summary[key].dy, key + " moved during " + file).toBeLessThanOrEqual(1);
+              expect
+                .soft(summary[key].dx, key + " shifted horizontally during " + file)
+                .toBeLessThanOrEqual(1);
               expect.soft(summary[key].hidden).toBe(false);
+              expect.soft(summary[key].minOpacity).toBe(1);
             }
           }
         }

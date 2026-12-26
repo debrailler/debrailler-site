@@ -4,7 +4,7 @@ These are local checks on Manjaro Linux x86-64, a Ryzen 7 5800X3D, 32 GiB of RAM
 
 ## Repeat the checks
 
-Follow the [build instructions](../README.md#preview) first. Use Node 24, npm and the locked Playwright Chromium build. The integrated tests serve the checked output on a temporary loopback port. Each uses a clean browser profile and removes it afterward. The tests never send images to the preview server. Browser screenshots, video and traces are off.
+Follow the [build instructions](../README.md#preview) first. Use Node 24, npm and the locked Playwright Chromium build. The integrated tests serve the checked output on a temporary loopback port. Each uses a clean browser profile and removes it afterward. The tests never send images to the preview server. Browser screenshots, video and traces are off by default.
 
 ```sh
 npm run check
@@ -36,14 +36,14 @@ Two successive builds with Node 24.14.1 and npm 11.11.0 produced the same identi
 
 | Item                                                                                                              | SHA-256                                                            |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| App release                                                                                                       | `724a77dae723aee60a84ed22fef9a38aff0b6cf69be1a351b7c6d2f6572544ca` |
+| App release                                                                                                       | `aa094945b926846158cd0b1dd68e4378e567acb99f0ce981407696bbab9a40d4` |
 | Pack version                                                                                                      | `795a8e56b8ea1fcf6918e2aba289d2279289dfb70a970115b3cc26d47654e6c6` |
 | Manifest file                                                                                                     | `e36f5ff938487f824656526cdf53c1319afd6c90866145d95d4e7e7de7f8448c` |
 | Liblouis source kit                                                                                               | `a520fae9ae12ffb92d9da0b96607e8b8d646d3a5abc403f00c25832b80d3a073` |
 | Decoder notices                                                                                                   | `795f6c47ab256f7db66740e6711bc6cedab8aacff9aae6bf99ef6e0d914577fd` |
 | [ORT Web 1.31.1 third-party notices](https://github.com/microsoft/onnxruntime/blob/v1.31.1/ThirdPartyNotices.txt) | `143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3` |
 
-The 40 files listed in the shell index totaled 3,469,574 bytes, including notices, the source kit and the versioned manifest. The table gives uncompressed pack bytes in addition to that shell. Transfer sizes depend on the host. The UI rounds up to whole decimal MB and subtracts verified assets already present.
+The 45 files listed in the shell index totaled 3,532,408 bytes, including notices, the source kit and the versioned manifest. The table gives uncompressed pack bytes in addition to that shell. Transfer sizes depend on the host. The UI rounds up to whole decimal MB and subtracts verified assets already present.
 
 | Installed readers               |  ONNX bytes | WASM including models | WebGPU including models and WASM fallback |
 | ------------------------------- | ----------: | --------------------: | ----------------------------------------: |
@@ -57,7 +57,7 @@ CPU requests only `ort.wasm.min.mjs` and the plain `ort-wasm-simd-threaded.mjs` 
 
 ## Browser results
 
-The development checks passed with 33 Node tests, 64 Chromium tests and six separate decoder tests. The integrated checks covered both CPU and WebGPU, including native parity, GPU recovery and a process restart without a server. A separate portable run covered the first Signs install and the paired Document comparison.
+The development checks passed with 33 Node tests, 70 Chromium tests and six separate decoder tests. The integrated checks covered both CPU and WebGPU, including native parity, GPU recovery and a process restart without a server. A separate portable run covered the first Signs install and the paired Document comparison.
 
 Chromium 149 reported no manifest or installability errors on loopback. The Linux WebGPU run used the NVIDIA Blackwell adapter with `isFallbackAdapter` false. The GPU test also supplied an invalid GPU module URL and verified that the GPU worker terminated before a single-threaded WASM worker opened and read the sign.
 
@@ -67,18 +67,33 @@ From the homepage, the tests opened the app, downloaded each pack, used the impo
 - Raising both lower corners by 11 percentage points with the keyboard excluded the lower sheet. The offline result had eight lines including `алфавит`. The separate [screenshot framing](sources.md) also isolates that upper sheet.
 - For `field-canberra.webp`, English uncontracted produced `⠍⠁⠞⠑` and `mate`. This checks an existing reading. A physical iOS reader did not run as part of this test.
 
+## Interface update
+
+The reader checks cover the two mobile-sized viewports and two desktop widths used to reproduce a brief jump on reader changes. Use the previous preview and a [separately staged update](release.md#check-a-local-update). Normal motion stays enabled. Trigger both a click and the keyboard's Right Arrow. The test records the actual text ranges, element bounds, computed colors, opacity and visibility on consecutive animation frames, plus the browser's layout-shift entries including those marked `hadRecentInput`. It compares persistent controls and excludes natural differences in photo and result height.
+
+```sh
+PWA_CANDIDATE=1 PWA_LAYOUT=1 npm run test:pwa -- layout.spec.js
+PWA_CANDIDATE=1 PWA_UPDATE=1 npm run test:pwa -- upgrade.spec.js preferences.spec.js
+```
+
+Inspect the JSON files in `node_modules/.pwa-layout/<release>/`. Before the update, all 16 observed shifts followed recent input and would be omitted by a cumulative layout shift score. At 840 px, the heading and both labels moved vertically by 23.78 px. At 1280 px they moved 8.94 px. At 320 px the camera button moved 24.31 px. The change in label weight also moved the start of Document by 2.30 px and Signs by 1.38 px in the hardware Chromium run. After the update, the eight traces contained 361 animation frames with zero layout-shift entries. The header, heading, two tab labels and camera button moved 0 px on either axis in these traces. The test also recorded text weight, color and opacity. A separate filmstrip check covered the tab transition.
+
+The original app release was `724a77dae723aee60a84ed22fef9a38aff0b6cf69be1a351b7c6d2f6572544ca` at `2a7af67bd9db4d9ce51c789ff690a9ff7f664e62`. The new shell reuses the entire original model pack. The update test installs both readers from the previous preview, lets the new worker activate after leaving the reader, stops the test server and relaunches Chromium offline. It checks that every changed shell file can be read, then reads both photos again with no additional model download. The preferences test starts from an empty profile, chooses Signs, dark appearance and reduced motion, downloads only Signs, then restarts offline. It checks the stored defaults, reads the museum sign, and checks that the two copy confirmations appear and clear independently. A test clipboard receives the results without touching the operator's clipboard. No photo or scan text belongs in preferences.
+
+In a separate offline desktop check, the user-adjusted page outline survived a German interface change and browser Back. The eight-line Russian text and raw cells remained identical when switching the result view between German, Russian, simplified Chinese and English. The interface language and chosen Braille code are independent.
+
 ## Measured times
 
-These samples include local filesystem, cache and browser overhead. The UI timer starts on Translate with the pack already installed. Startup here measures the time from the reader navigation to observing a usable readiness message, excluding browser process launch. Cold offline means a fresh process with saved site data, no server and networking disabled.
+These samples are from the updated reader with concurrent CPU and GPU testing. They include local filesystem, cache and browser overhead. The UI timer starts on Translate with the pack already installed. Startup here measures the time from the reader navigation to observing a usable readiness message, excluding browser process launch. Cold offline means a fresh process with saved site data, no server and networking disabled.
 
 | Chromium configuration | Online startup | Cold offline startup | Document online / offline | Signs online / offline | Offline adjusted page |
 | ---------------------- | -------------: | -------------------: | ------------------------: | ---------------------: | --------------------: |
-| Four-thread WASM       |         862 ms |                66 ms |           24.49 / 24.63 s |          1.89 / 1.96 s |               23.71 s |
-| Hardware WebGPU        |         252 ms |                68 ms |             2.51 / 2.62 s |          2.03 / 2.00 s |                2.42 s |
+| Four-thread WASM       |         861 ms |                70 ms |           24.95 / 25.51 s |          2.22 / 2.11 s |               27.14 s |
+| Hardware WebGPU        |         366 ms |               103 ms |             2.93 / 2.96 s |          2.41 / 2.47 s |                2.79 s |
 
-The portable server without isolation took 92.03 s for an online Document read with one CPU thread in the paired native test. No physical phone ran this check.
+After the update with both readers already installed, the offline WebGPU run started in 81 ms and took 2.07 s for Signs and 2.42 s for the adjusted page. The prior build used the identical model pack and inference pipeline. Its portable server without isolation took 92.03 s for an online Document read with one CPU thread in the paired native test. No physical phone ran this check.
 
-The following samples came from the separate instrumented recognition test, with Document installed first. Setup includes the local transfer, verification and cache writes. The hash column is a subset of setup. The remaining columns measure one scan after installation. ORT session and inference times sum all model calls. The total includes image preparation, decoding, translation and other worker costs. Localhost transfer timings say little about an internet connection.
+The following samples came from the original instrumented recognition test, with Document installed first. Setup includes the local transfer, verification and cache writes. The hash column is a subset of setup. The remaining columns measure one scan after installation. ORT session and inference times sum all model calls. The total includes image preparation, decoding, translation and other worker costs. Localhost transfer timings say little about an internet connection.
 
 | Reader and backend     |  Setup |   Hash | Cached model load | Session creation | ORT inference | Scan total |
 | ---------------------- | -----: | -----: | ----------------: | ---------------: | ------------: | ---------: |
@@ -89,9 +104,9 @@ The following samples came from the separate instrumented recognition test, with
 
 ## Memory and remaining checks
 
-The Linux harness samples aggregate renderer RSS every 100 ms. Shared pages may count more than once and short peaks can be missed. These numbers exclude device-local GPU memory. Across 23 WebGPU scans, 23 reader workers started and closed. The sampled total rose from 226 MiB to a peak of 944 MiB, finishing at 348 MiB. The [inference measurements](pwa-inference.md#desktop-measurements) use the largest individual renderer instead.
+The Linux harness samples aggregate renderer RSS every 100 ms. Shared pages may count more than once and short peaks can be missed. These numbers exclude device-local GPU memory. Across 23 WebGPU scans, 23 reader workers started and closed. The sampled total rose from 237 MiB to a peak of 947 MiB, finishing at 362 MiB. The [inference measurements](pwa-inference.md#desktop-measurements) use the largest individual renderer instead.
 
-A second 23-scan WebGPU run peaked at 932 MiB. A separate five-scan four-thread run peaked at 977 MiB. The three consecutive Document scans reused one worker, then changing readers twice created two more. All three workers closed after disposal. The browser reported two workers briefly during a switch. Instrumentation showed the app called terminate before constructing the replacement, with at most one unterminated reader worker at a time on both backends. These checks cover worker lifetimes. They cannot establish exactly when the browser reclaims every allocation.
+Earlier 23-scan WebGPU runs peaked at 944 MiB and 932 MiB. A separate five-scan four-thread run peaked at 977 MiB. The three consecutive Document scans reused one worker, then changing readers twice created two more. All three workers closed after disposal. The browser reported two workers briefly during a switch. Instrumentation showed the app called terminate before constructing the replacement, with at most one unterminated reader worker at a time on both backends. These checks cover worker lifetimes. They cannot establish exactly when the browser reclaims every allocation.
 
 Before release, check a physical phone for Home Screen installation, storage after a restart, offline camera capture, assistive technology, memory pressure and repeated full-resolution scans. Unknown memory and mobile devices use one CPU thread when running WASM. Expect this to take longer. The Simplified Chinese settings return Pinyin without the optional Hanzi dictionary. Language suggestions use a compact local vocabulary.
 

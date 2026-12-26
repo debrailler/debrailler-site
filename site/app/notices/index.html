@@ -6,22 +6,57 @@
     <meta name="robots" content="noindex" />
     <title>Reader licenses and credits · Debrailler</title>
     <link rel="icon" href="../../assets/icons/BrailleD.png" type="image/png" />
+    <meta name="theme-color" content="#ffffff" />
+    <script src="../ui/appearance.js"></script>
+    <link rel="stylesheet" href="../../styles/base.css" />
     <style>
-      :root {
-        color-scheme: light dark;
-        font:
-          110%/1.6 system-ui,
-          sans-serif;
+      :root.dark {
+        color-scheme: dark;
+        --ink: #f2f4f4;
+        --paper: #16191a;
+        --accent: #89d8d2;
+        --rule: #404848;
       }
       body {
-        max-width: 38rem;
+        max-width: 42rem;
         margin: auto;
-        padding: 2rem 1rem 5rem;
+        padding: 1.5rem max(5%, 1rem) 5rem;
+        box-sizing: content-box;
+        font-size: 1.08rem;
+        line-height: 1.6;
       }
-      h1,
+      main {
+        overflow: visible;
+      }
+      a {
+        color: var(--accent);
+      }
+      a:focus-visible {
+        outline-color: var(--accent);
+      }
+      main > a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 700;
+      }
+      h1 {
+        font-size: clamp(2.35rem, 8vw, 3.75rem);
+        line-height: 1.05;
+        letter-spacing: -0.06em;
+        margin-block: 1.25rem;
+        text-wrap: balance;
+      }
       h2 {
-        line-height: 1.2;
-        margin-top: 1.5em;
+        font-size: 1.6rem;
+        line-height: 1.15;
+        letter-spacing: -0.035em;
+        margin-block: 2rem 0.8rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--rule);
+      }
+      ul {
+        padding-inline-start: 1.3rem;
       }
       li {
         margin-block: 0.6em;
@@ -45,7 +80,7 @@
           <a href="../generated/decoder/source.tar.gz" download
             >Download the corresponding source and rebuilding instructions</a
           >
-          while online to modify or replace the library.
+          to modify or replace the library.
         </li>
         <li>
           <a href="../../assets/fonts/DM-Sans-OFL.txt">DM Sans</a> and
