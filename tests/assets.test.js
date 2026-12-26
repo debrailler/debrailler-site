@@ -27,8 +27,8 @@ const screens = {
   "sign-review.webp": "92cb5b4423c95b9036aed1922d376f4cb12873c413987004de85cc613d53991d",
   "sign-result.webp": "22c555b9090693897d7d311d00f617c3ba13cd065c8dba0703ccca7d9c5b3394",
   "document-start.webp": "627ae8919bc94aab6157fa0ffbe4dfa0d35a8b74de4bb1d9293f9de61f105458",
-  "document-review.webp": "f7eecca1f9a20cc881a5ad095a851765ae875130625489ef7bc66a07f870a64e",
-  "document-result.webp": "abc1075098882062dab6c59aba7b33fe2dec7357ba876ceefa010bdc84247f0b",
+  "document-review.webp": "222d43f9ff1999ab80ba45bad781cf8d5978a3f6979f6951bb234d8524db1ce9",
+  "document-result.webp": "13099a80d805d562843d5062b34fefec4e00d38f0f88680597fc8b3d45098922",
 };
 
 for (const [file, hash] of Object.entries(screens)) {

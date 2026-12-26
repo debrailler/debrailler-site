@@ -13,7 +13,7 @@ The six 936 × 2096 WebP screenshots in `site/assets/images/` show the web app w
 Run `PWA_SCREENS=1 npm run test:pwa -- screens.spec.js` after the full build to repeat the two walkthroughs. Use `PWA_GPU=1` with a supported hardware adapter for the faster path described in the [verification guide](pwa-validation.md). Review the outputs in `node_modules/.pwa-screens/` and the corresponding alt text before copying the six files to `site/assets/images/` and updating the hashes in `tests/assets.test.js`.
 
 - **Signs** used `field-canberra.webp` with English (uncontracted). The result was `⠍⠁⠞⠑` and `mate`. The review screen includes AYArktos’s National Museum of Australia photo, resized under [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/). See [photo and reading credits](#photo-and-reading-credits) below.
-- **Document** used `field-page.webp` with **Auto-detect language**. The app selected Russian without a manual override. In **Adjust corners**, the four handles were placed at normalized positions (0.08, 0.03), (0.93, 0.035), (0.96, 0.875) and (0.04, 0.88) clockwise from the top left. This excludes the line visible on a lower sheet. The web app returned eight lines including `алфавит`. These two scans illustrate the workflow and do not establish overall accuracy.
+- **Document** used `field-page.webp` with **Russian** selected for the whole scan. In **Adjust corners**, the four handles were placed at normalized positions (0.08, 0.03), (0.93, 0.035), (0.96, 0.875) and (0.04, 0.88) clockwise from the top left. This excludes the line visible on a lower sheet. The web app returned eight lines including `алфавит`. These two scans illustrate the workflow and do not establish overall accuracy.
 
 ### Earlier photo sources
 
