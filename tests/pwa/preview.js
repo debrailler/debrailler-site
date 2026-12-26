@@ -32,6 +32,7 @@ export async function preview({
   viewport = { width: 390, height: 844 },
   deviceScaleFactor = 1,
   mobile = false,
+  beforeNavigation,
 } = {}) {
   const profile = await mkdtemp(resolve("node_modules", ".pwa-test-"));
   let server;
@@ -101,6 +102,7 @@ export async function preview({
       const page = context.pages()[0];
       page.on("crash", () => failures.push("crash"));
       page.setDefaultTimeout(30_000);
+      await beforeNavigation?.(page, offline);
       if (!offline) {
         await page.goto("/");
         await expect(page.locator("a.open-app").first()).toBeVisible();
