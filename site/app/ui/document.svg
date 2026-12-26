@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520">
+  <title>Embossed paper</title>
+  <desc>Two sheets on a table. The top sheet says “read braille by touch” in uncontracted English Braille.</desc>
+  <defs>
+    <linearGradient id="back" x2=".65" y2="1">
+      <stop stop-color="#f3f6f7"/>
+      <stop offset="1" stop-color="#c1d2d7"/>
+    </linearGradient>
+    <linearGradient id="page" x2="1" y2=".03">
+      <stop stop-color="#f9f8f4"/>
+      <stop offset=".4" stop-color="#efefed"/>
+      <stop offset=".7" stop-color="#e0e0e3"/>
+      <stop offset=".93" stop-color="#f6f6f4"/>
+      <stop offset="1" stop-color="#f3f3f1"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".18" y2="1">
+      <stop stop-color="#fff" stop-opacity=".32"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#aab1ae" stop-opacity=".06"/>
+    </linearGradient>
+    <filter id="soft" x="-.3" y="-.3" width="1.6" height="1.6">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="close" x="-.2" y="-.2" width="1.4" height="1.4">
+      <feGaussianBlur stdDeviation="3.5"/>
+    </filter>
+    <!-- One continuous grain across both the paper and its embossing. -->
+    <filter id="fiber" x="0" y="0" width="1" height="1">
+      <feTurbulence type="fractalNoise" baseFrequency=".68 .84" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="grain" width="48" height="48" patternUnits="userSpaceOnUse">
+      <rect width="48" height="48" filter="url(#fiber)"/>
+    </pattern>
+    <path id="sheet" d="M4 0C80-10 188 8 248 2Q288-2 315-1Q320-1 320 4V390Q320 394 315 394
+      Q285 392 248 397C188 403 80 385 4 395Q0 395 0 391V4Q0 1 4 0Z"/>
+    <g id="under" fill="#143440">
+      <use href="#sheet" x="6" y="15" opacity=".18" filter="url(#soft)"/>
+      <use href="#sheet" x="1" y="4" opacity=".18" filter="url(#close)"/>
+    </g>
+    <!-- Raking light catches one slope. The material shows through at the
+         crest and the shading returns smoothly to zero at the rim. -->
+    <radialGradient id="shadow">
+      <stop stop-color="#272c3b" stop-opacity=".24"/>
+      <stop offset=".65" stop-color="#272c3b" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#272c3b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="slope" fx=".74" fy=".5">
+      <stop stop-color="#282e3a" stop-opacity=".42"/>
+      <stop offset=".48" stop-color="#282e3a" stop-opacity=".34"/>
+      <stop offset=".83" stop-color="#282e3a" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#282e3a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="light" fx=".64" fy=".5">
+      <stop stop-color="#fff" stop-opacity=".7"/>
+      <stop offset=".43" stop-color="#fff" stop-opacity=".64"/>
+      <stop offset=".67" stop-color="#fff" stop-opacity=".47"/>
+      <stop offset=".83" stop-color="#fff" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rim" cx=".26" cy=".5" r=".74">
+      <stop offset=".65" stop-color="#262a39" stop-opacity="0"/>
+      <stop offset=".86" stop-color="#262a39" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#262a39" stop-opacity="0"/>
+    </radialGradient>
+    <g id="dot" transform="rotate(51)">
+      <ellipse cx="4.1" rx="5.3" ry="7.6" fill="url(#shadow)"/>
+      <ellipse cx="2" rx="5.2" ry="7.5" fill="url(#slope)"/>
+      <ellipse cx="-1.75" rx="6" ry="7.3" fill="url(#light)"/>
+      <ellipse rx="6.5" ry="6.9" fill="url(#rim)"/>
+    </g>
+    <g id="cell-r">
+      <use href="#dot" x="0" y="0"/>
+      <use href="#dot" x="0" y="16"/>
+      <use href="#dot" x="0" y="32"/>
+      <use href="#dot" x="16" y="16"/>
+    </g>
+    <g id="cell-e">
+      <use href="#dot" x="0" y="0"/>
+      <use href="#dot" x="16" y="16"/>
+    </g>
+    <g id="cell-a">
+      <use href="#dot" x="0" y="0"/>
+    </g>
+    <g id="cell-d">
+      <use href="#dot" x="0" y="0"/>
+      <use href="#dot" x="16" y="0"/>
+      <use href="#dot" x="16" y="16"/>
+    </g>
+    <g id="cell-b">
+      <use href="#dot" x="0" y="0"/>
+      <use href="#dot" x="0" y="16"/>
+    </g>
+    <g id="cell-i">
+      <use href="#dot" x="0" y="16"/>
+      <use href="#dot" x="16" y="0"/>
+    </g>
+    <g id="cell-l">
+      <use href="#dot" x="0" y="0"/>
+      <use href="#dot" x="0" y="16"/>
+      <use href="#dot" x="0" y="32"/>
+    </g>
+    <g id="cell-y">
+      <use href="#dot" x="0" y="0"/>
+      <use href="#dot" x="0" y="32"/>
+      <use href="#dot" x="16" y="0"/>
+      <use href="#dot" x="16" y="16"/>
+      <use href="#dot" x="16" y="32"/>
+    </g>
+    <g id="cell-t">
+      <use href="#dot" x="0" y="16"/>
+      <use href="#dot" x="0" y="32"/>
+      <use href="#dot" x="16" y="0"/>
+      <use href="#dot" x="16" y="16"/>
+    </g>
+    <g id="cell-o">
+      <use href="#dot" x="0" y="0"/>
+      <use href="#dot" x="0" y="32"/>
+      <use href="#dot" x="16" y="16"/>
+    </g>
+    <g id="cell-u">
+      <use href="#dot" x="0" y="0"/>
+      <use href="#dot" x="0" y="32"/>
+      <use href="#dot" x="16" y="32"/>
+    </g>
+    <g id="cell-c">
+      <use href="#dot" x="0" y="0"/>
+      <use href="#dot" x="16" y="0"/>
+    </g>
+    <g id="cell-h">
+      <use href="#dot" x="0" y="0"/>
+      <use href="#dot" x="0" y="16"/>
+      <use href="#dot" x="16" y="16"/>
+    </g>
+  </defs>
+  <g transform="translate(132 60) rotate(11 160 197.5)">
+    <use href="#under"/>
+    <use href="#sheet" y="1.2" fill="#93a9af"/>
+    <use href="#sheet" fill="url(#back)"/>
+  </g>
+  <g transform="translate(68 60) rotate(-9 160 197.5)">
+    <use href="#under"/>
+    <use href="#sheet" y="1.2" fill="#bfc1c5"/>
+    <use href="#sheet" fill="url(#page)"/>
+    <use href="#sheet" fill="url(#edge)"/>
+    <g transform="translate(32 82.5)">
+      <!-- ⠗⠑⠁⠙ -->
+      <g transform="translate(0 0)">
+        <use href="#cell-r" x="0"/>
+        <use href="#cell-e" x="40"/>
+        <use href="#cell-a" x="80"/>
+        <use href="#cell-d" x="120"/>
+      </g>
+      <!-- ⠃⠗⠁⠊⠇⠇⠑ -->
+      <g transform="translate(0 66)">
+        <use href="#cell-b" x="0"/>
+        <use href="#cell-r" x="40"/>
+        <use href="#cell-a" x="80"/>
+        <use href="#cell-i" x="120"/>
+        <use href="#cell-l" x="160"/>
+        <use href="#cell-l" x="200"/>
+        <use href="#cell-e" x="240"/>
+      </g>
+      <!-- ⠃⠽ -->
+      <g transform="translate(0 132)">
+        <use href="#cell-b" x="0"/>
+        <use href="#cell-y" x="40"/>
+      </g>
+      <!-- ⠞⠕⠥⠉⠓ -->
+      <g transform="translate(0 198)">
+        <use href="#cell-t" x="0"/>
+        <use href="#cell-o" x="40"/>
+        <use href="#cell-u" x="80"/>
+        <use href="#cell-c" x="120"/>
+        <use href="#cell-h" x="160"/>
+      </g>
+    </g>
+    <use href="#sheet" fill="url(#grain)" opacity=".14"/>
+  </g>
+</svg>
