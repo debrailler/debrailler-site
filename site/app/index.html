@@ -95,7 +95,15 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16M2 6h16v16" /></svg>Adjust corners
               </button>
             </div>
-            <p id="edge-status" role="status" aria-atomic="true" hidden></p>
+            <p id="edge-status" role="status" aria-atomic="true" hidden>
+              <strong hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 9v4m0 3.5v.1" />
+                </svg>
+                <span id="edge-prompt"></span>
+              </strong>
+              <span id="edge-message"></span>
+            </p>
             <div id="corners" hidden>
               <button id="preview-outline" aria-describedby="edge-status" hidden>
                 <svg viewBox="0 0 24 24" aria-hidden="true">

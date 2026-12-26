@@ -875,6 +875,7 @@ test("a clear outline is only a draft until applied, rotates with edits and rese
   await open(page);
   await importSheet(page);
   await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "accepted");
+  await expect(page.locator("#edge-prompt")).toBeHidden();
   const overlay = page.locator("#outline");
   await expect(overlay).toHaveAttribute("data-preview", "suggested");
   await expect(overlay.locator("span:visible")).toHaveCount(4);
@@ -930,15 +931,22 @@ test("uncertain outlines appear before editing and need confirmation, with acces
   await expect(overlay.locator("span:visible")).toHaveCount(4);
   await expect(overlay.locator("path")).toHaveCSS("fill", "none");
   await expect(overlay.locator("polygon")).not.toHaveCSS("stroke-dasharray", "none");
-  await expect(page.locator("#adjust")).toHaveAccessibleDescription(/Full photo selected/);
+  const prompt = page.locator("#edge-prompt");
+  await expect(prompt).toBeVisible();
+  await expect(page.locator("#adjust")).toHaveAccessibleDescription(
+    "Check the outline. Full photo selected until Apply.",
+  );
+  await check(page);
   const before = await overlay.locator("polygon").getAttribute("points");
   await page.locator("#adjust").press("Enter");
   await expect(overlay.locator("polygon")).toHaveAttribute("points", before);
   await expect(page.locator("#preview-outline")).toBeHidden();
+  await expect(prompt).toBeHidden();
   await expect(page.getByRole("button", { name: "Top left corner" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Escape");
   await expect(overlay).toHaveAttribute("data-preview", "uncertain");
+  await expect(prompt).toBeVisible();
   await expect(overlay.locator("polygon")).toHaveAttribute("points", before);
   await page.locator("#adjust").press("Enter");
   await expect(page.locator("#review")).toHaveAttribute("data-outline", "uncertain");
@@ -958,6 +966,7 @@ test("uncertain outlines appear before editing and need confirmation, with acces
   }
   await page.locator("#undo-crop").click();
   await expect(page.locator("#outline")).toBeHidden();
+  await expect(prompt).toBeHidden();
   await page.locator("#scan").click();
   await expect(page.locator("#result")).toBeVisible();
   expect(await page.evaluate(() => globalThis.scans[0].corners)).toBeNull();
@@ -970,6 +979,7 @@ test("blank and clipped photos allow manual adjustment without offering a crop",
   for (const kind of ["blank", "partial", "border"]) {
     await importSheet(page, kind);
     await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "rejected");
+    await expect(page.locator("#edge-prompt")).toBeHidden();
     await expect(page.locator("#adjust")).toHaveAccessibleDescription(
       "No clear outline. Use the full photo or adjust corners.",
     );

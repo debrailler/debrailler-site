@@ -25,6 +25,8 @@ const dismissed = new Set();
 const proposals = new Map();
 let detection;
 const edgeStatus = byId("edge-status");
+const edgePrompt = byId("edge-prompt");
+const edgeMessageText = byId("edge-message");
 const previewOutline = byId("preview-outline");
 let documentMode = true;
 
@@ -176,7 +178,7 @@ function edgeMessage() {
       message = "One corner is estimated. Check it carefully.";
     if (proposed && proposal.reason === "fitted-edge")
       message = "A corner is outside the photo. Check the fitted outline.";
-    if (!editing) message = "Outline needs review. Full photo selected.";
+    if (!editing) message = "Full photo selected until Apply.";
   } else if (state === "accepted" && suggestion()) message = "Outline found. Full photo selected.";
   else if (state === "pending") message = "Looking for page edges…";
   else if (state === "rejected" || state === "cancelled") {
@@ -191,8 +193,13 @@ function edgeMessage() {
       message = "Set corners here or retake with all four in view.";
     else message = "No clear outline. Set the corners manually.";
   }
+  const prompt = warn && !editing ? t("Check the outline.") : "";
+  if (edgePrompt.textContent !== prompt) {
+    edgePrompt.textContent = prompt;
+    edgePrompt.parentElement.hidden = !prompt;
+  }
   const text = t(message);
-  if (edgeStatus.textContent !== text) edgeStatus.textContent = text;
+  if (edgeMessageText.textContent !== text) edgeMessageText.textContent = text;
   previewOutline.hidden = !editing || !!corners || !proposal?.points;
   const done = byId("done");
   const cancel = byId("undo-crop");

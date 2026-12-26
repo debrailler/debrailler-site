@@ -37,10 +37,11 @@ const translations = {
     "Eine Ecke liegt außerhalb des Fotos. Prüfe den angepassten Rahmen.",
     "有一个角在照片外，请检查拟合的轮廓。",
   ],
-  "Outline needs review. Full photo selected.": [
-    "Проверьте контур. Выбрано всё фото.",
-    "Rahmen prüfen. Ganzes Foto ausgewählt.",
-    "轮廓待确认，已选择完整照片。",
+  "Check the outline.": ["Проверьте контур.", "Prüfe den Rahmen.", "请核对轮廓。"],
+  "Full photo selected until Apply.": [
+    "До «Применить» — всё фото.",
+    "Ganzes Foto bis „Anwenden“.",
+    "点按“应用”前会读取完整照片。",
   ],
   "Outline found. Full photo selected.": [
     "Найден контур. Выбрано всё фото.",
