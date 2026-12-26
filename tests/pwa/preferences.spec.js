@@ -152,7 +152,11 @@ test("offline suggestions respect the saved code and reuse all cells without ano
     await code.selectOption("englishUncontracted");
     await expect(page.locator("#text")).toHaveAttribute("lang", "en");
     expect(await matchesTable("englishUncontracted")).toBe(true);
+    // Suggestion lookup follows translation in a separate worker. A key
+    // press on a still-hidden button would go to the focused code picker.
+    await expect(suggestion).toBeVisible();
     await page.locator("#dismiss-suggestion").press("Enter");
+    await expect(code).toBeFocused();
     await expect(suggestion).toBeHidden();
     await code.selectOption("german");
     await expect(page.locator("#text")).toHaveText(original);
