@@ -160,10 +160,22 @@ test("translated examples retain their language and content", async ({ page }) =
   await expect(languages.locator('td[lang="zh-Latn-pinyin"]')).toHaveText("nǐhǎo");
 });
 
-test("all six linked illustrations have captions and the correct sequence", async ({ page }) => {
+test("all six linked app screenshots retain captions, credits and reading order", async ({
+  page,
+}) => {
   await page.goto("/");
   const story = page.locator("#modes");
-  await expect(story.locator(".screen-note")).toHaveText([/Illustrated/, /Illustrated/]);
+  const credits = story.locator("#walk-signs .screen-note");
+  await expect(credits).toContainText("AYArktos");
+  await expect(credits).toContainText("CC BY-SA 2.5");
+  await expect(story.locator("#walk-document .screen-note")).toContainText("Project photo");
+  const destinations = (section) =>
+    section.locator("a").evaluateAll((links) => links.map((a) => a.href));
+  expect(await destinations(credits)).toEqual(
+    await destinations(page.locator("#photo-canberra .photo-credit")),
+  );
+  await expect(story.locator("#walk-signs")).toContainText("mate");
+  await expect(story.locator("#walk-document")).toContainText("Russian alphabet");
   for (const mode of ["signs", "document"]) {
     await expect(story.locator(`[id="tab-${mode}"]`)).toHaveAttribute(
       "aria-controls",
@@ -178,6 +190,15 @@ test("all six linked illustrations have captions and the correct sequence", asyn
       await expect(link).toHaveAttribute("href", file);
       await expect(link.locator("img")).toHaveAttribute("src", file);
       await expect(link.locator("img")).not.toHaveAttribute("alt", "");
+      expect(
+        await link.locator("img").evaluate(async (img) => {
+          await img.decode();
+          return [
+            img.naturalWidth === Number(img.getAttribute("width")),
+            img.naturalHeight === Number(img.getAttribute("height")),
+          ];
+        }),
+      ).toEqual([true, true]);
     }
   }
 });

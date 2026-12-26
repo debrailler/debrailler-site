@@ -121,7 +121,8 @@ test("the web app link follows the tabs on wide screens and the three steps on n
       expect(box.y).toBeGreaterThanOrEqual(steps.y + steps.height);
     }
     await story.getByRole("tab", { selected: true }).focus();
-    const order = wide ? [action, ...screens] : [...screens, action];
+    const credits = await story.locator("#walk-signs .screen-note a").all();
+    const order = wide ? [action, ...screens, ...credits] : [...screens, ...credits, action];
     for (const target of order) {
       await page.keyboard.press("Tab");
       await expect(target).toBeFocused();

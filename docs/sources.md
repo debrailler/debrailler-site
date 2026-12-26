@@ -8,7 +8,10 @@ The web app processes photos in the browser. The hosting service can log request
 
 ## Camera to text
 
-The six 780 × 1014 WebP illustrations in `site/assets/images/` use the homepage SVG renderer, with the Signs sample `112` and the Document sample `Hello, world!` in uncontracted English. The first image shows framing, the second marks the cells, and the last pairs the resulting Braille with print. The labels identify these as illustrations. They do not measure app performance. The asset tests pin each file.
+The six 936 × 2096 WebP screenshots in `site/assets/images/` show the web app with its readers downloaded. Chromium rendered the screens at 468 × 1048 CSS pixels with a scale factor of two. The browser opened the local homepage, followed **Open the web app**, and downloaded each reader. After each download, the browser went offline and reloaded the app. **Import photo** opened the reviewed gallery file. The actual reader produced the cells and translations. No output was injected or edited. Screens were converted to WebP at quality 90. The asset tests pin each file.
+
+- **Signs** used `field-canberra.webp` with English (uncontracted). The result was `⠍⠁⠞⠑` and `mate`. The review screen includes AYArktos’s National Museum of Australia photo, resized under [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/). See [photo and reading credits](#photo-and-reading-credits) below.
+- **Document** used `field-page.webp` with Russian. In **Adjust corners**, the four handles were placed at normalized positions (0.08, 0.03), (0.93, 0.035), (0.96, 0.875) and (0.04, 0.88) clockwise from the top left. This excludes the line visible on a lower sheet. The web app returned eight lines including `алфавит`. These two scans illustrate the workflow and do not establish overall accuracy.
 
 ### Earlier photo sources
 
@@ -38,12 +41,12 @@ To reproduce the Three.js subset in an isolated build folder, install `three@0.1
 
 ## Braille in the world
 
-The carousel has four manually selected examples. Open a photograph in the same enlargement dialog as the walkthrough illustrations. Use the arrow buttons, horizontal swipes or Left, Right, Home and End. Without JavaScript all four figures remain in order. Reduced motion disables the entrance transition. The gallery readings are independent of the illustrated walkthrough and predate the web app.
+The carousel has four manually selected examples. Open a photograph in the same enlargement dialog as the walkthrough screenshots. Use the arrow buttons, horizontal swipes or Left, Right, Home and End. Without JavaScript all four figures remain in order. Reduced motion disables the entrance transition. The original gallery readings predate the web app. The screenshots above show new scans of the Canberra and homework display copies.
 
 ### Photo and reading credits
 
 1. **Garden basin in Austin.** [Braille basin - Austin, Texas - DSC09177.jpg](https://commons.wikimedia.org/w/index.php?title=File:Braille_basin_-_Austin,_Texas_-_DSC09177.jpg&oldid=1183697048) by Daderot, Wikimedia Commons. The photographer released the image under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The opening excerpt reads “The courtyard connecting the two museums…” in contracted English (`en-ueb-g2.ctb`). The ellipsis marks the end of the excerpt. Full-frame display resized from 4508 × 2777 to 1680 × 1035.
-2. **Braille homework.** The same approved tabletop photograph and iOS simulator run documented under Earlier photo sources above. The excerpt `⠁⠇⠋⠁⠺⠊⠞` reads `алфавит`. The existing display file is unchanged.
+2. **Braille homework.** The approved tabletop photograph documented under Earlier photo sources above. Both the original simulator scan and the web app scan produced the same excerpt. The excerpt `⠁⠇⠋⠁⠺⠊⠞` reads `алфавит`. The existing display file is unchanged.
 3. **National Museum of Australia, Canberra.** [NationalMuseumOfAustraliaBrailleOnExteriorPanelsMate.jpg](https://commons.wikimedia.org/w/index.php?title=File:NationalMuseumOfAustraliaBrailleOnExteriorPanelsMate.jpg&oldid=1041090944) by AYArktos, Wikimedia Commons. The original and the resized display version are under [CC BY-SA 2.5 Generic](https://creativecommons.org/licenses/by-sa/2.5/). The four cells `⠍⠁⠞⠑` read `mate` in uncontracted English (`en-ueb-g1.ctb`). Full frame resized from 2048 × 1536 to 1480 × 1110.
 4. **Roman pool plaque in Lugo.** [Lugo 05-07.JPG](https://commons.wikimedia.org/w/index.php?title=File:Lugo_05-07.JPG&oldid=1183037363) by P.Lameiro, Wikimedia Commons. The original and this cropped display adaptation are under [CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/). The first line reads `Piscina De La Plaza De Santa María` in Spanish (`es-g1.ctb`). The reader received the original 4272 × 2848 photo. The display crop retains all eight Braille lines, removing QR codes above and institutional marks below. It spans 4272 × 1758 pixels from (0, 824), resized to 2100 × 864.
 
@@ -59,7 +62,7 @@ The gallery pairs each photograph with a short reading to teach how Braille appe
 
 ### Reading evidence
 
-The basin, museum and plaque are examples from the Signs reader running on Linux. The three reads used full, unaltered Commons originals with their orientation applied. Each original matched the recorded Wikimedia SHA-1. The local v4 clean release candidate ran on Linux CPU with the region detector and fused factorized and hybrid cell readers. Liblouis back-translated the emitted cells with the iOS app’s tables listed above. No iPhone validation or unseen-set accuracy claim is made for these three readings. The browser only presents the selected outputs.
+The basin, museum and plaque are examples from the Signs reader running on Linux. The three reads used full, unaltered Commons originals with their orientation applied. Each original matched the recorded Wikimedia SHA-1. The local v4 clean release candidate ran on Linux CPU with the region detector and fused factorized and hybrid cell readers. Liblouis back-translated the emitted cells with the iOS app’s tables listed above. No iPhone validation or unseen-set accuracy claim is made for these three readings. The gallery presents preselected outputs. The web app also reproduced the Canberra reading from the display copy.
 
 The Austin and Canberra cells matched the reference. Lugo had one disputed cell. On an enlarged view of the first line, the cell after the third word’s capital indicator has dots 1, 2 and 3 only, at approximately x = 1435 and y = 1270, 1300, 1330 in the original. The upper-right site is empty. The following word, Plaza, has an upper-right dot at the corresponding site in its P. This supports the reader’s `⠨⠇⠁` (La), where the reference says `⠨⠏⠁` (Pa). The reference remains unchanged.
 

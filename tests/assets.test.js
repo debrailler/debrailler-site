@@ -22,17 +22,17 @@ test("the share card matches the reviewed browser illustration", () => {
   );
 });
 
-const illustrations = {
-  "sign-start.webp": "bc4b903c9809fd801b7a49686621a32451a1bab3e67cb69fa1f350052f41412b",
-  "sign-review.webp": "30140f0a9b1bc81a3958dad2b22d46dd06ad452af25c18bcf8534a3b9026b60e",
-  "sign-result.webp": "b1a26796b074af3766d41024a1d6de414b8bd452e9e4469ef00cde11ee231fd2",
-  "document-start.webp": "89cbf6d88234e16696719fcb79a6eedb4676ba1e5191c83e11cfaa82e632cb62",
-  "document-review.webp": "ba6fda59745a0fb8bbfe059da6d3e793ac0a0f207e6ce451e05e15765918ab81",
-  "document-result.webp": "e53362ae1f2fe3196dd6ab7511ae8ee7ee7ba515fa6de9915c79c93e2b1a8ed8",
+const screens = {
+  "sign-start.webp": "7320bbe3c449634961301f3a15975acfd7d5e93cfecc4f8e4529dacc89e5ade9",
+  "sign-review.webp": "f7d93bf588759b25ecd50da5050bbf1e793dac6fddcd8ba073272b833c2e70f6",
+  "sign-result.webp": "9f79e4ca0ef71bed6a862f2a526435e712e5809eb02379e12d1c6b94054c5820",
+  "document-start.webp": "fa20456895f857b982c25994a714a09cc652dbcbb19b22839de8bd1e81c71b01",
+  "document-review.webp": "6d5939b26c3620ac77d9302e968a4d8f27396ce80aeb824d4802f3ee8eade0ba",
+  "document-result.webp": "20b9fb95363a7c21439fb9f9ba742b0fb7d1dd63199e778d4f70e9b9e0f302ec",
 };
 
-for (const [file, hash] of Object.entries(illustrations)) {
-  test(`${file} matches the walkthrough illustration`, () => {
+for (const [file, hash] of Object.entries(screens)) {
+  test(`${file} matches the web app screenshot`, () => {
     assert.equal(assetHash(`images/${file}`), hash);
   });
 }
