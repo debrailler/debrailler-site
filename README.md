@@ -6,7 +6,7 @@ Debrailler reads photographs of embossed pages and signs on the device. Open the
 
 On a machine with a completed build, run `npm run preview` from the repository root. Open [the website](http://127.0.0.1:4173/) and choose **Open the web app**, or go directly to [the reader](http://127.0.0.1:4173/app/). Use **Document** for an embossed page or **Signs** for a sign or package. Select **Download**, wait for **ready offline**, then import a photo. The book icon opens the **Scan guide** offline. The built-in camera picker and optional live camera are available on supported devices. Stop the local server with Ctrl+C.
 
-Document checks a small preview for page edges on the device. The full photo stays selected until you confirm an outline in **Adjust corners**. Review every edge, especially when a photo contains overlapping pages. Use **Reset** and **Done** to return to the full photo.
+Document checks a small preview for page edges on the device. Circles mark a clear outline. Diamonds and a dashed line mark an uncertain one. Open **Adjust corners** to inspect or move the corners. The full photo stays selected until you choose **Apply** or confirm a manual crop with **Done**. Review every edge, especially when a photo contains overlapping pages. Use **Reset** and **Done** to return to the full photo.
 
 **Auto-detect language** is selected on a fresh install. Check the code shown with the result, especially on short labels. Choosing a different code translates the same cells again. A saved manual code stays selected after an update. In Document review, choose **Single-sided** or **Double-sided** if known. Photograph each face separately. Settings can save these choices for future scans.
 
