@@ -61,13 +61,27 @@ test("a single clipped corner stays opt-in through import, rotation and cancel",
       await page.setViewportSize({ width: 320, height: 568 });
       await page.locator("#adjust").click();
       await expect(outline.locator("button.uncertain")).toHaveAccessibleName(corner + " corner");
-      await page.locator("#precision summary").press("Enter");
-      for (const value of ["tr", "br", "bl", "tl"]) {
-        await page.locator("#corner").selectOption(value);
-        await expect(outline.locator("[aria-pressed=true]")).toBeInViewport({ ratio: 1 });
-        await expect(page.locator("#moves")).toBeInViewport({ ratio: 1 });
+      for (const [width, height, scale] of [
+        [320, 568, 100],
+        [375, 549, 200],
+        [320, 566, 200],
+        [568, 320, 200],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(
+          (n) => (globalThis.document.documentElement.style.fontSize = n + "%"),
+          scale,
+        );
+        await page.locator("#precision summary").press("Enter");
+        for (const value of ["tr", "br", "bl", "tl"]) {
+          await page.locator("#corner").selectOption(value);
+          await expect(outline.locator("[aria-pressed=true]")).toBeInViewport({ ratio: 1 });
+          await expect(page.locator("#corner")).toBeInViewport({ ratio: 1 });
+          await expect(page.locator("#moves")).toBeInViewport({ ratio: 1 });
+        }
+        await page.locator("#precision summary").press("Enter");
       }
-      await page.locator("#precision summary").press("Enter");
+      await page.evaluate(() => (globalThis.document.documentElement.style.fontSize = ""));
       await expect(polygon).toHaveAttribute("points", points);
       await expect(outline.locator("path")).not.toHaveCSS("fill", "none");
       await expect(page.locator("#done")).toHaveText("Apply");

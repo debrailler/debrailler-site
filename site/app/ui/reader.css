@@ -389,7 +389,11 @@ dialog p,
 }
 #review {
   container-type: inline-size;
-  padding: 1.6rem 1.6rem 0.5rem;
+  padding: min(1.6rem, 26px);
+  padding-bottom: 0.5rem;
+}
+#review:has(#corners:not([hidden])) {
+  margin-inline: clamp(-3vw, 16px - 1rem, 0px);
 }
 #surface {
   position: relative;
@@ -597,7 +601,44 @@ dialog p,
   color: var(--paper);
   background: var(--ink);
 }
+/* Keep the corner picker and moves next to the photo when the normal
+   arrangement would require scrolling between them. */
+#review.compact {
+  display: flex;
+  flex-direction: column;
+}
+.compact #corners {
+  display: contents;
+}
+.compact #precision {
+  order: -1;
+  margin-top: 25px;
+}
+.compact #surface {
+  order: -2;
+}
+.compact #edge-status {
+  margin-top: 0.4rem;
+}
+@container (max-width: 14rem) {
+  #precision summary svg {
+    display: none;
+  }
+}
+#fine-controls .picker::after {
+  right: 10px;
+  width: 9px;
+  height: 9px;
+}
+#corner {
+  padding: 8px 26px 8px 6px;
+}
+#moves svg {
+  width: min(1.3em, 28px);
+  height: min(1.3em, 28px);
+}
 #precision {
+  margin-inline: clamp(-26px, 26px - 1.6rem, 0px);
   margin-top: 0.65rem;
   border-top: 1px solid var(--rule);
 }
@@ -608,7 +649,9 @@ dialog p,
   gap: 0.6rem;
   font-size: 0.96rem;
   color: var(--accent);
-  padding-block: 0.9rem;
+  min-height: 44px;
+  line-height: 1.2;
+  padding-block: clamp(4px, 30px - 1rem, 0.9rem);
 }
 #precision summary::-webkit-details-marker {
   display: none;
@@ -632,15 +675,15 @@ dialog p,
 #fine-controls {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: min(0.6rem, 10px);
   flex-wrap: wrap;
   padding-bottom: 0.8rem;
 }
 #fine-controls .picker {
-  flex: 1 1 10rem;
+  flex: 1 1 min(10rem, 295px);
 }
 #moves {
-  flex: 1 1 12rem;
+  flex: 1 1 min(12rem, 192px);
   display: flex;
   justify-content: space-evenly;
   background: var(--paper);
@@ -649,6 +692,7 @@ dialog p,
 }
 #moves button {
   flex: 1;
+  padding: 0;
   min-width: 44px;
   color: var(--ink);
   border-radius: 2rem;
@@ -1236,25 +1280,6 @@ video {
   [data-view="review"] #mode,
   [data-view="review"] #actions {
     margin-top: 0.95rem;
-  }
-}
-@media (max-height: 42rem) {
-  #review:has(#precision[open]) {
-    display: flex;
-    flex-direction: column;
-  }
-  #review:has(#precision[open]) #corners {
-    display: contents;
-  }
-  #precision[open] {
-    order: -1;
-    margin-top: 1.55rem;
-  }
-  #review:has(#precision[open]) #surface {
-    order: -2;
-  }
-  #toolbar[hidden] + #edge-status {
-    margin-top: 0.4rem;
   }
 }
 @container (max-width: 21rem) {

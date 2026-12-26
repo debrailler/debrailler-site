@@ -8,6 +8,9 @@ const surface = byId("surface");
 const outline = byId("outline");
 const polygon = outline.querySelector("polygon");
 const selector = byId("corner");
+const precision = byId("precision");
+const review = byId("review");
+const moves = byId("moves");
 const adjust = byId("adjust");
 const panel = byId("corners");
 const fullFrame = [
@@ -249,7 +252,7 @@ function edit(open) {
   corners = applied;
   draft = applied ? "manual" : "original";
   if (open && suggestion()) propose();
-  if (!open) byId("precision").open = false;
+  if (!open) precision.open = false;
   paint();
 }
 
@@ -322,6 +325,7 @@ function nudge(key, step = 0.01) {
   const index = selector.selectedIndex;
   const { x, y } = (corners || fullFrame)[index];
   move(index, x + dx * step, y + dy * step);
+  if (precision.open) revealCorner();
 }
 
 const marks = fullFrame.map(() => {
@@ -375,20 +379,39 @@ const handles = Array.from(selector.options, (option, i) => {
 });
 
 document.addEventListener("languagechange-ui", paint);
+function controlsBottom() {
+  return Math.max(moves.getBoundingClientRect().bottom, selector.getBoundingClientRect().bottom);
+}
+
 function revealCorner() {
   const box = handles[selector.selectedIndex].getBoundingClientRect();
-  const bottom = byId("moves").getBoundingClientRect().bottom;
+  const bottom = controlsBottom();
   if (box.top < 4 || bottom > innerHeight - 4)
     window.scrollBy({ top: Math.min(box.top - 4, bottom - innerHeight + 4), behavior: "instant" });
 }
-byId("precision").addEventListener("toggle", (event) => {
-  if (event.target.open) revealCorner();
-});
+
+// A translated picker and wrapped summary can use more space than the
+// photo. Reserve the measured controls, a half-handle and both focus rings.
+function fitControls() {
+  review.classList.remove("compact");
+  surface.style.maxWidth = "";
+  if (!precision.open) return;
+  const room = innerHeight - 32;
+  if (controlsBottom() - surface.getBoundingClientRect().top > room) {
+    review.classList.add("compact");
+    const controls = controlsBottom() - surface.getBoundingClientRect().bottom;
+    surface.style.maxWidth = `calc(${Math.max(64, room - controls)}px * var(--ratio))`;
+  }
+  revealCorner();
+}
+precision.addEventListener("toggle", fitControls);
+window.addEventListener("resize", fitControls);
+new ResizeObserver(fitControls).observe(precision);
 selector.addEventListener("change", () => {
   paint();
   revealCorner();
 });
-byId("moves").addEventListener("click", (event) => {
+moves.addEventListener("click", (event) => {
   const key = event.target.closest("button")?.dataset.key;
   if (key) nudge(key);
 });
