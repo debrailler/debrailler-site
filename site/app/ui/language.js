@@ -452,10 +452,10 @@ const translations = {
     "Ein Update wartet. Beende deine Scans und schließe die anderen Scanner-Tabs.",
     "更新正在等待。请完成扫描并关闭其他阅读器标签页。",
   ],
-  "Reader unavailable. Reconnect and retry.": [
-    "Сканер недоступен. Подключитесь к сети и повторите попытку.",
-    "Scanner nicht verfügbar. Verbinde dich erneut und versuche es noch einmal.",
-    "阅读器不可用，请重新联网后重试。",
+  "Couldn’t check the reader. Retry or reopen the app.": [
+    "Не удалось проверить сканер. Повторите попытку или откройте приложение заново.",
+    "Der Scanner konnte nicht geprüft werden. Versuche es erneut oder öffne die App neu.",
+    "无法检查阅读器。请重试或重新打开应用。",
   ],
   "Checking reader…": ["Проверка сканера…", "Scanner wird geprüft…", "正在检查阅读器…"],
   "Downloading reader…": ["Загрузка сканера…", "Scanner wird heruntergeladen…", "正在下载阅读器…"],

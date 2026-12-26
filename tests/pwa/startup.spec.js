@@ -1,3 +1,4 @@
+import { createServer, get } from "node:http";
 import { expect, test } from "@playwright/test";
 import { choose, preview, scan } from "./preview.js";
 
@@ -173,3 +174,56 @@ for (const width of [320, 390]) {
     }
   });
 }
+
+test("stalled and rejected worker registration can retry without starting a download", async ({
+  page,
+}) => {
+  const app = await preview();
+  let stalled;
+  let attempts = 0;
+  const transfers = [];
+  // Use a fresh origin and real browser registration. Hold the first script
+  // response, reject a retry, then let Chromium install the original build.
+  const server = createServer((req, res) => {
+    if (req.method !== "GET" || !req.url.startsWith("/")) return res.writeHead(403).end();
+    if (req.headers["x-debrailler-download"]) transfers.push(req.url);
+    if (req.url === "/app/sw.js") {
+      attempts++;
+      if (attempts === 1) {
+        stalled = res;
+        return;
+      }
+      if (attempts === 2) return res.writeHead(503).end();
+    }
+    get(app.baseURL + req.url, (file) => {
+      res.writeHead(file.statusCode, file.headers);
+      file.pipe(res);
+    }).on("error", () => res.destroy());
+  });
+  try {
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await page.clock.install();
+    await page.goto("http://127.0.0.1:" + server.address().port + "/");
+    await page.locator("a.open-app").first().click();
+    await expect.poll(() => attempts).toBe(1);
+    await expect(page.locator("#readiness")).toContainText("Checking reader");
+    await page.clock.fastForward(12_000);
+    const retry = page.locator("#prepare");
+    await expect(retry).toHaveText("Retry");
+    await expect(page.locator("#scan")).toBeDisabled();
+    stalled.writeHead(503).end();
+    await retry.click();
+    await expect.poll(() => attempts).toBe(2);
+    await expect(page.locator("#pack")).not.toHaveAttribute("aria-busy", "true");
+    await expect(retry).toHaveText("Retry");
+    await retry.press("Enter");
+    await expect(page.locator("#readiness")).toContainText("MB");
+    await expect(retry).toHaveText("Download");
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    expect(transfers).toEqual([]);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+    await app.close();
+  }
+});

@@ -7,20 +7,38 @@ function activeWorker() {
   if (worker?.scriptURL === script) return worker;
 }
 
+// Before the browser exposes a worker there is no statechange to watch.
+// Bound each browser operation separately. A late completion can't resume
+// the abandoned attempt, and retry can reuse any worker it installed.
+async function registrationStep(operation) {
+  let timer;
+  const stalled = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Reader registration stalled.")), 10_000);
+  });
+  try {
+    return await Promise.race([operation, stalled]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function register() {
   const workers = navigator.serviceWorker;
   // Chromium bypasses the worker on a forced navigation. register() alone
   // can return an old active worker before it discovers the new release.
   // Check for an update only on this uncontrolled path. Ordinary launches
   // (including offline ones) use the controller without a network round trip.
-  let result = await workers.getRegistration(scope.href);
-  if (result?.scope !== scope.href || result.active?.scriptURL !== script) {
-    result = await workers.register(script, { scope: scope.href, updateViaCache: "none" });
+  let result = await registrationStep(workers.getRegistration(scope.href));
+  const existing = result?.installing ?? result?.waiting ?? result?.active;
+  if (result?.scope !== scope.href || existing?.scriptURL !== script) {
+    result = await registrationStep(
+      workers.register(script, { scope: scope.href, updateViaCache: "none" }),
+    );
   } else if (!result.installing && !result.waiting && result.active.state === "activated") {
     // A soft update queued by Chromium can delay update() even when nothing
     // changed. An older worker answers a status query without "claimed".
     const { claimed } = await ask(result.active, { reconnect: true }, 3_000);
-    if (!claimed) await result.update();
+    if (!claimed) await registrationStep(result.update());
   }
   if (activeWorker()) return activeWorker();
   const candidate = result.installing ?? result.waiting ?? result.active;
@@ -33,11 +51,9 @@ async function register() {
     }
     function failed() {
       done();
-      reject(
-        new Error(
-          "Could not save the reader for offline use. Check your connection and free space, then retry.",
-        ),
-      );
+      const error = new Error("Could not save the reader for offline use.");
+      error.waiting = !!result.waiting;
+      reject(error);
     }
     function check() {
       if (activeWorker()) {

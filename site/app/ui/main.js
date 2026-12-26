@@ -119,13 +119,13 @@ function resumeUpdate() {
   }
 }
 
-async function unavailable(reason) {
+function unavailable(reason) {
   if (reason.name === "NotSupportedError") return { unsupported: true };
-  const workers = navigator.serviceWorker;
-  if (!workers || workers.controller) return null;
-  const registration = await workers.getRegistration().catch(() => null);
-  if (workers.controller) return getStatus(reader).catch(() => null);
-  if (registration?.waiting) return { waiting: true };
+  // Avoid another unbounded getRegistration() when lookup itself stalled.
+  if (reason.waiting) {
+    if (navigator.serviceWorker.controller) return getStatus(reader).catch(() => null);
+    return { waiting: true };
+  }
   return null;
 }
 
@@ -144,8 +144,9 @@ function setPack(info) {
   }
   ready = Boolean(info?.ready);
   const offline = !navigator.onLine && !ready && !info?.canPrepare;
-  scan.disabled = offline || !!info?.unsupported;
-  el("prepare").disabled = offline;
+  scan.disabled = !info || offline || !!info.unsupported;
+  el("prepare").disabled = !!info && offline;
+  el("prepare").toggleAttribute("data-retry", !info);
   const bytes = info?.bytes - (info?.cachedBytes || 0);
   const amount = bytes > 0 ? " · " + megabytes(bytes) : "";
   const name = readerName();
@@ -156,18 +157,18 @@ function setPack(info) {
   else if (info?.unsupported)
     message = t("This browser can’t run the reader. Try another browser.");
   else if (info?.canPrepare) message = t("Reader files saved. Finish setup on this device.");
-  else if (!info) message = t("Reader unavailable. Reconnect and retry.");
+  else if (!info) message = t("Couldn’t check the reader. Retry or reopen the app.");
   else if (!navigator.onLine)
     message = t("{name} reader needs a connection to download.", { name });
   if (el("readiness").textContent !== message) el("readiness").textContent = message;
   el("prepare").textContent = info ? t("Download") : t("Retry");
   if (info?.canPrepare) el("prepare").textContent = t("Finish setup");
-  show("prepare", !ready && !photo && !info?.unsupported);
+  show("prepare", !info || (!ready && !photo && !info.unsupported));
   show("remove", !photo && (ready || info?.removable));
   scan.textContent = ready ? t("Translate page") : t("Download & translate");
   if (ready && reader === "signs") scan.textContent = t("Translate sign");
   if (!ready && info?.canPrepare) scan.textContent = t("Finish setup & translate");
-  if (offline || info?.unsupported) scan.textContent = t("Translate");
+  if (!info || offline || info.unsupported) scan.textContent = t("Translate");
 }
 
 async function refreshPack() {
@@ -578,7 +579,10 @@ for (const [id, action] of [
   ["remove", "remove"],
 ]) {
   el(id).addEventListener("click", () => {
-    if (!el("pack").hasAttribute("aria-busy")) manage(reader, action);
+    if (el("pack").hasAttribute("aria-busy")) return;
+    // Retry only checks the installation. A download always needs a separate choice.
+    if (el(id).hasAttribute("data-retry")) refreshPack();
+    else manage(reader, action);
   });
 }
 el("keep").addEventListener("click", () => el("confirm").close());
