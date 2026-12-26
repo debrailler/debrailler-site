@@ -109,7 +109,37 @@ function controls(moveFocus = false) {
   if (moveFocus) title.focus();
 }
 
+// A forced reload can leave this tab outside the previous worker's control.
+// It is safe to resume only once the new worker takes over and checks the pack.
+function resumeUpdate() {
+  if (!task && !result) {
+    refreshPack();
+    refreshStorage(!!photo);
+  }
+}
+
+async function unavailable() {
+  const workers = navigator.serviceWorker;
+  if (!workers || workers.controller) return null;
+  const registration = await workers.getRegistration().catch(() => null);
+  if (workers.controller) return getStatus(reader).catch(() => null);
+  if (registration?.waiting) return { waiting: true };
+  return null;
+}
+
 function setPack(info) {
+  if (info?.waiting && !navigator.serviceWorker.controller) {
+    ready = false;
+    scan.disabled = true;
+    scan.textContent = t("Translate");
+    show("prepare", false);
+    show("remove", false);
+    el("readiness").textContent = t(
+      "Update waiting. Finish your scans and close other reader tabs.",
+    );
+    navigator.serviceWorker.addEventListener("controllerchange", resumeUpdate, { once: true });
+    return;
+  }
   scan.disabled = false;
   ready = Boolean(info?.ready);
   const bytes = info?.bytes - (info?.cachedBytes || 0);
@@ -146,7 +176,7 @@ async function refreshPack() {
     el("readiness").textContent = t("Checking reader…");
     scan.textContent = t("Translate");
   }, 150);
-  const info = await getStatus(reader).catch(() => null);
+  const info = await getStatus(reader).catch(unavailable);
   clearTimeout(pending);
   if (id === check) {
     setPack(info);

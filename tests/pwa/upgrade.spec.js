@@ -95,3 +95,34 @@ test("a shell update reuses the installed models on a cold offline restart", asy
     await app.close();
   }
 });
+
+test("a hard reload waits for a second tab using the previous version", async () => {
+  test.skip(process.env.PWA_UPDATE !== "1", "Run with an older preview and a new candidate.");
+  const app = await preview({ candidate: false });
+  try {
+    const page = await app.open();
+    await page.locator("#prepare").click();
+    await expect(page.locator("#readiness")).toContainText("ready offline");
+    const count = app.downloads.length;
+    const previous = await page.context().newPage();
+    await previous.goto(app.baseURL + "/app/");
+    await expect(previous.locator("#readiness")).toContainText("ready offline");
+    await app.upgrade();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Page.enable");
+    const nav = page.waitForNavigation({ waitUntil: "load" });
+    await cdp.send("Page.reload", { ignoreCache: true });
+    expect((await nav).fromServiceWorker()).toBe(false);
+    await expect(page.locator("#readiness")).toContainText("other reader tabs", { timeout: 12000 });
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(false);
+    await expect(page.locator("#prepare")).toBeHidden();
+    await expect(page.locator("#scan")).toBeDisabled();
+    await expect(previous.locator("#readiness")).toContainText("ready offline");
+    await previous.close();
+    await expect(page.locator("#readiness")).toContainText("ready offline", { timeout: 6000 });
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    expect(app.downloads.length).toBe(count);
+  } finally {
+    await app.close();
+  }
+});

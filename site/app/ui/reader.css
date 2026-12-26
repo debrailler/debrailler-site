@@ -437,6 +437,13 @@ dialog p,
   text-align: center;
   margin: 0.12rem 0 0.48rem;
 }
+@media (max-width: 24rem) {
+  /* Reserve two lines when the localized outline status may wrap. */
+  #toolbar:not([hidden]) + #edge-status {
+    min-height: calc(2lh + 1px);
+    align-content: center;
+  }
+}
 #toolbar[hidden] + #edge-status {
   margin-top: 1.65rem;
   color: var(--ink);

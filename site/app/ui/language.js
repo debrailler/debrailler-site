@@ -368,6 +368,11 @@ const translations = {
     "Verwende eine sichere Verbindung und erlaube Browserspeicher.",
     "请使用安全连接并允许浏览器存储。",
   ],
+  "Update waiting. Finish your scans and close other reader tabs.": [
+    "Обновление ожидает установки. Завершите сканирование и закройте другие вкладки сканера.",
+    "Ein Update wartet. Beende deine Scans und schließe die anderen Scanner-Tabs.",
+    "更新正在等待。请完成扫描并关闭其他阅读器标签页。",
+  ],
   "Reader unavailable. Reconnect and retry.": [
     "Сканер недоступен. Подключитесь к сети и повторите попытку.",
     "Scanner nicht verfügbar. Verbinde dich erneut und versuche es noch einmal.",
