@@ -30,6 +30,12 @@ test("a shell update reuses the installed models on a cold offline restart", asy
     }
     const count = app.downloads.length;
     expect(app.downloads.filter((name) => name.endsWith(".onnx"))).toHaveLength(4);
+    // Existing manual defaults must survive the arrival of automatic selection.
+    await page.locator("#preferences").click();
+    await page.locator("#default-code").selectOption("german");
+    await page.locator('#themes [value="dark"]').locator("..").click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#settings")).toBeHidden();
     // Replace only this test's temporary HTTP server. Keep the same origin.
     await app.upgrade();
     await page.evaluate(async () => {
@@ -52,6 +58,15 @@ test("a shell update reuses the installed models on a cold offline restart", asy
       .toEqual([updatedCache]);
     const offline = await app.open(true);
     await expect(offline.locator("#readiness")).toContainText("ready offline");
+    await expect(offline.locator("html")).toHaveAttribute("data-theme", "dark");
+    await offline.locator("#preferences").click();
+    await expect(offline.locator("#default-code")).toHaveValue("german");
+    await expect(offline.locator("#default-side")).toHaveValue("unknown");
+    await offline.locator("#back").click();
+    await offline.locator("#open-guide").click();
+    await expect(offline.locator("#guide")).toBeVisible();
+    await offline.keyboard.press("Escape");
+    await expect(offline.locator("#open-guide")).toBeFocused();
     const missing = await offline.evaluate(
       async (files) => {
         const result = [];

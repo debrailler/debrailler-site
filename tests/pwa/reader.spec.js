@@ -125,7 +125,7 @@ async function nativeReference(page) {
   return new Promise((resolve, reject) => {
     const child = execFile(
       process.env.PWA_PYTHON || "python3",
-      ["-B", "tests/pwa/native.py"],
+      ["-B", "tests/pwa/native.py", "all"],
       { timeout: 300_000 },
       (error, stdout) => (error ? reject(error) : resolve(JSON.parse(stdout))),
     );
@@ -148,18 +148,71 @@ function edits(a, b) {
   return row[b.length];
 }
 
-test("paired Linux Core and Liblouis reference on the same document", async () => {
+// Observe the real inference worker. Leave inputs, outputs and the WASM
+// pipeline untouched and retain only the selected mode and tile count.
+async function observePages(page) {
+  await page.evaluate(() => {
+    const send = globalThis.Worker.prototype.postMessage;
+    globalThis.pageCalls = [];
+    globalThis.Worker.prototype.postMessage = function (data, ...rest) {
+      if (data?.reader === "document") {
+        const entry = { side: data.side };
+        globalThis.pageCalls.push(entry);
+        const received = ({ data }) => {
+          if (data.progress) return;
+          this.removeEventListener("message", received);
+          entry.runs = data.result?.timings.runs;
+          entry.quarterTurns = data.result?.quarterTurns;
+          entry.orientationRetried = data.result?.orientationRetried;
+        };
+        this.addEventListener("message", received);
+      }
+      return send.call(this, data, ...rest);
+    };
+  });
+}
+
+test("paired Linux Core and Liblouis reference for all three Document modes", async () => {
   test.skip(!process.env.DEBRAILLER_RC2, "Set the private RC2 and iOS paths for native parity.");
   const app = await preview();
   try {
     const page = await app.open();
-    const [expected, actual] = await Promise.all([nativeReference(page), scan(page, "document")]);
-    const { tiles, opencv, rgba } = expected;
-    expect(rgba).toBe("2117ffdd0aa9d7361048c7f9aa33b385ecf990043e641f9704af482f47d6aaba");
-    const raw = edits(actual.cells, expected.cells);
-    const text = edits(actual.text, expected.text);
-    console.log("Native reference", { tiles, opencv, rgba, raw, text });
-    expect({ raw, text }).toEqual({ raw: 0, text: 0 });
+    await observePages(page);
+    const modes = ["unknown", "single", "double"];
+    async function scanPages() {
+      const readings = [];
+      for (const side of modes) {
+        if (readings.length) await page.locator("#again").click();
+        readings.push(await scan(page, "document", false, { side }));
+      }
+      return readings;
+    }
+    const [references, actual] = await Promise.all([nativeReference(page), scanPages()]);
+    const calls = await page.evaluate(() => globalThis.pageCalls);
+    expect(calls).toHaveLength(modes.length);
+    for (const [index, side] of modes.entries()) {
+      const expected = references[index];
+      const { tiles, opencv, rgba } = expected;
+      expect(rgba).toBe("2117ffdd0aa9d7361048c7f9aa33b385ecf990043e641f9704af482f47d6aaba");
+      const raw = edits(actual[index].cells, expected.cells);
+      const text = edits(actual[index].text, expected.text);
+      console.log("Native reference", {
+        side,
+        tiles,
+        opencv,
+        rgba,
+        raw,
+        text,
+        worker: calls[index],
+      });
+      expect.soft({ raw, text }).toEqual({ raw: 0, text: 0 });
+      expect.soft(calls[index]).toEqual({
+        side: index,
+        runs: tiles,
+        quarterTurns: expected.quarterTurns,
+        orientationRetried: expected.orientationRetried,
+      });
+    }
   } finally {
     await app.close();
   }

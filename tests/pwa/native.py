@@ -60,7 +60,9 @@ class Result(c.Structure):
     _fields_ = [("status", c.c_int32), ("text", c.c_void_p)]
 
 
-def read_page(work, rgba):
+def read_page(work, rgba, side=0):
+    if side not in (0, 1, 2):
+        raise ValueError("Unknown Document side mode")
     settings = work / "debrailler-decoder-x86_64-unknown-linux-gnu/document-settings.json"
     native = c.CDLL(str(work / "reader.so"))
     tile_fn = c.CFUNCTYPE(c.c_int32, c.c_void_p, c.POINTER(c.c_uint8), c.POINTER(c.c_float))
@@ -92,13 +94,13 @@ def read_page(work, rgba):
             return 1
 
     h, w, _ = rgba.shape
-    result = read(rgba.ctypes.data, rgba.size, w, h, 0, 0, -1,
+    result = read(rgba.ctypes.data, rgba.size, w, h, side, 0, -1,
                   settings.read_bytes(), predict, None, None)
     try:
         if result.status or not result.text or not tiles:
             raise RuntimeError(f"Native status {result.status} after {tiles} tiles")
         page = json.loads(c.string_at(result.text))
-        return page["lines"], tiles
+        return page, tiles
     finally:
         native.db_printed_text_free(result.text)
 
@@ -132,7 +134,15 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir="node_modules") as directory:
         work = Path(directory).resolve()
         compile_reference(work)
-        lines, tiles = read_page(work, frame)
-        print(json.dumps({"cells": "\n".join(lines), "text": translate_russian(work, lines),
-                          "tiles": tiles, "opencv": cv2.__version__,
-                          "rgba": hashlib.sha256(frame).hexdigest()}))
+
+        def reference(side):
+            page, tiles = read_page(work, frame, side)
+            lines = page["lines"]
+            return {"cells": "\n".join(lines), "text": translate_russian(work, lines),
+                    "quarterTurns": page.get("quarterTurns", 0),
+                    "orientationRetried": bool(page.get("orientationRetried", False)),
+                    "tiles": tiles, "opencv": cv2.__version__, "rgba": hashlib.sha256(frame).hexdigest()}
+
+        choice = sys.argv[1] if len(sys.argv) > 1 else "0"
+        # Match DB_SIDE_UNKNOWN, DB_SIDE_SINGLE and DB_SIDE_DOUBLE in braille_ffi.h.
+        print(json.dumps([reference(i) for i in range(3)] if choice == "all" else reference(int(choice))))

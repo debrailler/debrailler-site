@@ -30,7 +30,11 @@ async function record(page, trigger) {
     const observer = new globalThis.PerformanceObserver((list) => collect(list.getEntries()));
     observer.observe({ type: "layout-shift" });
     const selectors = {
-      brand: ".brand",
+      // On narrower phones, the header uses just the icon beside the guide.
+      brand:
+        globalThis.getComputedStyle(doc.querySelector(".brand")).fontSize === "0px"
+          ? ".brand img"
+          : ".brand",
       heading: "#title",
       tabs: "#mode",
       document: "#mode label:first-of-type span",
@@ -62,11 +66,28 @@ async function record(page, trigger) {
         weight: style.fontWeight,
       };
     }
+    function motion() {
+      return doc
+        .querySelector("#mode")
+        .getAnimations({ subtree: true })
+        .map((animation) => {
+          const effect = animation.effect;
+          const target = effect.target;
+          return {
+            name: animation.animationName || animation.transitionProperty,
+            target: label(target),
+            pseudo: effect.pseudoElement,
+            transform: globalThis.getComputedStyle(target, effect.pseudoElement).transform,
+            progress: effect.getComputedTiming().progress,
+          };
+        });
+    }
     function sample(source) {
       frames.push({
         time: performance.now(),
         source,
         mode: doc.querySelector("#mode :checked").value,
+        motion: motion(),
         elements: Object.fromEntries(
           Object.entries(selectors).map(([key, selector]) => [key, measure(selector)]),
         ),
@@ -178,12 +199,17 @@ test("record normal-motion reader switch positions with recent input", async () 
           );
           const deltas = Object.values(summary).map((s) => s.dy);
           const recent = trace.shifts.filter((s) => s.hadRecentInput).length;
+          const animated = trace.frames.filter(
+            (f) => f.source === "raf" && f.motion.some((m) => m.progress > 0 && m.progress < 1),
+          );
           console.log(
             directory,
             width,
             trigger,
             trace.frames.length,
             "frames",
+            animated.length,
+            "in motion",
             recent,
             "of",
             trace.shifts.length,
@@ -193,7 +219,8 @@ test("record normal-motion reader switch positions with recent input", async () 
           expect(trace.frames.some((f) => f.mode === "document")).toBe(true);
           expect(trace.frames.some((f) => f.mode === "signs")).toBe(true);
           if (directory === "candidate") {
-            for (const key of ["heading", "tabs", "document", "signs", "brand"]) {
+            expect.soft(animated.length, "missing switch animation in " + file).toBeGreaterThan(1);
+            for (const key of ["heading", "tabs", "document", "signs", "brand", "capture"]) {
               expect.soft(summary[key].dy, key + " moved during " + file).toBeLessThanOrEqual(1);
               expect
                 .soft(summary[key].dx, key + " shifted horizontally during " + file)
@@ -203,6 +230,14 @@ test("record normal-motion reader switch positions with recent input", async () 
             }
           }
         }
+      }
+      if (directory === "candidate") {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.locator("#mode label").first().click();
+        await expect(page.locator("#readiness")).toHaveText(/Document reader .*MB/i);
+        const reduced = await record(page, "keyboard");
+        await writeFile(output + "/reduced.json", JSON.stringify(reduced) + "\n");
+        expect(reduced.frames.flatMap((f) => f.motion)).toEqual([]);
       }
     } finally {
       await app.close();

@@ -22,7 +22,13 @@ These defaults can be overridden with paths to local Git clones containing the e
 ## Worker API
 
 ```js
-import { readDocument, readSigns, translate, suggestTable } from "./engine/decoder/index.js";
+import {
+  readDocument,
+  readSigns,
+  translate,
+  suggestTable,
+  detectTable,
+} from "./engine/decoder/index.js";
 
 const page = await readDocument(imageData, {
   urls,
@@ -33,7 +39,8 @@ const page = await readDocument(imageData, {
   fullSheet: false,
 });
 const signs = await readSigns(imageData, { urls, predict: predictScene, onProgress });
-const text = await translate(page.text, "englishUncontracted", urls);
+const { language, detection } = await detectTable(page.text, "englishUncontracted", urls);
+const text = await translate(page.text, language, urls);
 const suggestion = await suggestTable(signs.text, "englishUncontracted", urls);
 ```
 
@@ -43,7 +50,8 @@ Pass `urls` as the installed pack's mapping of basenames to same-origin URLs. Th
 - `decodeDocument({maps,canonicalWidth,canonicalHeight,width,height,nativePitch,urls})` invokes the Rust printed base decoder on unpadded 9 × ceil(canonicalHeight/4) × ceil(canonicalWidth/4) maps. Use the full reader for photographs.
 - `readSigns` expects `{width,height}`. The inference caller supplies a function `predict({model,crop,canvas,view,length})` that prepares its raster using the supplied integer bounds, padding, size and scale. The models are `stage1`, `factorized` and `hybrid`. Views are `orig`, `hflip` and `vflip`. Return a Float32Array with the specified length and channel-major layout, respectively 5 × anchors, 11 × anchors and 9 × 40 × 128.
 - All successful reads return `{text,lines,width,height,cells,dots,quarterTurns,orientationRetried}`. Each cell supplies `center`, six-dot `dots`, `line`, `col`, `side`, `score` and an optional scene `box`. Coordinates refer to the supplied raster. Empty detection returns empty text. Invalid tensors and inference failures reject the read.
-- `tables` lists the twelve native code IDs, ISO language codes and labels. Both Simplified Chinese settings explicitly use their corresponding Pinyin output, matching the public iOS source without a licensed dictionary. Suggestions never change a selection automatically. The web keeps the native sample size, grade tie handling, Chinese confidence calculation and abstention thresholds. A compact, local vocabulary replaces Apple's unavailable language recognizer and system spellchecking services. It can miss unfamiliar phrases. Suggestions are recommendations, independent of the actual translation.
+- `tables` lists the twelve native code IDs, ISO language codes and labels. Both Simplified Chinese settings explicitly use their corresponding Pinyin output, matching the public iOS source without a licensed dictionary. Use `suggestTable` for a manual selection. It can recommend a different table without changing the translation.
+- `detectTable(cells, fallbackId, urls)` chooses the code to use for automatic translation. When evidence is uncertain, it returns the specified fallback and a reason. If two grades produce the same complete reading, `detection.equivalentGrades` is true. Report the code used without claiming to have identified the grade. The web uses a compact local vocabulary, Russian letter patterns and the Chinese decoder. It preserves the native sample size and confidence thresholds. It can miss unfamiliar phrases and does not use Apple’s language recognizer or system dictionaries.
 
 ## Verification
 

@@ -1,6 +1,6 @@
 # Local browser inference
 
-Use the app through `site/app/reader.js`, which provides the verified reader URLs, translation and table suggestions. The lower-level `site/app/inference/index.js` API has no UI dependencies.
+Use the app through `site/app/reader.js`, which provides the verified reader URLs, translation, automatic code selection and manual suggestions. Pass `language: "auto"` with a concrete `fallbackLanguage` code ID to the reader's `recognize` function to try local detection. The result includes the actual code in `language` and the selection status in `detection`. Call `translateResult(cells, language, fallbackLanguage)` on an open reader to change the code without rerunning recognition. The lower-level `site/app/inference/index.js` API has no UI dependencies.
 
 ```js
 import { recognize, dispose } from "./inference/index.js";
@@ -11,12 +11,14 @@ const { braille, backend, timings } = await recognize("document", photo, {
   onProgress: ({ phase, loaded, total }) => update(phase, loaded, total),
   signal,
   rotation: 0,
+  side: "unknown",
   corners: null,
 });
 await dispose();
 ```
 
 - The reader is `document` or `signs`. A photo is a local File, Blob or bounded ImageData. Rotation is clockwise in 90-degree increments after EXIF. Optional reviewed corners are normalized `{x,y}` points in clockwise order from top left in this rotated frame. A missing outline keeps the entire frame. Framing a single sheet can matter when a second page is visible.
+- Document accepts `side: "unknown"`, `"single"` or `"double"`. These pass the corresponding native page type to the decoder on both backends. Signs always uses `"unknown"`. The returned `quarterTurns` and `orientationRetried` report the decoder’s orientation decision after any user rotation.
 - `init(options)` optionally sets defaults. The first read starts the worker. `dispose()` cancels any current read and resets the defaults. The worker emits raw multiline Braille, backend, cell count, raster dimensions and local timings. Timings split image preparation, model read and integrity checks, session creation, and inference across all calls. No photo, result, input tensor, hardware identifier or timing is sent anywhere.
 - The worker accepts only same-origin asset URLs from the pack, with an additional pinned SHA-256 integrity check for each model. The default `auto` mode uses WebGPU only when the hardware adapter and GPU assets are available. The GPU entry is ORT Web's `/webgpu` external-WASM build with its matching Asyncify pair. CPU uses the separate `/wasm` entry and plain SIMD pair. Neither path uses a CDN or ORT's proxy worker.
 - CPU is single-threaded on ordinary origins. On a cross-origin isolated page with shared memory, the CPU path uses at most half the reported cores, capped at four. The thread pool requires a desktop reporting more than 4 GiB. Unknown memory, phones and tablets including iPadOS desktop mode stay on one thread. A failed accelerated attempt terminates before a fresh single-thread WASM retry. Serve COOP and COEP on the app and preserve COEP when serving worker scripts from caches.

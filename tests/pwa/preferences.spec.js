@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { preview, scan } from "./preview.js";
+import { importPhoto, preview, scan } from "./preview.js";
 
 test("settings persist through a cold start and offline copying keeps controls in place", async () => {
   const app = await preview({ mobile: true });
@@ -75,6 +75,121 @@ test("settings persist through a cold start and offline copying keeps controls i
     await offline.getByRole("link", { name: "Back to the reader" }).click();
     await expect(offline.locator("#readiness")).toContainText("Signs reader ready offline");
     expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("offline auto detection, manual override and page settings keep the original cells", async () => {
+  const app = await preview({ viewport: { width: 1024, height: 720 } });
+  try {
+    const online = await app.open();
+    await online.locator("#preferences").click();
+    await expect(online.locator("#default-code")).toHaveValue("auto");
+    await expect(online.locator("#default-side")).toHaveValue("unknown");
+    await online.locator("#default-side").selectOption("double");
+    for (const reader of ["document", "signs"]) {
+      await online.locator('[data-pack="' + reader + '"] button').click();
+      await expect(online.locator("#" + reader + "-state")).toContainText(/ready offline/i);
+    }
+    const count = app.downloads.length;
+    const page = await app.open(true);
+    await page.locator("#preferences").click();
+    await expect(page.locator("#default-side")).toHaveValue("double");
+    await expect(page.locator("#default-code")).toHaveValue("auto");
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => {
+      const post = globalThis.Worker.prototype.postMessage;
+      globalThis.sent = [];
+      globalThis.Worker.prototype.postMessage = function (data, ...args) {
+        if (data?.reader) globalThis.sent.push([data.reader, data.side]);
+        return post.call(this, data, ...args);
+      };
+    });
+    await importPhoto(page, "document", { code: "auto" });
+    await expect(page.locator("#page-side")).toHaveValue("double");
+    await page.locator("#open-guide").press("Enter");
+    await expect(page.locator("#guide")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#open-guide")).toBeFocused();
+    await expect(page.locator("#page-side")).toHaveValue("double");
+    await page.locator("#scan").click();
+    await expect(page.locator("#result")).toBeVisible({ timeout: 240_000 });
+    await expect(page.locator("#detection")).toContainText("Russian");
+    await expect(page.locator("#text")).toContainText("алфавит");
+    const text = await page.locator("#text").textContent();
+    const cells = await page.locator("#cells").textContent();
+    await page.locator("#code").selectOption("englishUncontracted");
+    await expect(page.locator("#detection")).toBeHidden();
+    await expect(page.locator("#text")).not.toContainText("алфавит");
+    await page.locator("#code").selectOption("auto");
+    await expect(page.locator("#detection")).toContainText("Russian");
+    await expect(page.locator("#text")).toHaveText(text);
+    await page.locator("#open-guide").click();
+    await page.locator("#close-guide").click();
+    expect((await page.locator("#cells").textContent()) === cells).toBe(true);
+    await expect(page.locator("#text")).toHaveText(text);
+    await page.locator("#again").click();
+    const sign = await scan(page, "signs", false, { code: "auto" });
+    expect(sign.text.toLowerCase()).toBe("mate");
+    expect(sign.cells).toBe("⠍⠁⠞⠑");
+    await expect(page.locator("#detection")).toContainText("English");
+    await expect(page.locator("#detection")).toContainText(/using/i);
+    expect(await page.evaluate(() => globalThis.sent)).toEqual([
+      ["document", 2],
+      ["signs", 0],
+    ]);
+    expect(app.downloads.length).toBe(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("the full scan guide remains localized offline and usable by keyboard", async () => {
+  const app = await preview({ viewport: { width: 960, height: 540 } });
+  try {
+    const online = await app.open();
+    await online.locator("#prepare").click();
+    await expect(online.locator("#readiness")).toContainText("ready offline");
+    const count = app.downloads.length;
+    const page = await app.open(true);
+    const guide = page.locator("#guide");
+    const open = page.locator("#open-guide");
+    const settings = page.locator("#settings");
+    const scroll = (dialog) => dialog.evaluate((el) => el.scrollTop);
+    let english;
+    for (const locale of ["en", "de", "ru", "zh"]) {
+      await page.locator("#preferences").press("Enter");
+      await page.locator("#language").selectOption(locale);
+      await page.locator("#back").press("Home");
+      await expect.poll(() => scroll(settings)).toBe(0);
+      await page.keyboard.press("PageDown");
+      await expect.poll(() => scroll(settings)).toBeGreaterThan(20);
+      await page.keyboard.press("Escape");
+      await expect(settings).toBeHidden();
+      await open.press("Enter");
+      await expect(guide).toBeVisible();
+      await expect(page.locator("#close-guide")).toBeFocused();
+      await expect(guide.locator("img")).toHaveJSProperty("naturalWidth", 600);
+      const parts = await guide.locator("h2,h3,p,#guide-done").allTextContents();
+      expect(parts.length).toBeGreaterThan(10);
+      if (locale === "en") {
+        english = parts;
+        await expect(guide).toContainText("from the top edge");
+      } else {
+        expect(parts).toHaveLength(english.length);
+        for (const [i, paragraph] of parts.entries()) {
+          expect(paragraph.trim()).not.toBe("");
+          expect(paragraph.trim()).not.toBe(english[i].trim());
+        }
+      }
+      await page.keyboard.press("PageDown");
+      await expect.poll(() => scroll(guide)).toBeGreaterThan(20);
+      await page.locator("#guide-done").press("Enter");
+      await expect(guide).toBeHidden();
+      await expect(open).toBeFocused();
+    }
+    expect(app.downloads.length).toBe(count);
   } finally {
     await app.close();
   }

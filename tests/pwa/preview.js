@@ -157,18 +157,19 @@ export async function choose(page, reader) {
   );
 }
 
-export async function importPhoto(page, reader) {
+export async function importPhoto(page, reader, { side, code } = {}) {
   await choose(page, reader);
   const picker = page.waitForEvent("filechooser");
   await page.locator("#import").click();
   await (await picker).setFiles(fixtures[reader]);
+  if (side) await page.locator("#page-side").selectOption(side);
   await page
     .locator("#code")
-    .selectOption(reader === "document" ? "russian" : "englishUncontracted");
+    .selectOption(code ?? (reader === "document" ? "russian" : "englishUncontracted"));
 }
 
-export async function scan(page, reader, crop = false) {
-  await importPhoto(page, reader);
+export async function scan(page, reader, crop = false, choices) {
+  await importPhoto(page, reader, choices);
   if (crop) {
     await page.locator("#adjust").click();
     for (const name of ["Bottom left corner", "Bottom right corner"]) {

@@ -4,7 +4,9 @@ Debrailler reads photographs of embossed pages and signs on the device. Open the
 
 ## Preview
 
-On a machine with a completed build, run `npm run preview` from the repository root. Open [the website](http://127.0.0.1:4173/) and choose **Open the web app**, or go directly to [the reader](http://127.0.0.1:4173/app/). Use **Document** for an embossed page or **Signs** for a sign or package. Select **Download**, wait for **ready offline**, then import a photo and choose its Braille code. The built-in camera picker and optional live camera are available on supported devices. Stop the local server with Ctrl+C.
+On a machine with a completed build, run `npm run preview` from the repository root. Open [the website](http://127.0.0.1:4173/) and choose **Open the web app**, or go directly to [the reader](http://127.0.0.1:4173/app/). Use **Document** for an embossed page or **Signs** for a sign or package. Select **Download**, wait for **ready offline**, then import a photo. The book icon opens the **Scan guide** offline. The built-in camera picker and optional live camera are available on supported devices. Stop the local server with Ctrl+C.
+
+**Auto-detect language** is selected on a fresh install. Check the code shown with the result, especially on short labels. Choosing a different code translates the same cells again. A saved manual code stays selected after an update. In Document review, choose **Single-sided** or **Double-sided** if known. Photograph each face separately. Settings can save these choices for future scans.
 
 For a new checkout use Linux x86-64, Node 24, npm, Git, Python 3 and the [decoder prerequisites](tools/wasm/README.md#build). Point `DEBRAILLER_MODELS_DIR` at the four [verified local exports](docs/pwa-inference.md#model-provenance-and-staging). Keep this source outside `node_modules`, which `npm ci` replaces. The build reads the pinned Core and iOS Git objects from their local clones. The first compilation needs toolchain downloads. Run the following from the repository root.
 

@@ -4,7 +4,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { choose, importPhoto, preview } from "./preview.js";
 
 const destination = "node_modules/.pwa-screens";
-const viewport = { width: 468, height: 1048 };
+// Fit both page and code controls plus the footer in the Document review.
+// Retain the existing walkthrough dimensions on the homepage.
+const viewport = { width: 514, height: 1151 };
 
 async function capture(page, cdp, filename) {
   await page.mouse.move(0, 0);
@@ -23,7 +25,7 @@ async function capture(page, cdp, filename) {
     format: "webp",
     quality: 90,
     captureBeyondViewport: true,
-    clip: { x: 0, y: 0, ...viewport, scale: 2 },
+    clip: { x: 0, y: 0, ...viewport, scale: 936 / viewport.width },
   });
   const bytes = Buffer.from(data, "base64");
   await writeFile(destination + "/" + filename, bytes);
@@ -72,13 +74,16 @@ for (const reader of ["document", "signs"]) {
       await choose(page, reader);
       await expect(page.locator("#readiness")).toContainText("ready offline");
       await capture(page, cdp, prefix + "-start.webp");
-      await importPhoto(page, reader);
+      await importPhoto(page, reader, {
+        code: reader === "document" ? "auto" : "englishUncontracted",
+      });
       if (reader === "document") await frame(page);
       await expect(page.locator("#scan")).toBeEnabled();
       await capture(page, cdp, prefix + "-review.webp");
       await page.locator("#scan").click();
       await expect(page.locator("#result")).toBeVisible({ timeout: 240_000 });
       if (reader === "document") {
+        await expect(page.locator("#detection")).toHaveText("Detected Russian.");
         await expect(page.locator("#text")).toContainText("алфавит");
         expect((await page.locator("#cells").textContent()).split("\n")).toHaveLength(8);
       } else {
