@@ -31,6 +31,10 @@ test.beforeEach(async ({ page }) => {
       if (req.headers["x-debrailler-download"]) fetched.push(path.split("/").pop());
       if (corrupt && path.endsWith(corrupt)) contents[contents.length - 1] ^= 1;
       res.setHeader("Content-Type", mime[extname(file)] ?? "application/octet-stream");
+      if (path.startsWith("/app/")) {
+        res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+        res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+      }
       res.end(contents);
     } catch {
       res.writeHead(404).end();
@@ -80,11 +84,27 @@ test("only the chosen reader is cached and a new tab can open and load every fil
   expect((await status(reopened)).ready).toBe(true);
   const warm = await prepare(reopened);
   expect(warm.timings.files).toEqual([]);
+  expect(await reopened.evaluate(() => globalThis.crossOriginIsolated)).toBe(true);
+  // Simulate the same verified bytes saved by a previous nonisolated release.
+  await reopened.evaluate(async (sha) => {
+    const cache = await caches.open("debrailler:/app/:assets");
+    const key = "./objects/" + sha;
+    const cached = await cache.match(key);
+    const headers = new Headers(cached.headers);
+    headers.delete("Cross-Origin-Embedder-Policy");
+    headers.delete("Cross-Origin-Resource-Policy");
+    await cache.put(key, new Response(cached.body, { headers }));
+  }, site.manifest.files["ort-wasm-simd-threaded.mjs"].sha256);
   const bytes = await reopened.evaluate(async (urls) => {
     let count = 0;
     for (const url of Object.values(urls)) {
       const response = await fetch(url);
       if (!response.ok) throw new Error("Missing file");
+      if (
+        response.headers.get("Cross-Origin-Embedder-Policy") !== "require-corp" ||
+        response.headers.get("Cross-Origin-Resource-Policy") !== "same-origin"
+      )
+        throw new Error("Missing isolation headers");
       count += (await response.arrayBuffer()).byteLength;
     }
     return count;

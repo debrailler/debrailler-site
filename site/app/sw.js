@@ -85,6 +85,17 @@ async function fromPack(file) {
   ) {
     return new Response("Download this reader again.", { status: 503 });
   }
+  // Objects may predate an isolated deployment. Upgrade headers on read
+  // without cloning, buffering or redownloading the verified stream.
+  if (
+    response.headers.get("Cross-Origin-Embedder-Policy") !== "require-corp" ||
+    response.headers.get("Cross-Origin-Resource-Policy") !== "same-origin"
+  ) {
+    const headers = new Headers(response.headers);
+    headers.set("Cross-Origin-Embedder-Policy", "require-corp");
+    headers.set("Cross-Origin-Resource-Policy", "same-origin");
+    return new Response(response.body, { headers });
+  }
   return response;
 }
 

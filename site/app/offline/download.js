@@ -68,17 +68,18 @@ export async function download(cache, key, url, file, { signal, progress }) {
     { highWaterMark: 0 },
   );
 
+  // The runtime uses the same module as a nested worker entry point.
+  const headers = new Headers({
+    "Content-Type": file.type,
+    "Content-Length": String(file.bytes),
+    "X-Debrailler-SHA256": file.sha256,
+    "Cross-Origin-Embedder-Policy": "require-corp",
+    "Cross-Origin-Resource-Policy": "same-origin",
+  });
+  const policy = response.headers.get("Content-Security-Policy");
+  if (policy) headers.set("Content-Security-Policy", policy);
   try {
-    await cache.put(
-      key,
-      new Response(body, {
-        headers: {
-          "Content-Type": file.type,
-          "Content-Length": String(file.bytes),
-          "X-Debrailler-SHA256": file.sha256,
-        },
-      }),
-    );
+    await cache.put(key, new Response(body, { headers }));
   } catch (error) {
     await source.cancel().catch(() => {});
     signal?.throwIfAborted();
