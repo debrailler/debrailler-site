@@ -64,6 +64,10 @@ test("settings persist through a cold start and offline copying keeps controls i
     await offline.locator("#back").click();
     await expect(offline.locator("#cells")).toHaveText(reading.cells);
     await offline.locator(".brand").click();
+    await expect(offline.locator("#home-offline")).toBeVisible();
+    await expect(offline.locator("#leave")).toBeHidden();
+    await offline.locator("#stay").click();
+    await expect(offline.locator(".brand")).toBeFocused();
     await expect(offline.locator("#text")).toHaveText(reading.text);
     const saved = await offline.evaluate(() => JSON.stringify(globalThis.localStorage));
     expect(saved).not.toContain(reading.text);

@@ -199,6 +199,80 @@ test("capture and import use distinct native pickers, failed photos are retryabl
   });
 });
 
+test("home leaves directly when idle and protects a photo, crop draft and result", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await open(page);
+  const home = page.locator(".brand");
+  await home.press("Enter");
+  await expect(page).toHaveURL("/");
+  await page.locator("a.open-app").first().click();
+  await expect(page.locator("#prepare")).toBeVisible();
+  await importPhoto(page);
+  await page.locator("#adjust").click();
+  const handle = page.getByRole("button", { name: "Top left corner" });
+  await handle.press("ArrowRight");
+  const position = await handle.getAttribute("style");
+  await home.press("Enter");
+  await expect(page.locator("#stay")).toBeFocused();
+  await expect(page.locator("#home")).toHaveAccessibleDescription(/photo and translation/);
+  await check(page);
+  await page.keyboard.press("Escape");
+  await expect(home).toBeFocused();
+  await expect(page.locator("#corners")).toBeVisible();
+  await expect(handle).toHaveAttribute("style", position);
+  await page.locator("#done").click();
+  await page.locator("#page-side").selectOption("double");
+  await page.locator("#mode label").last().click();
+  await page.locator("#code").selectOption("russian");
+  await page.locator("#scan").click();
+  await expect(page.locator("#text")).toHaveText("аб");
+
+  // Online can still mean that the origin is unreachable.
+  await page.route("/", (route) => route.abort(), { times: 1 });
+  await home.click();
+  await page.locator("#leave").click();
+  await expect(page.locator("#home-offline")).toBeVisible();
+  await page.locator("#stay").click();
+  await expect(home).toBeFocused();
+  await expect(page.locator("#text")).toHaveText("аб");
+  expect(await page.evaluate(() => globalThis.scans.length)).toBe(1);
+
+  await home.click();
+  await page.locator("#leave").click();
+  await expect(page).toHaveURL("/");
+  await page.goBack();
+  await expect(page.locator("#capture")).toBeVisible();
+  // Chrome can restore form controls after the reader has applied the saved defaults.
+  await expect(page.locator("#mode input:checked")).toHaveValue("document");
+  await expect(page.locator("#code")).toHaveValue("englishUncontracted");
+  await expect(page.locator("#page-side")).toHaveValue("unknown");
+  await expect(page.locator("#cells")).toBeEmpty();
+  await expect(page.locator("#preview")).toHaveAttribute("width", "1");
+});
+
+test("staying during a delayed home check prevents late navigation", async ({ page }) => {
+  await open(page);
+  await importPhoto(page);
+  let resume;
+  const response = new Promise((resolve) => (resume = resolve));
+  await page.route("/", async (route) => {
+    await response;
+    await route.continue();
+  });
+  await page.locator(".brand").click();
+  const request = page.waitForRequest((r) => new URL(r.url()).pathname === "/");
+  await page.locator("#leave").click();
+  const pending = await request;
+  const failed = page.waitForEvent("requestfailed", (r) => r === pending);
+  await page.locator("#stay").click();
+  resume();
+  await failed;
+  await expect(page.locator(".brand")).toBeFocused();
+  await expect(page.locator("#scan")).toBeVisible();
+});
+
 test("cancel one in-flight scan, retry and remove the downloaded reader", async ({ page }) => {
   await open(page);
   await page.evaluate(() => {
@@ -216,8 +290,14 @@ test("cancel one in-flight scan, retry and remove the downloaded reader", async 
   await page.locator("#scan").click();
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "3");
   await expect(page.locator("#scan")).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
-  await page.keyboard.press("Enter");
+  const stop = page.getByRole("button", { name: "Cancel" });
+  await expect(stop).toBeFocused();
+  await page.locator(".brand").click();
+  await expect(page.locator("#stay")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".brand")).toBeFocused();
+  await expect(stop).toBeVisible();
+  await stop.press("Enter");
   await expect(page.locator("#status")).toHaveText("Cancelled.");
   await page.evaluate(() => {
     globalThis.wait = false;
@@ -241,9 +321,9 @@ test("iOS gives manual Home Screen instructions and standalone mode stays quiet"
   });
   const page = await context.newPage();
   await open(page);
-  const install = page.getByRole("button", { name: "Add to Home Screen" });
+  const install = page.getByRole("button", { name: "Install", exact: true });
   await install.press("Enter");
-  await expect(page.getByRole("dialog")).toContainText("Share");
+  await expect(page.getByRole("dialog")).toContainText("Share, choose Add to Home Screen");
   await check(page);
   await page.keyboard.press("Escape");
   await expect(install).toBeFocused();
@@ -316,7 +396,7 @@ test("the browser install prompt only opens on request", async ({ page }) => {
     globalThis.dispatchEvent(prompt);
   });
   expect(await page.evaluate(() => globalThis.prompts)).toBe(0);
-  await page.getByRole("button", { name: "Install app" }).click();
+  await page.getByRole("button", { name: "Install", exact: true }).click();
   expect(await page.evaluate(() => globalThis.prompts)).toBe(1);
   await expect(page.locator("#install")).toBeHidden();
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -493,7 +573,7 @@ test("motion settings, translations and storage remain usable at 320 px on touch
   });
   const page = await context.newPage();
   await open(page);
-  await expect(page.locator("#install")).toHaveText("Add to Home Screen");
+  await expect(page.locator("#install")).toHaveText("Install");
   const checkHeader = async () => {
     await expect(page.locator("#preferences")).toBeInViewport({ ratio: 1 });
     expect(
@@ -543,6 +623,9 @@ test("motion settings, translations and storage remain usable at 320 px on touch
     );
     await page.locator("#back").click();
     await expect(page.locator("#preferences")).toBeFocused();
+    await expect(page.locator("#install")).toHaveText(
+      { de: "Installieren", zh: "安装", ru: "Установить" }[language],
+    );
     await checkTextSize();
     await page.locator("#preferences").click();
   }

@@ -38,6 +38,8 @@ const selectedCode = () =>
   languages.find((language) => language.id === (result?.language || code.value));
 const busy = el("busy");
 const settings = el("settings");
+const brand = document.querySelector(".brand");
+const home = el("home");
 
 function show(element, visible) {
   el(element).hidden = !visible;
@@ -222,6 +224,14 @@ function report({ phase, loaded, total }) {
   } else progress.removeAttribute("value");
 }
 
+// Keep the home link and Cancel reachable during a scan. A task launched
+// from Settings still needs a modal progress dialog above that panel.
+function blockReader(blocked) {
+  for (const item of document.querySelectorAll("main, footer, .skip, #install"))
+    item.inert = blocked;
+  el("preferences").disabled = el("open-guide").disabled = blocked;
+}
+
 async function run(message, operation, fallback, cancellable = true) {
   if (task) return;
   const current = new AbortController();
@@ -231,15 +241,14 @@ async function run(message, operation, fallback, cancellable = true) {
   status.textContent = error.textContent = "";
   announce(t(message));
   progress.removeAttribute("value");
-  el("preferences").disabled = true;
-  el("open-guide").disabled = true;
-  document.querySelector("main").inert = true;
+  blockReader(true);
   scan.disabled = true;
   show("cancel", cancellable);
   // Fast local operations should never flash a loading screen.
   const showProgress = setTimeout(() => {
-    busy.showModal();
-    if (cancellable) el("cancel").focus();
+    if (settings.open) busy.showModal();
+    else busy.show();
+    if (cancellable && !home.open) el("cancel").focus();
   }, 120);
   let failure;
   try {
@@ -262,9 +271,7 @@ async function run(message, operation, fallback, cancellable = true) {
     if (task === current) {
       task = null;
       busy.close();
-      el("preferences").disabled = false;
-      el("open-guide").disabled = false;
-      document.querySelector("main").inert = false;
+      blockReader(false);
       controls(!settings.open);
       if (current.signal.aborted) announce(t("Cancelled."));
       if (failure) problem(t(failure));
@@ -496,7 +503,6 @@ function setupInstall() {
     }
     button.hidden = installed;
     updateInstall = () => {
-      button.querySelector("span").textContent = t(mobile ? "Add to Home Screen" : "Install app");
       el("steps").textContent = t(instructions);
     };
     updateInstall();
@@ -524,6 +530,17 @@ mode.addEventListener("change", () => {
   changeReader();
 });
 el("cancel").addEventListener("click", cancel);
+document.addEventListener("keydown", (event) => {
+  if (
+    event.key === "Escape" &&
+    busy.open &&
+    !document.querySelector("dialog:modal") &&
+    !el("cancel").hidden
+  ) {
+    event.preventDefault();
+    cancel();
+  }
+});
 busy.addEventListener("cancel", (event) => {
   event.preventDefault();
   if (!el("cancel").hidden) cancel();
@@ -633,11 +650,54 @@ if (initial === "signs" || initial === "document") {
 }
 setupCamera(openPhoto, problem);
 setupInstall();
-document.querySelector(".brand").addEventListener("click", (event) => {
-  if (photo || !navigator.onLine) {
-    event.preventDefault();
-    title.focus();
-  }
+function homeAvailable(available) {
+  show("home-warning", available);
+  show("home-offline", !available);
+  show("leave", available);
+}
+
+brand.addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (!photo && !task && navigator.onLine) return;
+  event.preventDefault();
+  brand.focus({ preventScroll: true });
+  homeAvailable(navigator.onLine);
+  home.showModal();
+});
+
+let departure;
+el("stay").addEventListener("click", () => home.close());
+home.addEventListener("close", () => {
+  departure?.abort();
+  departure = null;
+  el("leave").disabled = false;
+});
+el("leave").addEventListener("click", async () => {
+  // The landing page is outside the offline shell. A network interface
+  // can be online while the site is unreachable. Keep the scan until pagehide.
+  const request = new AbortController();
+  departure = request;
+  el("leave").disabled = true;
+  const timeout = setTimeout(() => request.abort(), 5000);
+  const reachable =
+    navigator.onLine &&
+    (await fetch(brand.href, {
+      signal: request.signal,
+      cache: "no-cache",
+      redirect: "error",
+    })
+      .then(
+        (response) =>
+          response.ok &&
+          response.headers.get("Content-Type")?.includes("text/html") &&
+          response.text(),
+      )
+      .catch(() => false));
+  clearTimeout(timeout);
+  if (!home.open || request !== departure) return;
+  if (reachable) return location.assign(brand.href);
+  homeAvailable(false);
+  el("stay").focus();
 });
 show("startup", false);
 el("reader").inert = false;
@@ -656,6 +716,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 window.addEventListener("pagehide", () => {
+  home.close();
   task?.abort();
   stopEdges();
   dispose();

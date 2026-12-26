@@ -16,7 +16,7 @@
   --stroke: #788e90;
   --danger: #ffb2a3;
 }
-:root:has(dialog[open]) {
+:root:has(dialog:modal) {
   overflow: hidden;
 }
 :focus-visible {
@@ -811,6 +811,16 @@ summary {
   margin-top: 0.65rem;
   color: var(--danger);
 }
+#busy:not(:modal) {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  box-shadow: 0 0 0 100vmax #08162487;
+}
+body:has(#busy[open]:not(:modal)) .brand {
+  position: relative;
+  z-index: 2;
+}
 #phase {
   margin: 0 0 0.85rem;
   color: var(--ink);
@@ -903,7 +913,8 @@ video {
 #light[aria-pressed="true"] {
   text-decoration: underline;
 }
-#delete {
+#delete,
+#leave {
   color: var(--danger);
 }
 /* Keep native scroll physics, keyboard and drag behavior, including on iOS. */
