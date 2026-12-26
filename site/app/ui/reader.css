@@ -366,6 +366,7 @@ dialog p,
   font-weight: 400;
 }
 #review {
+  container-type: inline-size;
   padding: 1.6rem 1.6rem 0.5rem;
 }
 #surface {
@@ -437,8 +438,8 @@ dialog p,
   text-align: center;
   margin: 0.12rem 0 0.48rem;
 }
-@media (max-width: 24rem) {
-  /* Reserve two lines when the localized outline status may wrap. */
+@container (max-width: 24rem) {
+  /* The preview is also narrow in two-column mode. Reserve space while checking edges. */
   #toolbar:not([hidden]) + #edge-status {
     min-height: calc(2lh + 1px);
     align-content: center;

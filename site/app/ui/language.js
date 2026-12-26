@@ -43,6 +43,21 @@ const translations = {
     "已找到轮廓，当前选择完整照片。",
   ],
   "Looking for page edges…": ["Поиск краёв страницы…", "Seitenränder suchen…", "正在查找页面边缘…"],
+  "No clear outline. Use the full photo or adjust corners.": [
+    "Нет контура. Прочтите всё фото или задайте углы.",
+    "Kein Rahmen. Ganzes Foto lesen oder Ecken anpassen.",
+    "未找到清晰轮廓。可读取整张照片或调整四角。",
+  ],
+  "Set corners here or retake with all four in view.": [
+    "Укажите углы вручную или переснимите лист так, чтобы были видны все четыре угла.",
+    "Setze die Ecken hier oder nimm ein Foto mit allen vier Ecken auf.",
+    "请手动调整四角，或重新拍照，确保四个角都在画面内。",
+  ],
+  "Couldn’t check edges. Set corners manually.": [
+    "Проверка прервана. Задайте углы вручную.",
+    "Prüfung fehlgeschlagen. Ecken von Hand setzen.",
+    "无法检测边缘，请手动调整四角。",
+  ],
   "No clear outline. Set the corners manually.": [
     "Края не видны чётко. Укажите углы вручную.",
     "Kein klarer Rahmen. Setze die Ecken von Hand.",
@@ -56,6 +71,12 @@ const translations = {
       "В разделе «Углы страницы» может появиться контур листа. Проверьте неточные края и при необходимости переместите углы. Нажмите «Применить», чтобы использовать контур, или «Оставить фото», чтобы прочитать весь снимок.",
       "Unter „Ecken anpassen“ kann ein Rahmen vorgeschlagen werden. Prüfe unsichere Kanten und verschiebe die Ecken bei Bedarf. Mit „Anwenden“ übernimmst du den Rahmen. „Original behalten“ liest das ganze Foto.",
       "“调整四角”可能会提供页面轮廓建议。预览不确定的边缘，拖动四角进行调整。选择“应用”以使用该轮廓，或选“保留原图”以读取完整照片。",
+    ],
+  "If no outline appears, set the corners manually or retake the photo with all four corners in view.":
+    [
+      "Если контур не появился, укажите углы вручную или переснимите лист так, чтобы все четыре угла попали в кадр.",
+      "Fehlt der Rahmen, setze die Ecken von Hand oder fotografiere die Seite erneut mit allen vier Ecken im Bild.",
+      "如果没有出现轮廓，请手动调整四角，或重新拍照，确保四个角都在画面内。",
     ],
   "Scan guide": ["Как сканировать", "Scan-Anleitung", "扫描指南"],
   "Set up the page": ["Подготовьте лист", "Seite vorbereiten", "摆好纸张"],

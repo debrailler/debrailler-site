@@ -852,7 +852,8 @@ async function importSheet(page, kind = "full") {
     ctx.fillRect(0, 0, 480, 640);
     if (kind !== "blank") {
       ctx.fillStyle = "#f7f6ed";
-      ctx.fillRect(kind === "partial" ? -35 : 50, 70, 380, 500);
+      const left = { partial: -35, border: 2, full: 50 };
+      ctx.fillRect(left[kind], 70, 380, 500);
     }
     return canvas.toDataURL().split(",")[1];
   }, kind);
@@ -938,11 +939,26 @@ test("blank and clipped photos allow manual adjustment without offering a crop",
   page,
 }) => {
   await open(page);
-  for (const kind of ["blank", "partial"]) {
+  for (const kind of ["blank", "partial", "border"]) {
     await importSheet(page, kind);
     await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "rejected");
+    await expect(page.locator("#adjust")).toHaveAccessibleDescription(
+      "No clear outline. Use the full photo or adjust corners.",
+    );
+    await expect(page.locator("#outline")).toBeHidden();
     await page.locator("#adjust").click();
     await expect(page.locator("#preview-outline")).toBeHidden();
+    if (kind === "border") {
+      await expect(page.locator("#edge-status")).toContainText("all four in view");
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#edge-status")).toContainText("Use the full photo");
+      await page.locator("#scan").click();
+      await expect(page.locator("#result")).toBeVisible();
+      expect(await page.evaluate(() => globalThis.scans.at(-1).corners)).toBeNull();
+      await page.locator("#edit").click();
+      await page.locator("#adjust").click();
+    }
     await page.keyboard.press("ArrowRight");
     await page.locator("#done").click();
     await page.locator("#scan").click();
@@ -1030,6 +1046,9 @@ test("a late outline cannot replace edits or a new photo, run with OCR, or start
   await page.clock.fastForward(700);
   await stopped();
   await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "rejected");
+  await expect(page.locator("#edge-status")).toHaveText(
+    "Couldn’t check edges. Set corners manually.",
+  );
   await page.locator("#retake").press("Enter");
   await pending();
   await page.getByRole("radio", { name: "Document" }).press("ArrowRight");
@@ -1046,4 +1065,7 @@ test("a late outline cannot replace edits or a new photo, run with OCR, or start
   });
   await stopped();
   await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "cancelled");
+  await expect(page.locator("#edge-status")).toHaveText(
+    "Couldn’t check edges. Set corners manually.",
+  );
 });

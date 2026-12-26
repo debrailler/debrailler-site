@@ -125,7 +125,7 @@ export async function findEdges() {
     if (current.signal.aborted) return;
     result = await detectInWorker(pixels(), { signal: current.signal, transfer: true });
   } catch {
-    result = { status: "rejected" };
+    result = { status: "rejected", reason: "unavailable" };
   }
   if (detection !== current) return;
   detection = null;
@@ -134,7 +134,7 @@ export async function findEdges() {
   const valid = status === "review" || (status === "accepted" && accepted === true);
   proposals.set(
     rotation,
-    valid && points?.length === 4 ? { status, reason, points } : { status: "rejected" },
+    valid && points?.length === 4 ? { status, reason, points } : { status: "rejected", reason },
   );
   // A late completion must not move handles under a finger or keyboard focus.
   edgeMessage();
@@ -169,8 +169,18 @@ function edgeMessage() {
     if (!editing) message = "Outline needs review. Full photo selected.";
   } else if (state === "accepted" && prefill) message = "Outline found. Full photo selected.";
   else if (state === "pending") message = "Looking for page edges…";
-  else if (editing && (state === "rejected" || state === "cancelled"))
-    message = "No clear outline. Set the corners manually.";
+  else if (state === "rejected" || state === "cancelled") {
+    // Report a failed check separately from a successful check that found no page.
+    if (
+      state === "cancelled" ||
+      ["timeout", "worker-error", "unavailable", "invalid-preview"].includes(proposal.reason)
+    )
+      message = "Couldn’t check edges. Set corners manually.";
+    else if (!editing) message = "No clear outline. Use the full photo or adjust corners.";
+    else if (proposal.reason === "no-closed-page" || proposal.reason === "clipped")
+      message = "Set corners here or retake with all four in view.";
+    else message = "No clear outline. Set the corners manually.";
+  }
   const text = t(message);
   if (edgeStatus.textContent !== text) edgeStatus.textContent = text;
   previewOutline.hidden = !editing || !!corners || !proposal?.points;
