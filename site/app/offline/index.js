@@ -20,6 +20,15 @@ async function hasGpu() {
   }
 }
 
+async function detectGpu() {
+  if (!navigator.gpu) return false;
+  if (await hasGpu()) return true;
+  // Give the browser a chance to start its GPU process before choosing a
+  // CPU-only download for this visit.
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  return hasGpu();
+}
+
 // Serialize writes, including across tabs where Web Locks are available.
 let pending = Promise.resolve();
 function write(task, signal) {
@@ -58,8 +67,10 @@ async function inspect(reader, backend, repair) {
   let removable = !!saved;
   let gpu = backend === "webgpu";
   if (backend === "auto") {
-    // A cached CPU reader stays usable offline when hardware availability changes.
-    gpu = (!current || saved.gpu) && (await (adapterCheck ??= hasGpu()));
+    // Hardware discovery may briefly return null during a cold browser launch.
+    // Always return the installed runtime URLs. The inference worker chooses
+    // the provider at scan time, with WASM available even after a GPU failure.
+    gpu = current ? saved.gpu : await (adapterCheck ??= detectGpu());
   }
   const keys = [...manifest.readers[reader]];
   if (gpu) keys.push(...manifest.gpu);

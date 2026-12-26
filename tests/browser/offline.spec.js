@@ -233,6 +233,14 @@ test("enabling GPU adds only its runtime and keeps offline CPU fallback", async 
   const cpu = await prepare(page);
   const gpu = await page.evaluate(() => window.api.prepare("document", { backend: "webgpu" }));
   expect(gpu.bytes).toBeGreaterThan(cpu.bytes);
+  await page.reload();
+  await load(page);
+  const reopened = await page.evaluate(async () => {
+    Object.defineProperty(navigator, "gpu", { value: { requestAdapter: async () => null } });
+    return window.api.prepare("document");
+  });
+  expect(reopened.urls).toEqual(gpu.urls);
+  expect(reopened.timings.files).toHaveLength(0);
   expect(gpu.timings.files.map((file) => file.file)).toEqual(site.manifest.gpu);
   expect((await status(page)).ready).toBe(true);
   expect(fetched).toEqual([...site.manifest.readers.document, ...site.manifest.gpu]);
