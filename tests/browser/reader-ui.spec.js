@@ -324,6 +324,9 @@ test("iOS gives manual Home Screen instructions and standalone mode stays quiet"
   const install = page.getByRole("button", { name: "Install", exact: true });
   await install.press("Enter");
   await expect(page.getByRole("dialog")).toContainText("Share, choose Add to Home Screen");
+  await expect(page.locator("#instructions")).toContainText(
+    "download Document and Signs in Settings",
+  );
   await check(page);
   await page.keyboard.press("Escape");
   await expect(install).toBeFocused();

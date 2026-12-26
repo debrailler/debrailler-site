@@ -1,12 +1,17 @@
 # Offline reader
 
-Open `/app/` over HTTPS or loopback HTTP. Choose Document or Signs and tap Download. Wait for **ready offline** before disconnecting. Chrome can offer its native install prompt on a button press. On iPhone and iPad, use Share and Add to Home Screen in Safari. Open the installed app once online and confirm readiness there. The installed app may have its own storage. A home screen icon alone says nothing about model availability.
+Open `/app/` over HTTPS or loopback HTTP. Choose Document or Signs and tap Download. Wait for **ready offline** before disconnecting. Chrome can offer its native install prompt on a button press. On iPhone and iPad, use Share and Add to Home Screen in Safari. For a first online test, Safari alone is enough. If you want both readers offline in the Home Screen app, install it first, launch it from the new icon and download Document and Signs in its Settings. Confirm both show ready offline there because the installed app may have separate storage.
 
 ## Building the static files
 
 Use the approved local exports described in [the inference notes](pwa-inference.md) and the [decoder build](../tools/wasm/README.md). Keep weights, SDKs and private artifacts out of Git. The install and maskable PNGs are 512 px renderings of the original 1024 px iOS artwork. The maskable version keeps a 24 px border of mirrored paper around the 464 px design. The 192 px icon is unchanged.
 
 ```sh
+# In a separate clean checkout, point to verified inputs outside node_modules.
+# The model directory must contain printed, stage1, factorized and hybrid .onnx files.
+export DEBRAILLER_MODELS_DIR=/path/to/verified/models
+# The decoder cache contains complete.json and out/ from the pinned build.
+export DEBRAILLER_WASM_CACHE=/path/to/verified/decoder-cache
 npm ci
 npm run build:pwa
 (cd node_modules/.pwa-preview/app/generated/offline/packs/* && sha256sum --check SHA256SUMS)
@@ -21,6 +26,10 @@ Open [the reader](http://127.0.0.1:4173/app/) or follow a landing page CTA. The 
 2. Stage `app/generated/offline/packs/<version>/` intact on the app origin. Verify its checksums before publishing the rest. Never overwrite an existing version with different bytes. Retain prior directories for open readers and rollback. Include `app/generated/decoder/NOTICE.txt`, the corresponding source archive and all app notices.
 3. Switch the rest of the site together, including `app/sw.js`, `app/generated/offline/index.js`, the manifest and the shell. Revalidate unversioned paths, especially both worker scripts. Serve original bytes without rewriting or HTML fallbacks. Use JavaScript MIME types for JS and MJS, `application/wasm` for WASM and `application/manifest+json` for the web manifest. Return 200 for complete files. Allow the same-origin `X-Debrailler-Download` request header. A private preview can use existing same-origin credentials. Keep shared proxies from caching private responses.
 4. Support HTTPS, the `/app/` directory index, and the worker's default scope. Leave the marketing root outside its scope. For threaded CPU execution, serve all app paths including the worker and pack with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. To roll back, restore the matching shell and index together with the previous pack. Test a new browser profile as well as an upgrade before switching anything public.
+
+For a private deployment, protect the entire origin including the manifest, worker scripts, notices and versioned reader files. Send `Cache-Control: private, no-store` and bypass shared proxy and CDN caches. Omit `public` and `s-maxage` on protected responses. After authenticated use, repeat GET requests for `/app/`, `/app/sw.js` and one versioned ONNX file without credentials. With Basic Auth each should still return 401 and `WWW-Authenticate`. A login page with a 200 status is unsuitable for asset requests. The manifest uses credentialed fetches. The service worker and reader requests use the same origin. Safari may prompt again in a new browser session or in an installed app. The local offline cache remains available on that device without contacting the server.
+
+A stalled browser lookup, registration or update offers Retry after ten seconds without completing that step. Installation and activation have separate waits for worker state changes. Retry rechecks the installation without fetching a reader pack. If the browser itself is still blocked, reopen the app or restart the browser before trying again. Preserve site data to retain installed readers.
 
 The build also creates deterministic gzip sidecars for text files of at least 512 bytes. The local preview serves them to clients accepting gzip. On a static host with precompressed file support, enable gzip negotiation (for example, `gzip_static on` with `gzip_vary on` on nginx). Return `Content-Encoding: gzip`, `Vary: Accept-Encoding` and the original MIME type. Keep identity files alongside the sidecars. Other hosts can serve originals or compress dynamically. Verify both responses decompress to the same bytes. Serve the Liblouis source archive as a downloadable gzip file with no extra content encoding.
 

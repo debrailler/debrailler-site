@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="../assets/icons/BrailleD.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="preload" href="../assets/fonts/sans.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="../assets/fonts/sans-bold.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="../assets/fonts/book.ttf" as="font" type="font/ttf" crossorigin />
@@ -422,7 +422,10 @@
     <dialog id="instructions" aria-labelledby="install-title">
       <h2 id="install-title">Add Debrailler to your Home Screen</h2>
       <p id="steps"></p>
-      <p>Open Debrailler from its new icon and check that your reader is ready before going offline.</p>
+      <p>
+        After installation, open Debrailler from its new icon. To use both readers offline, download Document and Signs in
+        Settings there.
+      </p>
       <button id="close-install" class="primary" autofocus>Got it</button>
     </dialog>
     <dialog id="viewfinder" aria-labelledby="camera-title">

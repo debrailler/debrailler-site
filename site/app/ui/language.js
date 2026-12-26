@@ -395,11 +395,12 @@ const translations = {
     "Debrailler zum Startbildschirm hinzufügen",
     "将 Debrailler 添加到主屏幕",
   ],
-  "Open Debrailler from its new icon and check that your reader is ready before going offline.": [
-    "Откройте Debrailler с нового значка и проверьте готовность сканера перед отключением от сети.",
-    "Öffne Debrailler über das neue Symbol. Prüfe vor der Offline-Nutzung, ob der Scanner bereit ist.",
-    "通过新图标打开 Debrailler，断网前请确认阅读器已就绪。",
-  ],
+  "After installation, open Debrailler from its new icon. To use both readers offline, download Document and Signs in Settings there.":
+    [
+      "После установки откройте Debrailler с нового значка. Чтобы пользоваться обоими сканерами без интернета, загрузите «Документ» и «Вывески» в настройках приложения.",
+      "Öffne Debrailler nach der Installation über das neue Symbol. Lade dort in den Einstellungen „Dokument“ und „Schilder“ herunter, um beide Scanner offline zu verwenden.",
+      "安装后，轻点新图标打开 Debrailler。如需离线使用两种阅读器，请在应用的设置中下载“文档”和“标牌”。",
+    ],
   "Got it": ["Понятно", "Verstanden", "知道了"],
   "In Safari, tap Share, choose Add to Home Screen, then tap Add.": [
     "В Safari нажмите «Поделиться», выберите «На экран „Домой“», затем «Добавить».",

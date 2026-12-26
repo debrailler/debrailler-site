@@ -21,6 +21,10 @@ test("the installable reader fetches only the requested runtime and Signs models
   try {
     const page = await app.open();
     const cdp = await page.context().newCDPSession(page);
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+      "crossorigin",
+      "use-credentials",
+    );
     const manifest = await cdp.send("Page.getAppManifest");
     expect(manifest.errors).toEqual([]);
     expect(manifest.url).toBe(app.baseURL + "/app/manifest.webmanifest");
