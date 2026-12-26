@@ -30,21 +30,22 @@ const reader = `
   export async function recognize(mode,file,options) {
     window.events.push("scan");
     const {signal,onProgress,language,rotation,corners}=options;
-    window.scans.push({mode,rotation,corners,language,bytes:file.size,side:options.side,fallbackLanguage:options.fallbackLanguage});
+    window.scans.push({mode,rotation,corners,language,bytes:file.size,side:options.side});
     if (!packs.has(mode)) throw new Error("Missing reader");
     onProgress({phase:"inference",loaded:3,total:4});
     if (window.wait) await new Promise((resolve,reject) => signal.addEventListener("abort",()=>reject(signal.reason)));
     if(window.empty)return {cells:"⠀"};
     const cells="⠁⠃";
-    return {cells,...await translateResult(cells,language,options.fallbackLanguage)};
+    return {cells,...await translateResult(cells,language)};
   }
-  export async function translateResult(cells,choice,fallback) {
+  export async function translateResult(cells,language) {
     if(window.holdTranslation) await new Promise(resolve=>window.resumeTranslation=resolve);
-    const auto=choice==="auto";
-    const language=auto?(window.detected||fallback):choice;
-    return {text:language==="russian"?"аб":"ab",language,
-      detection:auto?{fallback:!window.detected}:null,
-      suggestion:!auto && language!=="russian"?"russian":null};
+    return {text:language==="russian"?"аб":"ab",language};
+  }
+  export async function suggestCode(cells,language) {
+    if(window.holdSuggestion) await new Promise(resolve=>window.resumeSuggestion=resolve);
+    if(window.suggestionError) throw new Error("No suggestion available");
+    return language!=="russian"?"russian":null;
   }
 `;
 
@@ -129,7 +130,7 @@ for (const width of [320, 1280]) {
       },
     ]);
     await expect(page.locator("#text")).toHaveText("ab");
-    await page.getByRole("button", { name: "Try Russian" }).press("Enter");
+    await page.getByRole("button", { name: "Switch to Russian" }).press("Enter");
     await expect(page.locator("#text")).toHaveText("аб");
     await expect(page.locator("#text")).toHaveAttribute("lang", "ru");
     await expect(page.getByRole("combobox", { name: "Braille code" })).toHaveValue("russian");
@@ -459,7 +460,7 @@ test("Settings supports keyboard selection, hardware Back, dark mode and locally
   await code.press("Space");
   await page.keyboard.press("Escape");
   await expect(code).toBeFocused();
-  await expect(code).toHaveValue("auto");
+  await expect(code).toHaveValue("englishUncontracted");
   await code.selectOption("russian");
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveClass(/dark/);
@@ -577,7 +578,7 @@ test("leaving settings preserves an unfinished crop, language changes preserve t
   await expect(page.locator("#text")).toHaveText("ab");
   expect(await page.evaluate(() => globalThis.scans[0])).toMatchObject({
     mode: "document",
-    language: "auto",
+    language: "englishUncontracted",
     corners: [
       { x: 0.05, y: 0 },
       { x: 1, y: 0 },
@@ -668,39 +669,93 @@ test("storage restrictions keep preferences in memory and explain the limitation
   await expect(page.locator("#readiness")).toContainText("Document reader");
 });
 
-test("Auto-detect language uses the resolved table, allows manual correction and names uncertain fallbacks", async ({
+test("saved code is used until a switch, with dismiss and manual choices local to this scan", async ({
   page,
 }) => {
   await open(page);
-  await page.evaluate(() => {
-    globalThis.detected = "russian";
-  });
+  const code = page.locator("#code");
+  await expect(page.locator("#default-code")).toHaveValue("englishUncontracted");
+  await expect(
+    page.locator("#code option[value=auto], #default-code option[value=auto]"),
+  ).toHaveCount(0);
   await importPhoto(page);
-  await expect(page.locator("#code")).toHaveValue("auto");
-  await page.locator("#scan").click();
-  await expect(page.locator("#detection")).toHaveText("Detected Russian.");
-  await expect(page.locator("#text")).toHaveAttribute("lang", "ru");
-  await expect(page.locator("#text")).toHaveText("аб");
-  await page.locator("#code").selectOption("englishUncontracted");
+  await page.locator("#scan").press("Enter");
+  const suggestion = page.getByRole("button", { name: "Switch to Russian" });
+  await expect(suggestion).toBeVisible();
+  await expect(code).toHaveValue("englishUncontracted");
   await expect(page.locator("#text")).toHaveText("ab");
   await expect(page.locator("#text")).toHaveAttribute("lang", "en");
-  await expect(page.locator("#detection")).toBeHidden();
-  await page.locator("#code").selectOption("auto");
-  await expect(page.locator("#text")).toHaveText("аб");
-  await page.locator("#again").click();
-  await page.evaluate(() => {
-    globalThis.detected = null;
-  });
-  await importPhoto(page);
-  await page.locator("#scan").click();
-  await expect(page.locator("#detection")).toContainText(
-    "Couldn’t identify the code. Using English",
-  );
+  await check(page);
+  await page.getByRole("button", { name: "Dismiss suggestion" }).press("Space");
+  await expect(code).toBeFocused();
+  await expect(suggestion).toBeHidden();
   await expect(page.locator("#text")).toHaveText("ab");
-  await page.locator("#code").selectOption("russian");
+  await code.selectOption("russian");
+  await expect(page.locator("#text")).toHaveText("аб");
+  await code.selectOption("englishUncontracted");
+  await expect(page.locator("#text")).toHaveText("ab");
+  await expect(suggestion).toBeHidden();
+  await page.locator("#again").press("Enter");
+  await importPhoto(page);
+  await page.locator("#scan").press("Enter");
+  await suggestion.press("Enter");
+  await expect(code).toBeFocused();
+  await expect(suggestion).toBeHidden();
   await expect(page.locator("#text")).toHaveText("аб");
   await expect(page.locator("#cells")).toHaveText("⠁⠃");
+  await expect(page.locator("#default-code")).toHaveValue("englishUncontracted");
+  await page.locator("#again").press("Enter");
+  await expect(code).toHaveValue("englishUncontracted");
   expect(await page.evaluate(() => globalThis.scans.length)).toBe(2);
+});
+
+test("late and failed suggestions cannot change the selected translation", async ({ page }) => {
+  await page.addInitScript(() => {
+    globalThis.localStorage.setItem("debrailler.reader", JSON.stringify({ code: "auto" }));
+    globalThis.holdSuggestion = true;
+  });
+  await open(page);
+  await importPhoto(page);
+  await page.locator("#scan").press("Enter");
+  await expect(page.locator("#text")).toHaveText("ab");
+  await expect(page.locator("#result")).toBeVisible();
+  await page.evaluate(() => {
+    globalThis.holdSuggestion = false;
+  });
+  await page.locator("#code").selectOption("russian");
+  await expect(page.locator("#text")).toHaveText("аб");
+  await page.evaluate(() => {
+    globalThis.resumeSuggestion();
+    globalThis.suggestionError = true;
+  });
+  await expect(page.locator("#suggest")).toBeHidden();
+  await page.locator("#code").selectOption("englishUncontracted");
+  await expect(page.locator("#text")).toHaveText("ab");
+  await expect(page.locator("#suggest")).toBeHidden();
+  expect(await page.evaluate(() => globalThis.scans.length)).toBe(1);
+});
+
+test("suggestion controls translate without changing the chosen reading", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await open(page);
+  await importPhoto(page);
+  await page.locator("#scan").click();
+  for (const [language, label, dismiss] of [
+    ["ru", "Перейти на «Русский»", "Скрыть подсказку"],
+    ["de", "Zu „Russisch“ wechseln", "Vorschlag ausblenden"],
+    ["zh", "切换到“俄语”", "忽略建议"],
+    ["en", "Switch to Russian", "Dismiss suggestion"],
+  ]) {
+    await page.locator("#preferences").press("Enter");
+    await page.locator("#language").selectOption(language);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: label })).toBeVisible();
+    await expect(page.getByRole("button", { name: dismiss })).toBeVisible();
+    await expect(page.locator("#text")).toHaveText("ab");
+    await expect(page.locator("#text")).toHaveAttribute("lang", "en");
+    await check(page);
+  }
+  expect(await page.evaluate(() => globalThis.scans.length)).toBe(1);
 });
 
 test("page type follows the document default and per-scan override, never Signs", async ({
@@ -712,16 +767,18 @@ test("page type follows the document default and per-scan override, never Signs"
   await expect(side).toHaveValue("unknown");
   await side.selectOption("double");
   await page.locator("#default-code").selectOption("russian");
-  await expect(page.locator("#fallback-hint")).toContainText("Auto-detect language uses Russian");
+  await expect(page.locator("#default-code")).toHaveValue("russian");
   await page.locator("#back").click();
   await expect(page.locator("#preferences")).toBeFocused();
   await page.reload();
   await importPhoto(page);
   await expect(page.locator("#page-side")).toHaveValue("double");
   await page.locator("#page-side").selectOption("single");
-  await page.locator("#code").selectOption("auto");
+  await page.locator("#code").selectOption("englishUncontracted");
   await page.locator("#scan").click();
-  await expect(page.locator("#detection")).toContainText("Using Russian");
+  await expect(page.locator("#suggest")).toHaveText("Switch to Russian");
+  await page.locator("#suggest").press("Enter");
+  await expect(page.locator("#text")).toHaveText("аб");
   await expect(page.locator("#page-side")).toBeHidden();
   await page.locator("#edit").click();
   await expect(page.locator("#page-side")).toHaveValue("single");
@@ -739,8 +796,7 @@ test("page type follows the document default and per-scan override, never Signs"
   expect(scans[0]).toMatchObject({
     mode: "document",
     side: "single",
-    language: "auto",
-    fallbackLanguage: "russian",
+    language: "englishUncontracted",
   });
   expect(scans[1].mode).toBe("signs");
   expect(scans[1].side).toBeUndefined();

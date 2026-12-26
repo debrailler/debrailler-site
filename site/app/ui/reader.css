@@ -78,7 +78,8 @@ button {
   #toolbar button:hover,
   .storage button:hover,
   #pack button:hover,
-  #suggest:enabled:hover {
+  #dismiss-suggestion:hover,
+  #suggest:hover {
     text-decoration: underline;
     text-underline-offset: 0.24em;
   }
@@ -676,11 +677,22 @@ select {
 select:hover {
   border-color: var(--accent);
 }
-#detection {
+#suggestion {
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+#suggest {
+  min-width: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+#dismiss-suggestion {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+#accepted-code {
   color: var(--muted);
-  font-size: 0.98rem;
-  line-height: 1.4;
-  margin-top: -0.25rem;
 }
 #translation .picker {
   margin: 0.44rem 0 1rem;
@@ -817,11 +829,6 @@ summary {
 }
 dialog[open] {
   animation: slide-in 0.16s var(--ease);
-}
-#suggest:disabled {
-  opacity: 1;
-  color: var(--muted);
-  font-weight: 400;
 }
 #review:not([hidden]),
 #result:not([hidden]),

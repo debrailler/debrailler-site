@@ -6,16 +6,11 @@ import {
   prepare,
   recognize,
   translateResult,
+  suggestCode,
 } from "../reader.js";
 import { observeInstall, promptInstall, requestPersistence } from "../offline/index.js";
 import { t } from "./language.js";
-import {
-  setupSettings,
-  applyDefaults,
-  refreshStorage,
-  megabytes,
-  fallbackLanguage,
-} from "./settings.js";
+import { setupSettings, applyDefaults, refreshStorage, megabytes } from "./settings.js";
 import { setupCamera } from "./camera.js";
 import { findEdges, stopEdges, photoOptions, preview, resetPreview, selectMode } from "./photo.js";
 
@@ -86,27 +81,35 @@ function controls(moveFocus = false) {
   el("reader").dataset.view = review ? "review" : "read";
   show("result", finished);
   show("next", finished);
-  const detection = result?.detection;
-  const detected = el("detection");
-  const actual = selectedCode();
-  let description = "";
-  if (detection && actual) {
-    let label = detection.equivalentGrades ? "Using {code}" : "Detected {code}.";
-    if (detection.fallback) label = "Couldn’t identify the code. Using {code}.";
-    description = t(label, { code: t(actual.label) });
-  }
-  if (detected.textContent !== description) detected.textContent = description;
-  detected.hidden = !description;
-  const suggestion = finished && !detection && languages.find(({ id }) => id === result.suggestion);
-  show("suggest", !!suggestion);
-  if (suggestion) {
-    const selected = suggestion.id === code.value;
-    el("suggest").disabled = selected;
-    el("suggest").textContent = t(selected ? "Using {code}" : "Try {code}", {
-      code: t(suggestion.label),
-    });
-  }
+  renderSuggestion();
   if (moveFocus) title.focus();
+}
+
+function renderSuggestion() {
+  const suggested = languages.find(({ id }) => id === result?.suggestion);
+  const accepted = suggested && suggested.id === result.language;
+  show("suggestion", !!suggested);
+  show("suggest", !!suggested && !accepted);
+  show("dismiss-suggestion", !!suggested && !accepted);
+  show("accepted-code", !!accepted);
+  if (!suggested) return;
+  const action = accepted ? "Using {code}" : "Switch to {code}";
+  const label = t(action, { code: t(suggested.label) });
+  const target = el(accepted ? "accepted-code" : "suggest");
+  if (target.textContent !== label) target.textContent = label;
+}
+
+// Match the native result view. A delayed check can only offer an alternative
+// for the exact translation that requested it. Never reopen a dismissed hint.
+async function checkSuggestion() {
+  const scan = result;
+  const id = translation;
+  if (!scan || scan.dismissed) return;
+  const alternative = await suggestCode(scan.cells, scan.language).catch(() => null);
+  if (id !== translation || result !== scan || !alternative || alternative === scan.language)
+    return;
+  scan.suggestion = alternative;
+  renderSuggestion();
 }
 
 // A forced reload can leave this tab outside the previous worker's control.
@@ -348,7 +351,6 @@ function scanPhoto() {
         signal,
         onProgress: report,
         language: code.value,
-        fallbackLanguage,
         ...(reader === "document" ? { side: el("page-side").value } : {}),
       });
       if (signal.aborted) return;
@@ -357,6 +359,7 @@ function scanPhoto() {
       el("cells").textContent = output.cells;
       el("feedback").textContent = "";
       displayText(output.text);
+      checkSuggestion();
     },
     (reason) => {
       if (reason.message === "empty" || reason.message?.startsWith("No Braille"))
@@ -379,22 +382,20 @@ async function changeCode() {
   el("feedback").classList.add("sr");
   el("feedback").textContent = t("Translating…");
   const choice = code.value;
-  const next = await translateResult(cells, choice, fallbackLanguage).catch(() => null);
+  const next = await translateResult(cells, choice).catch(() => null);
   if (id !== translation) return;
-  // A translation change uses the original cells and never reopens the photo.
-  const chosenSuggestion = result.suggestion === choice ? choice : null;
   result = {
     ...result,
-    language: next?.language,
-    detection: next?.detection,
-    suggestion: next?.suggestion || chosenSuggestion,
+    language: choice,
+    suggestion: next?.text && result.suggestion === choice ? choice : null,
     text: next?.text,
   };
-  if (next?.text && !next.detection)
-    el("feedback").textContent = t("Translated using {code}.", { code: t(selectedCode().label) });
-  else el("feedback").textContent = "";
+  el("feedback").textContent = next?.text
+    ? t("Translated using {code}.", { code: t(selectedCode().label) })
+    : "";
   displayText(next?.text);
   controls();
+  checkSuggestion();
 }
 
 const copyTimers = new Map();
@@ -542,9 +543,18 @@ el("edit").addEventListener("click", () => {
 scan.addEventListener("click", scanPhoto);
 code.addEventListener("change", changeCode);
 el("suggest").addEventListener("click", () => {
+  if (!result?.suggestion || result.suggestion === code.value) return;
   code.value = result.suggestion;
   code.focus();
   changeCode();
+});
+
+el("dismiss-suggestion").addEventListener("click", () => {
+  if (!result) return;
+  result.dismissed = true;
+  result.suggestion = null;
+  code.focus();
+  renderSuggestion();
 });
 
 setupSettings({

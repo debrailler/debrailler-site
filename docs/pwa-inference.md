@@ -1,6 +1,6 @@
 # Local browser inference
 
-Use the app through `site/app/reader.js`, which provides the verified reader URLs, translation, automatic code selection and manual suggestions. Pass `language: "auto"` with a concrete `fallbackLanguage` code ID to the reader's `recognize` function to try local detection. The result includes the actual code in `language` and the selection status in `detection`. Call `translateResult(cells, language, fallbackLanguage)` on an open reader to change the code without rerunning recognition. The lower-level `site/app/inference/index.js` API has no UI dependencies.
+Use the app through `site/app/reader.js`. Pass a concrete `language` code ID to `recognize`. The reader translates the entire transcript with that table. After showing the result, call `suggestCode(cells, language)` to get an optional alternate code. Only on explicit selection, call `translateResult(cells, language)` with the new code to retranslate the original cells without another model run. The lower-level `site/app/inference/index.js` API has no UI dependencies.
 
 ```js
 import { recognize, dispose } from "./inference/index.js";

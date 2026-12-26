@@ -207,6 +207,18 @@ test("Auto falls back visibly for sparse, numeric, unsupported and uncertain rea
   await assert.rejects(detectTable("⠃", "auto"), /Unknown Braille code/u);
 });
 
+test("suggestions use language evidence across the sample without guessing a conflicting grade", async () => {
+  // Synthetic prose with topic words before any common function words.
+  const english = "⠞⠓⠊⠝⠅⠊⠝⠛ ⠁⠃⠕⠥⠞ ⠥⠝⠥⠎⠥⠁⠇ ⠊⠙⠑⠁⠎ ⠺⠊⠞⠓ ⠞⠓⠑ ⠉⠓⠊⠇⠙⠗⠑⠝ ⠁⠞ ⠎⠉⠓⠕⠕⠇";
+  const german = "⠅⠊⠝⠙⠑⠗ ⠋⠊⠝⠙⠑⠝ ⠅⠇⠑⠊⠝⠑ ⠎⠉⠓⠁⠉⠓⠞⠑⠇⠝ ⠥⠝⠙ ⠇⠑⠎⠑⠝ ⠙⠊⠑ ⠃⠇⠁⠥⠑⠝ ⠎⠉⠓⠊⠇⠙⠑⠗";
+  assert.equal(await suggestTable(english, "russian"), "englishUncontracted");
+  assert.equal(await suggestTable(english, "englishContracted"), null);
+  assert.equal(await suggestTable(german, "russian"), "german");
+  assert.equal(await suggestTable(german, "germanPartiallyContracted"), null);
+  for (const raw of ["⠓⠑⠇⠇⠕ ⠺⠕⠗⠇⠙ ⠃ ⠉", "⠓⠑⠇⠇⠕ ⠺⠕⠗⠇⠙\n⠏⠗⠊⠺⠑⠞ ⠍⠊⠗", "⠓⠑⠇⠇⠕ ⠺⠕⠗⠇⠙ ⣿"])
+    assert.equal(await suggestTable(raw, "spanish"), null);
+});
+
 test("Suggestions preserve same-grade readings and abstain for uncertain samples", async () => {
   const sign = "⠕⠾ ⠑⠎⠞ ⠇⠁ ⠎⠕⠗⠞⠊⠑ ⠙⠑ ⠎⠑⠉⠕⠥⠗⠎ ⠷ ⠛⠁⠥⠉⠓⠑";
   assert.equal(await suggestTable(sign, "russian"), "frenchUncontracted");

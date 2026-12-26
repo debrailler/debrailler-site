@@ -8,7 +8,7 @@ On a machine with a completed build, run `npm run preview` from the repository r
 
 Document checks a small preview for page edges on the device. Circles mark a clear outline. Diamonds and a dashed line mark an uncertain one. Open **Adjust corners** to inspect or move the corners. The full photo stays selected until you choose **Apply** or confirm a manual crop with **Done**. Review every edge, especially when a photo contains overlapping pages. Use **Reset** and **Done** to return to the full photo.
 
-**Auto-detect language** is selected on a fresh install. Check the code shown with the result, especially on short labels. Choosing a different code translates the same cells again. A saved manual code stays selected after an update. In Document review, choose **Single-sided** or **Double-sided** if known. Photograph each face separately. Settings can save these choices for future scans.
+The selected Braille code applies to the entire scan. A suggested switch translates the same cells again only if you accept. Choose a default for future scans in **Settings**. In Document review, choose **Single-sided** or **Double-sided** if known. Photograph each face separately. Settings can save these choices for future scans.
 
 For a new checkout use Linux x86-64, Node 24, npm, Git, Python 3 and the [decoder prerequisites](tools/wasm/README.md#build). Point `DEBRAILLER_MODELS_DIR` at the four [verified local exports](docs/pwa-inference.md#model-provenance-and-staging). Keep this source outside `node_modules`, which `npm ci` replaces. The build reads the pinned Core and iOS Git objects from their local clones. The first compilation needs toolchain downloads. Run the following from the repository root.
 

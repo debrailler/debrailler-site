@@ -75,7 +75,7 @@ for (const reader of ["document", "signs"]) {
       await expect(page.locator("#readiness")).toContainText("ready offline");
       await capture(page, cdp, prefix + "-start.webp");
       await importPhoto(page, reader, {
-        code: reader === "document" ? "auto" : "englishUncontracted",
+        code: reader === "document" ? "russian" : "englishUncontracted",
       });
       if (reader === "document") await frame(page);
       await expect(page.locator("#scan")).toBeEnabled();
@@ -83,7 +83,7 @@ for (const reader of ["document", "signs"]) {
       await page.locator("#scan").click();
       await expect(page.locator("#result")).toBeVisible({ timeout: 240_000 });
       if (reader === "document") {
-        await expect(page.locator("#detection")).toHaveText("Detected Russian.");
+        await expect(page.locator("#code")).toHaveValue("russian");
         await expect(page.locator("#text")).toContainText("алфавит");
         expect((await page.locator("#cells").textContent()).split("\n")).toHaveLength(8);
       } else {

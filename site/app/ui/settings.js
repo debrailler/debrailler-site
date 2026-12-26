@@ -22,7 +22,8 @@ const browserCode =
   languages[0];
 const defaults = {
   reader: saved.reader === "signs" ? "signs" : "document",
-  code: languages.some(({ id }) => id === saved.code) ? saved.code : "auto",
+  // A legacy Auto preference starts with its previous browser-language fallback.
+  code: languages.some(({ id }) => id === saved.code) ? saved.code : browserCode.id,
   side: ["single", "double"].includes(saved.side) ? saved.side : "unknown",
   theme: root.dataset.theme || "system",
   reduce: root.classList.contains("reduce-motion"),
@@ -38,22 +39,11 @@ function persist() {
   }
 }
 
-// Keep the fallback fixed for the life of a scan, even if Settings changes.
-export let fallbackLanguage;
 export function applyDefaults(keepReader = false) {
   if (!keepReader)
     document.querySelector('input[name=reader][value="' + defaults.reader + '"]').checked = true;
   el("code").value = defaults.code;
   el("page-side").value = defaults.side;
-  fallbackLanguage = defaults.code === "auto" ? browserCode.id : defaults.code;
-}
-
-function explainFallback() {
-  const fallback = languages.find(({ id }) => id === defaults.code) || browserCode;
-  el("fallback-hint").textContent = t(
-    "Auto-detect language uses {code} when the text is too short or unclear.",
-    { code: t(fallback.label) },
-  );
 }
 
 export function megabytes(bytes) {
@@ -120,7 +110,6 @@ export function setupSettings({ hasPhoto, onDefaults, onLanguage, manage }) {
   }
   code.value = defaults.code;
   setLanguage(defaults.language);
-  explainFallback();
   applyDefaults();
 
   dialog.addEventListener("change", ({ target }) => {
@@ -128,12 +117,10 @@ export function setupSettings({ hasPhoto, onDefaults, onLanguage, manage }) {
       defaults.reader = reader.value;
       defaults.code = code.value;
       defaults.side = side.value;
-      explainFallback();
       onDefaults(target === reader);
     } else if (target === language) {
       defaults.language = language.value;
       setLanguage(defaults.language);
-      explainFallback();
       onLanguage();
       refreshStorage(hasPhoto());
     } else if (target === motion) {

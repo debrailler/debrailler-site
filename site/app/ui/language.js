@@ -121,11 +121,11 @@ const translations = {
       "选择“标牌”。让相机正对盲文，靠近到能清晰看见每个点，同时拍全整行。",
     ],
   "Check the translation": ["Проверьте перевод", "Übersetzung prüfen", "核对翻译"],
-  "Auto-detect language tries to identify the Braille code. Short labels can be ambiguous. Check which code was used or choose another to translate the same cells again.":
+  "The whole scan uses the selected Braille code. If another code looks likely, you can switch or dismiss the suggestion. Changing the code translates the same cells again.":
     [
-      "«Определить язык» подбирает систему Брайля. Для коротких надписей данных может не хватить. Проверьте выбранную систему или укажите другую для повторного перевода тех же ячеек.",
-      "„Sprache erkennen“ versucht, den Braillecode zu bestimmen. Kurze Texte können mehrdeutig sein. Prüfe den verwendeten Code oder übersetze dieselben Zeichen mit einem anderen Code.",
-      "“自动检测语言”会尝试识别盲文方案。短标签可能有歧义。请核对所用方案，也可选择其他方案重新翻译相同的盲文。",
+      "Для всего текста используется выбранная система Брайля. Если подойдёт другая система, можно принять или отклонить подсказку. При смене системы те же ячейки переводятся заново.",
+      "Der gewählte Braillecode gilt für den ganzen Scan. Wenn ein anderer Code besser passt, kannst du den Vorschlag annehmen oder ausblenden. Beim Wechsel werden dieselben Zeichen erneut übersetzt.",
+      "整次扫描都使用所选的盲文方案。如果其他方案可能更合适，你可以切换或忽略建议。切换方案会重新翻译同一组盲文点字。",
     ],
   "Open Raw Braille to compare the cells. You can copy the text or the Braille separately.": [
     "Откройте «Брайлевские ячейки» для сверки. Текст и Брайль можно скопировать по отдельности.",
@@ -152,18 +152,8 @@ const translations = {
     "Taschenlampe nicht verfügbar. Stelle eine Lampe an die Oberkante.",
     "手电筒不可用。请从上沿用灯补光。",
   ],
-  "Auto-detect language": ["Определить язык", "Sprache erkennen", "自动检测语言"],
-  "Detected {code}.": ["Определено «{code}».", "„{code}“ erkannt.", "已识别为“{code}”。"],
-  "Couldn’t identify the code. Using {code}.": [
-    "Не удалось определить систему Брайля. Выбрано «{code}».",
-    "Code nicht eindeutig. „{code}“ wird verwendet.",
-    "无法确定盲文方案。已使用“{code}”。",
-  ],
-  "Auto-detect language uses {code} when the text is too short or unclear.": [
-    "Если текст слишком короткий или неразборчивый, в режиме «Определить язык» используется «{code}».",
-    "Bei zu kurzem oder unklarem Text verwendet „Sprache erkennen“ den Code „{code}“.",
-    "文字太短或不清楚时，“自动检测语言”会使用“{code}”。",
-  ],
+  "Dismiss suggestion": ["Скрыть подсказку", "Vorschlag ausblenden", "忽略建议"],
+  "Switch to {code}": ["Перейти на «{code}»", "Zu „{code}“ wechseln", "切换到“{code}”"],
   "Document page type": ["Тип страницы документа", "Seitentyp für Dokumente", "文档页面类型"],
   "Page type": ["Тип страницы", "Seitentyp", "页面类型"],
   "Not set": ["Не задан", "Nicht festgelegt", "未设置"],
@@ -378,7 +368,6 @@ const translations = {
   ],
   "Taking photo…": ["Съёмка…", "Foto wird aufgenommen…", "正在拍照…"],
   "Using {code}": ["Выбрано «{code}»", "„{code}“ gewählt", "已选择“{code}”"],
-  "Try {code}": ["Попробуйте «{code}»", "„{code}“ ausprobieren", "试用“{code}”"],
   "{name} reader": ["Сканер «{name}»", "Scanner „{name}“", "{name}阅读器"],
   "{name} reader ready offline": [
     "Сканер «{name}» готов к работе офлайн",

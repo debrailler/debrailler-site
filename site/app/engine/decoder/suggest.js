@@ -36,16 +36,43 @@ function russianProse(text) {
   return familiar.size >= 14;
 }
 
+// In longer prose the first words can all be names or specialized terms.
+// Count distinct common letter groups as supporting evidence only when we
+// also recognize several words. Shared Latin characters alone tell us little.
+const triples = {
+  en: new Set(
+    "the and ing ion ent her for tha nth int ere tio ter est ers ati hat ate all eth hes ver his rea wit are was you hav one ill men ess thi out our but igh ome oul ble ich een ous eve oft ive any not ght ted red ine ell abl ove ort ong tin".split(
+      " ",
+    ),
+  ),
+  de: new Set(
+    "der die und ein ich sch den nde che ung hen das cht ten gen ber sie end ver mit ist ine ern auf aus für von wie war ren ehr ges ite men rei wer ent ter bei des sta ier ese hin nte ort dem nen kei ben mer ach ers nis hei len ste ies nge".split(
+      " ",
+    ),
+  ),
+};
+
 function evidence(text, language) {
   const chars = Array.from(text);
-  if (chars.filter((c) => /\p{L}/u.test(c)).length < 8) return 0;
-  const prose = language === "ru" && russianProse(text) ? 0.85 : 0;
-  const known = vocabulary.get(language);
-  const tokens = (text.match(/\p{L}{2,}/gu) ?? []).slice(0, 4);
-  const hits = tokens.filter((token) => known.has(token));
-  if (new Set(hits).size < 2) return prose;
+  const letters = chars.filter((c) => /\p{L}/u.test(c)).length;
+  if (letters < 8) return 0;
   const coverage = 1 - chars.filter((c) => /[\u2801-\u28ff]/u.test(c)).length / chars.length;
-  return Math.max(prose, coverage * (0.55 + (0.45 * hits.length) / tokens.length));
+  const known = vocabulary.get(language);
+  const tokens = text.match(/\p{L}{2,}/gu) ?? [];
+  const first = tokens.slice(0, 4);
+  const hits = first.filter((token) => known.has(token));
+  const lexical = new Set(hits).size >= 2 ? 0.55 + (0.45 * hits.length) / first.length : 0;
+  if (language === "ru" && russianProse(text)) return Math.max(0.85, lexical);
+  const groups = triples[language];
+  if (groups && letters >= 40 && new Set(tokens.filter((word) => known.has(word))).size >= 2) {
+    const recognized = new Set();
+    for (let i = 0; i + 2 < text.length; i++) {
+      const triple = text.slice(i, i + 3);
+      if (groups.has(triple)) recognized.add(triple);
+    }
+    if (recognized.size >= 5) return coverage * Math.max(lexical, 0.95);
+  }
+  return coverage * lexical;
 }
 
 // An ordered alphabet is useful on literacy worksheets, where isolated letters
@@ -110,7 +137,7 @@ export async function detectTable(text, currentId, urls, { automatic = true } = 
   const sample = text.slice(start, end);
   const cells = sample.match(/[\u2801-\u283f]/gu) ?? [];
   if (cells.length < 8 || new Set(cells).size < 3) return fallback("short");
-  if (automatic && /[^\s\u2800-\u283f]/u.test(sample)) return fallback("uncertain");
+  if (/[^\s\u2800-\u283f]/u.test(sample)) return fallback("uncertain");
 
   const [best, second] = await candidatesFor(sample, current, urls);
   if (!best || best.confidence < 0.8) return fallback("uncertain", best?.confidence);
