@@ -69,8 +69,12 @@ async function recognize({ reader, image, size, rotation, corners, backend, urls
     if (inferenceFailure) error.retry = true;
     throw error;
   } finally {
-    // Termination by the caller is the final release if the GPU is already lost.
-    await runtime?.dispose().catch(() => {});
+    // The raster belongs to this worker. Drop it before any idle interval.
+    page.data.fill(0);
+    input?.buffer.transfer?.(0);
+    previous?.buffer.transfer?.(0);
+    if (threads > 1) await runtime?.dispose();
+    else await runtime?.dispose().catch(() => {});
   }
 }
 

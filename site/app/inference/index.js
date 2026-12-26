@@ -3,6 +3,30 @@ import { runtimeFiles } from "./models.js";
 
 let defaults = {};
 let active;
+let idle;
+
+function stopIdle() {
+  if (!idle) return;
+  document.removeEventListener("visibilitychange", stopIdle);
+  idle.worker.terminate();
+  clearTimeout(idle.timer);
+  idle = undefined;
+}
+
+// A new multithreaded worker can allocate a second WebAssembly shared heap
+// before the browser reclaims the old one. Briefly reuse the empty worker
+// on consecutive scans with the same installed reader.
+function takeWorker(key) {
+  if (key && idle?.key === key) {
+    document.removeEventListener("visibilitychange", stopIdle);
+    clearTimeout(idle.timer);
+    const worker = idle.worker;
+    idle = undefined;
+    return worker;
+  }
+  stopIdle();
+  return new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+}
 
 export async function init(options = {}) {
   defaults = { ...options };
@@ -10,15 +34,17 @@ export async function init(options = {}) {
 
 export async function dispose() {
   active?.abort();
+  stopIdle();
   defaults = {};
 }
 
-// One short-lived worker per attempt bounds the lifetime of ORT and decoder
-// linear memories. GPU failure and cancellation must tear down the old heap
-// before a CPU worker, or a new photo, can allocate another session.
+// Failure and cancellation always terminate this worker before any retry.
 async function attempt(payload, signal, onProgress) {
   signal.throwIfAborted();
-  const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+  const key =
+    payload.threads > 1 ? JSON.stringify([payload.reader, payload.threads, payload.urls]) : null;
+  const worker = takeWorker(key);
+  let reusable = false;
   let cancel;
   let timeout;
   try {
@@ -46,7 +72,10 @@ async function attempt(payload, signal, onProgress) {
             reject(error);
           }
         } else if (data.error) reject(Object.assign(new Error(data.error), { retry: data.retry }));
-        else resolve(data.result);
+        else {
+          reusable = !!key;
+          resolve(data.result);
+        }
       };
       worker.onerror = () =>
         reject(Object.assign(new Error("Reader failed to start."), { retry: true }));
@@ -56,7 +85,11 @@ async function attempt(payload, signal, onProgress) {
   } finally {
     clearTimeout(timeout);
     signal.removeEventListener("abort", cancel);
-    worker.terminate();
+    if (reusable && !signal.aborted && !document.hidden) {
+      worker.onmessage = worker.onerror = worker.onmessageerror = null;
+      idle = { key, worker, timer: setTimeout(stopIdle, 8000) };
+      document.addEventListener("visibilitychange", stopIdle, { once: true });
+    } else worker.terminate();
   }
 }
 
@@ -76,7 +109,10 @@ export async function recognize(reader, image, options = {}) {
   if (active) throw new Error("Finish the current scan first.");
   const operation = new AbortController();
   active = operation;
-  const cancel = () => operation.abort();
+  const cancel = () => {
+    stopIdle();
+    operation.abort();
+  };
   signal?.addEventListener("abort", cancel, { once: true });
   try {
     const size = await inspect(image, operation.signal);

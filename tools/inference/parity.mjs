@@ -176,6 +176,10 @@ try {
     if (process.argv.includes("--repeat")) cases.push(cases[3], cases[3], cases[3]);
     if (process.argv.includes("--short")) cases.splice(3);
     const seen = new Map();
+    const workers = [];
+    page.on("worker", (worker) => {
+      if (worker.url().endsWith("/inference/worker.js")) workers.push(worker);
+    });
     for (const [reader, path, reference, corners] of cases) {
       const offset = requests.length;
       await page.locator("input").setInputFiles(path);
@@ -189,7 +193,6 @@ try {
             globalThis.document.querySelector("input").files[0],
             { urls, backend, corners },
           );
-          await engine.dispose();
           return { ...result, elapsed: performance.now() - start };
         },
         { urls, reader, backend, corners },
@@ -231,6 +234,20 @@ try {
         assert.ok(braille.includes(reference), "Missing reference reading");
       }
     }
+    if (isolated && !gpu) {
+      assert.equal(
+        workers.length,
+        process.argv.includes("--short") ? 2 : 3,
+        "Consecutive scans must reuse the isolated CPU worker",
+      );
+    }
+    await page.evaluate(async () => (await import("/app/inference/index.js")).dispose());
+    const remaining = () =>
+      page.workers().filter((w) => w.url().endsWith("/inference/worker.js")).length;
+    const until = Date.now() + 10000;
+    while (remaining() && Date.now() < until)
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(remaining(), 0);
   } else {
     const observations = await page.evaluate(
       async ({ urls, backend }) => {
