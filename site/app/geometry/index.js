@@ -1,6 +1,10 @@
 // Caller supplies an upright preview. The full-resolution photo stays with
 // the reader. Never submit a review proposal for automatic rectification.
-export function detectInWorker(input, { signal, timeoutMs = 650, transfer = false } = {}) {
+// The deadline includes module startup. On a busy device even a strong page
+// can take over a second. Editing and scanning remain independent of this
+// background check and callers can still cancel or set a shorter deadline.
+const maxWaitMs = 2000;
+export function detectInWorker(input, { signal, timeoutMs = maxWaitMs, transfer = false } = {}) {
   const started = performance.now();
   return new Promise((resolve) => {
     let worker, timer;
@@ -31,7 +35,7 @@ export function detectInWorker(input, { signal, timeoutMs = 650, transfer = fals
     try {
       worker = new globalThis.Worker(new URL("./worker.js", import.meta.url), { type: "module" });
       signal?.addEventListener("abort", cancel, { once: true });
-      timer = setTimeout(() => fail("timeout"), Math.min(2000, Math.max(0, timeoutMs)));
+      timer = setTimeout(() => fail("timeout"), Math.min(maxWaitMs, Math.max(0, timeoutMs)));
       worker.onmessage = ({ data }) => finish(data);
       worker.onerror = () => fail("worker-error");
       worker.onmessageerror = () => fail("worker-error");

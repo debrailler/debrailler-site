@@ -1,5 +1,5 @@
-// Result-local suggestions only. Match iOS's sampling, coverage, grade tie
-// handling and abstention rules. The web has no NLLanguageRecognizer or
+// Result-local suggestions only. Use iOS's sample size, coverage, grade tie
+// handling and abstention thresholds. The web has no NLLanguageRecognizer or
 // system spellchecker. Use a small, deliberately conservative vocabulary of
 // common prose and public signs instead of sending text to a service.
 import { tables, translate, chinese } from "./translation.js";
@@ -107,6 +107,12 @@ async function candidatesFor(sample, current, urls) {
         ? 1
         : evidence(reading.toLowerCase(), table.language);
     const candidate = { id: table.id, confidence, unresolved: /[\u2801-\u28ff]/u.test(reading) };
+    // Contracted tables can turn random cells into common words amid symbols.
+    // Do not count such a window as independent confirmation of prose.
+    if (wordSigns.has(table.id)) {
+      const compact = reading.replace(/[\s\u2800]/gu, "");
+      candidate.noisy = (compact.match(/\p{L}/gu) ?? []).length < 0.9 * compact.length;
+    }
     seen.set(key, candidate);
     if (confidence >= 0.55) candidates.push(candidate);
   }
@@ -120,8 +126,55 @@ async function candidatesFor(sample, current, urls) {
   return candidates.sort((a, b) => b.confidence - a.confidence);
 }
 
-// Confidence is local evidence, not a calibrated probability. Keep the native
-// sampling bound even when the input is a long document.
+const sampleSize = 80;
+
+async function rankSample(sample, current, urls, minimum = 8) {
+  if (/[^\s\u2800-\u283f]/u.test(sample)) return { reason: "unsupported" };
+  const cells = sample.match(/[\u2801-\u283f]/gu) ?? [];
+  if (cells.length < minimum || new Set(cells).size < 3) return { reason: "short" };
+  const [best, second] = await candidatesFor(sample, current, urls);
+  if (!best || best.confidence < 0.8)
+    return { reason: "uncertain", confidence: best?.confidence, weakId: best?.id };
+  if (best.confidence - (second?.confidence ?? 0) < 0.15)
+    return { reason: "ambiguous", confidence: best.confidence };
+  return best;
+}
+
+// A heading or an unusual first paragraph can exhaust the opening sample.
+// Check two non-overlapping windows without cutting through word signs.
+// Each must independently pass the same thresholds to rescue a missing hint.
+async function checkPage(text, start, first, current, urls) {
+  const last = text.length - sampleSize;
+  const support = [];
+  for (const offset of [Math.floor((start + last) / 2), last]) {
+    let sample = text.slice(offset, offset + sampleSize);
+    if (!/[\s\u2800]/u.test(text[offset - 1])) sample = sample.replace(/^[\u2801-\u283f]+/u, "");
+    if (offset !== last && !/[\s\u2800]/u.test(text[offset + sampleSize]))
+      sample = sample.replace(/[\u2801-\u283f]+$/u, "");
+    // A few words surrounded by blank cells are not a second prose sample.
+    const reading = await rankSample(sample, current, urls, 32);
+    if (reading.reason === "unsupported") return { reason: "uncertain" };
+    if (!reading.id) continue;
+    const expected = first.id ?? first.weakId ?? support[0]?.id;
+    if (expected && reading.id !== expected)
+      return { reason: "ambiguous", confidence: reading.confidence };
+    if (!reading.unresolved && !reading.noisy) support.push(reading);
+  }
+  if (first.id) {
+    // A noisy string of whole-word contractions can look convincing by chance.
+    if (wordSigns.has(first.id) && support.length < (first.unresolved || first.noisy ? 2 : 1))
+      return { reason: "uncertain", confidence: first.confidence };
+    return first;
+  }
+  if (support.length !== 2) return first;
+  return {
+    id: support[0].id,
+    confidence: Math.min(...support.map((r) => r.confidence)),
+    equivalentGrades: support.every((r) => r.equivalentGrades),
+  };
+}
+
+// Confidence is a local evidence score, not a calibrated probability.
 export async function detectTable(text, currentId, urls, { automatic = true } = {}) {
   const current = tables.find((t) => t.id === currentId);
   if (!current) throw new RangeError("Unknown Braille code.");
@@ -131,18 +184,14 @@ export async function detectTable(text, currentId, urls, { automatic = true } = 
   });
   const start = text.search(/[^\s\u2800]/u);
   if (start < 0) return fallback("short");
-  let end = start;
-  for (let count = 0; end < text.length && count < 80; count++)
-    end += text.codePointAt(end) > 0xffff ? 2 : 1;
-  const sample = text.slice(start, end);
-  const cells = sample.match(/[\u2801-\u283f]/gu) ?? [];
-  if (cells.length < 8 || new Set(cells).size < 3) return fallback("short");
-  if (/[^\s\u2800-\u283f]/u.test(sample)) return fallback("uncertain");
-
-  const [best, second] = await candidatesFor(sample, current, urls);
-  if (!best || best.confidence < 0.8) return fallback("uncertain", best?.confidence);
+  // All supported cells and whitespace fit in one UTF-16 code unit.
+  const end = start + sampleSize;
+  let best = await rankSample(text.slice(start, end), current, urls);
+  if (best.reason === "unsupported") return fallback("uncertain");
+  if (!automatic && text.length - start >= 3 * sampleSize && best.reason !== "ambiguous")
+    best = await checkPage(text, start, best, current, urls);
+  if (best.reason) return fallback(best.reason, best.confidence);
   const { confidence, equivalentGrades = false } = best;
-  if (confidence - (second?.confidence ?? 0) < 0.15) return fallback("ambiguous", confidence);
 
   if (automatic) {
     // A few familiar whole-word contractions are easy to obtain by accident.
