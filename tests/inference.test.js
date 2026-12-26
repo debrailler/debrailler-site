@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { documentTensor } from "../site/app/inference/tensor.js";
+import { sceneTensor } from "../site/app/inference/scene.js";
+import { outputShape } from "../site/app/inference/models.js";
+
+test("Document uses normalized planar RGB on a 1024 tile", () => {
+  const size = 1024 ** 2;
+  const source = new Uint8Array(size * 3);
+  source.set([7, 13, 255], 3 * (size - 1));
+  const data = documentTensor(source);
+  assert.deepEqual(
+    [data[size - 1], data[2 * size - 1], data[3 * size - 1]],
+    [Math.fround(7 / 255), Math.fround(13 / 255), 1],
+  );
+  assert.throws(() => documentTensor(source.subarray(1)));
+  assert.deepEqual(outputShape("printed", 1024, 1024), [1, 9, 256, 256]);
+  assert.deepEqual(outputShape("stage1", 1280, 1280), [1, 5, 33600]);
+  assert.throws(() => outputShape("stage1", 1024, 1024));
+});
+
+// Golden vectors from Debrailler iOS NaturalSceneImageTests.swift (MIT).
+const raster = {
+  width: 4,
+  height: 3,
+  data: Uint8Array.from({ length: 48 }, (_, i) =>
+    i % 4 === 3 ? 255 : (i - Math.floor(i / 4)) * 7,
+  ),
+};
+const crop = { x0: 1, y0: 1, x1: 4, y1: 3 };
+function pixels(model, view, width, height, resizedWidth, resizedHeight, scale, box = crop) {
+  const padX = Math.floor((width - resizedWidth) / 2);
+  const padY = Math.floor((height - resizedHeight) / 2);
+  const canvas = { width, height, resizedWidth, resizedHeight, padX, padY, scale };
+  const image = sceneTensor(raster, { model, canvas, view, crop: box });
+  return (x, y) =>
+    [0, 1, 2].map((c) => Math.round(image[c * width * height + y * width + x] * 255));
+}
+
+test("Signs Stage 1 area and fixed-point linear interpolation match golden RGB", () => {
+  const reduced = pixels("stage1", "orig", 2, 2, 2, 2, 0.5, { x0: 0, y0: 0, x1: 4, y1: 3 });
+  assert.deepEqual(reduced(0, 0), [38, 46, 52]);
+  assert.deepEqual(reduced(1, 1), [192, 200, 206]);
+  const enlarged = pixels("stage1", "orig", 6, 6, 6, 4, 2);
+  assert.deepEqual(enlarged(0, 0), [114, 114, 114]);
+  assert.deepEqual(enlarged(0, 1), [105, 112, 119]);
+  assert.deepEqual(enlarged(3, 3), [194, 201, 208]);
+});
+
+test("Signs view flips precede cubic resize, constant and replicated borders", () => {
+  const factorized = pixels("factorized", "hflip", 640, 256, 18, 12, 6);
+  assert.deepEqual(factorized(310, 122), [114, 114, 114]);
+  assert.deepEqual(factorized(311, 122), [140, 147, 154]);
+  assert.deepEqual(factorized(320, 128), [173, 180, 187]);
+  const hybrid = pixels("hybrid", "vflip", 512, 160, 18, 12, 6);
+  assert.deepEqual(hybrid(0, 0), [196, 203, 210]);
+  assert.deepEqual(hybrid(511, 159), [140, 147, 154]);
+});
+
+import { rasterSize, rectify } from "../site/app/inference/image.js";
+
+test("Bound decoded pixels and reject unreasonable source dimensions", () => {
+  assert.deepEqual(rasterSize(480, 257), { width: 480, height: 257 });
+  for (const [w, h] of [
+    [3024, 4032],
+    [8000, 6000],
+    [12000, 750],
+  ]) {
+    const { width, height } = rasterSize(w, h);
+    assert.ok(width * height <= 6 * 1024 * 1024 && Math.max(width, height) <= 3072);
+    assert.ok(Math.abs(width - (height * w) / h) <= Math.max(1, w / h));
+  }
+  for (const [w, h] of [
+    [1, 17000],
+    [0, 2],
+    [8000, 8000],
+  ])
+    assert.throws(() => rasterSize(w, h));
+});
+
+test("Perspective correction validates winding and preserves the full frame", () => {
+  const data = new Uint8ClampedArray(100 * 60 * 4);
+  for (let y = 0; y < 60; y++)
+    for (let x = 0; x < 100; x++) data.set([x, y, 0, 255], (y * 100 + x) * 4);
+  const source = { data, width: 100, height: 60 };
+  const frame = [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 1, y: 1 },
+    { x: 0, y: 1 },
+  ];
+  assert.equal(rectify(source, frame), source);
+  assert.throws(() => rectify(source, frame.toReversed()));
+  const cropped = rectify(source, [
+    { x: 0.2, y: 0.1 },
+    { x: 0.8, y: 0.1 },
+    { x: 0.9, y: 0.9 },
+    { x: 0.1, y: 0.9 },
+  ]);
+  assert.deepEqual([...cropped.data.slice(0, 4)], [20, 6, 0, 255]);
+  assert.deepEqual([...cropped.data.slice(-4)], [89, 53, 0, 255]);
+  assert.ok(cropped.width * cropped.height <= 6000);
+});

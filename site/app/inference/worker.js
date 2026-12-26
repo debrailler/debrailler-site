@@ -1,0 +1,84 @@
+import { readDocument, readSigns } from "../engine/decoder/index.js";
+import { rasterize } from "./image.js";
+import { createRuntime } from "./runtime.js";
+import { documentTensor } from "./tensor.js";
+import { sceneTensor } from "./scene.js";
+import { outputShape } from "./models.js";
+
+async function recognize({ reader, image, size, rotation, corners, backend, urls, threads }) {
+  const start = performance.now();
+  const timings = { loadMs: 0, sessionMs: 0, inferenceMs: 0, runs: 0 };
+  const page = await rasterize(image, size, rotation, corners);
+  timings.imageMs = performance.now() - start;
+  const report = (phase, loaded = 0) =>
+    globalThis.postMessage({ progress: { phase, loaded, total: 1 } });
+  const documentMode = reader === "document";
+  let runtime;
+  let input, previous;
+  let inferenceFailure = false;
+  async function predict(request) {
+    const model = documentMode ? "printed" : request.model;
+    const { width, height } = documentMode ? { width: 1024, height: 1024 } : request.canvas;
+    outputShape(model, width, height);
+    try {
+      // Both decoders finish copying each prediction before requesting the next.
+      // Return the previous output storage promptly on long, multi-tile pages.
+      previous?.buffer.transfer?.(0);
+      previous = undefined;
+      if (input?.length !== 3 * width * height) {
+        input?.buffer.transfer?.(0);
+        input = undefined;
+      }
+      await runtime.select(model);
+      input ??= new Float32Array(3 * width * height);
+      if (documentMode) documentTensor(request, input);
+      else sceneTensor(page, request, input);
+      previous = await runtime.run(model, input, width, height);
+      return previous;
+    } catch (error) {
+      inferenceFailure = true;
+      throw error;
+    }
+  }
+  try {
+    report("load");
+    inferenceFailure = true;
+    runtime = await createRuntime(backend, urls, timings, threads);
+    await runtime.select(documentMode ? "printed" : "stage1");
+    inferenceFailure = false;
+    report("inference");
+    const read = documentMode ? readDocument : readSigns;
+    const result = await read(page, {
+      urls,
+      predict,
+      onProgress: (value) => report("inference", value),
+    });
+    report("decode", 1);
+    const braille = result.text;
+    return {
+      braille,
+      cells: braille,
+      cellCount: result.cells.length,
+      dotCount: result.dots.length,
+      width: page.width,
+      height: page.height,
+      backend,
+      timings,
+    };
+  } catch (error) {
+    if (inferenceFailure) error.retry = true;
+    throw error;
+  } finally {
+    // Termination by the caller is the final release if the GPU is already lost.
+    await runtime?.dispose().catch(() => {});
+  }
+}
+
+globalThis.onmessage = async ({ data }) => {
+  try {
+    const result = await recognize(data);
+    globalThis.postMessage({ result });
+  } catch (error) {
+    globalThis.postMessage({ error: error.message || "Reading failed.", retry: !!error.retry });
+  }
+};
