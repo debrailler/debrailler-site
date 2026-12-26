@@ -261,15 +261,174 @@ function support(a, b, line) {
   };
 }
 
-function candidate(A, B, C, D, w, h) {
+// Check the two incident lines again, independently of the Hough votes.
+// Fit normal offsets against distance from the proposed intersection.
+// A weak, curved or poorly constrained extension gives an unstable intercept.
+function projectionError(a, b, gap, image, w, h) {
+  const length = Math.hypot(a.x - b.x, a.y - b.y);
+  const nx = (b.y - a.y) / length,
+    ny = (a.x - b.x) / length;
+  let n = 0,
+    x = 0,
+    y = 0,
+    xy = 0,
+    xx = 0,
+    yy = 0;
+  for (let i = 0; i < 32; i++) {
+    const t = gap + ((1 - gap) * (i + 0.5)) / 32;
+    const px = a.x + t * (b.x - a.x) + w / 2,
+      py = a.y + t * (b.y - a.y) + h / 2;
+    let strongest = 4,
+      best = 0;
+    for (let j = -4; j <= 4; j++) {
+      const ix = Math.floor(px + nx * j),
+        iy = Math.floor(py + ny * j);
+      if (ix < 1 || ix >= w - 1 || iy < 1 || iy >= h - 1) continue;
+      const p = iy * w + ix;
+      const value = Math.abs(
+        (image[p + 1] - image[p - 1]) * nx + (image[p + w] - image[p - w]) * ny,
+      );
+      if (value <= strongest) continue;
+      strongest = value;
+      best = (ix + 0.5 - px) * nx + (iy + 0.5 - py) * ny;
+    }
+    if (strongest <= 4) continue;
+    n++;
+    x += t;
+    y += best;
+    xy += t * best;
+    xx += t * t;
+    yy += best * best;
+  }
+  // Bound the projected offset by its magnitude plus twice the fitted
+  // intercept standard error. Distances here are in preview pixels.
+  const spread = n * xx - x * x;
+  if (n < 20 || spread <= 0) return Infinity;
+  const slope = (n * xy - x * y) / spread;
+  const offset = (y - slope * x) / n;
+  const variance = Math.max(0, yy - slope * xy - offset * y) / (n - 2);
+  return Math.abs(offset) + 2 * Math.sqrt((variance * xx) / spread);
+}
+
+// Veto a trim through visible texture. The removed strip must look like
+// an empty margin. Skip the outer paper edge and keep a guard inside the cut.
+function clearMargin(fit, image, w, h) {
+  const { points, inside, index, step } = fit;
+  const j = (index - step + 4) % 4;
+  let count = 0,
+    texture = 0;
+  const length = Math.hypot(points[index].x - points[j].x, points[index].y - points[j].y);
+  for (let k = 9; k < length - 9; k += 2) {
+    const p = along(points[index], points[j], k / length);
+    const q = along(inside[index], inside[j], k / length);
+    const width = Math.hypot(q.x - p.x, q.y - p.y);
+    for (let r = 7; r < width + 4; r += 2) {
+      const x = Math.floor(p.x + w / 2 + ((q.x - p.x) * r) / width);
+      const y = Math.floor(p.y + h / 2 + ((q.y - p.y) * r) / width);
+      if (x < 4 || x >= w - 4 || y < 4 || y >= h - 4) continue;
+      const i = y * w + x;
+      const val = Math.abs(
+        image[i] - (image[i - 3] + image[i + 3] + image[i - 3 * w] + image[i + 3 * w]) / 4,
+      );
+      if (val > 8) return false;
+      if (val > 4) texture++;
+      count++;
+    }
+  }
+  return count >= 32 && texture <= count * 0.005;
+}
+
+const along = (a, b, t) => ({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
+const triangle = (a, b, c) => Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+
+// Cut a narrow strip in the plane of the paper. Move both ends of one
+// boundary so the two pairs of page edges retain their vanishing points.
+// Moving just the missing corner would shear the remaining Braille.
+function inset(points, i, step, t) {
+  const k = (j) => (i + step * j + 4) % 4;
+  const [a, b, c, d] = [0, 1, 2, 3].map((j) => points[k(j)]);
+  // Homogeneous weights of the four vertices are proportional to the
+  // areas opposite each vertex. Reuse the same rectified horizontal
+  // coordinate on the far edge, allowing for perspective foreshortening.
+  const u = t * triangle(b, c, d) * triangle(a, b, d);
+  const v = (1 - t) * triangle(a, c, d) * triangle(a, b, c);
+  const s = u / (u + v);
+  if (!Number.isFinite(s) || s > 0.09) return null;
+  const result = points.slice();
+  result[i] = along(a, b, t);
+  result[k(3)] = along(d, c, s);
+  return result;
+}
+
+// Infer one intersection only, never a missing side. Measure support up to
+// the sensor boundary, without treating off-frame pixels as votes.
+function fitCorner(points, index, segments, w, h, area) {
+  const a = points[index];
+  const axis = Math.abs(a.x) > w / 2 ? "x" : "y";
+  const extent = axis === "x" ? w / 2 : h / 2;
+  const gap = Math.abs(a[axis]) - extent;
+  if (gap > 0.09 * Math.min(w, h) || area < 0.32) return null;
+  const inFrame = points
+    .filter((p) => p !== a)
+    .every((p) => Math.abs(p.x) <= w / 2 - 4 && Math.abs(p.y) <= h / 2 - 4);
+  if (!inFrame) return null;
+  const toward = (step) => points[(index + step + 4) % 4];
+  const span = (step) => Math.abs(toward(step)[axis] - a[axis]);
+  const fraction = (step) => gap / span(step);
+  const step = fraction(1) < fraction(-1) ? 1 : -1;
+  // Retain at least 60% of each side for fitting. Only sacrifice a
+  // narrow paper margin, leaving one pixel inside the sensor border.
+  const t = (gap + 1) / span(step);
+  if (t > 0.085 || fraction(-step) > 0.4) return null;
+  const sides = [];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    const first = i === index ? along(a, points[j], fraction(1)) : points[i];
+    const last = j === index ? along(a, points[i], fraction(-1)) : points[j];
+    if (Math.hypot(first.x - last.x, first.y - last.y) < 0.35 * Math.min(w, h)) return null;
+    const side = support(first, last, segments[i]);
+    if (
+      side.strength < 0.8 ||
+      side.polarity < 0.7 ||
+      side.strong < 0.6 ||
+      Math.min(side.head, side.tail) < 0.55
+    )
+      return null;
+    if (i !== index && (side.left < 3 || side.head < 0.6)) return null;
+    if (j !== index && (side.right < 3 || side.tail < 0.6)) return null;
+    sides.push(side);
+  }
+  const mean = (k) => sides.reduce((sum, side) => sum + side[k], 0) / 4;
+  const score = (mean("strength") + mean("strong") + mean("polarity")) / 3;
+  if (score < 0.85) return null;
+  const inside = inset(points, index, step, t);
+  if (!inside) return null;
+  const normalized = ({ x, y }) => ({ x: x / w + 0.5, y: y / h + 0.5 });
+  return {
+    corners: inside.map(normalized),
+    score,
+    step,
+    index,
+    points,
+    inside,
+    gaps: [fraction(1), fraction(-1)],
+  };
+}
+
+function candidate(A, B, C, D, w, h, fits) {
   const pts = [intersect(A, C), intersect(A, D), intersect(B, D), intersect(B, C)];
   let turn = 0,
     area = 0,
     angle = 0,
     minSide = Infinity,
     maxSide = 0;
+  let outside;
   for (const p of pts) {
-    if (!p || Math.abs(p.x) > w / 2 || Math.abs(p.y) > h / 2) return null;
+    if (!p) return null;
+    if (Math.abs(p.x) > w / 2 || Math.abs(p.y) > h / 2) {
+      if (!fits || outside || (Math.abs(p.x) > w / 2 && Math.abs(p.y) > h / 2)) return null;
+      outside = p;
+    }
   }
   for (let i = 0; i < 4; ++i) {
     const a = pts[i],
@@ -296,6 +455,19 @@ function candidate(A, B, C, D, w, h) {
     if (pts[i].x + pts[i].y < pts[start].x + pts[start].y) start = i;
   }
   const points = pts.slice(start).concat(pts.slice(0, start));
+  if (outside) {
+    if (angle < 3.7 || minSide < 0.45 * maxSide) return null;
+    const fit = fitCorner(
+      points,
+      points.indexOf(outside),
+      segments.slice(start).concat(segments.slice(0, start)),
+      w,
+      h,
+      area,
+    );
+    if (fit) fits.push(fit);
+    return null;
+  }
   const sides = [];
   let sum = 0,
     min = 1,
@@ -387,7 +559,7 @@ export function detect(input) {
   if (lines.length < 4) return finish("rejected", "too-few-edges");
   for (const line of lines) line.samples = profile(line, image, w, h, alloc);
   // Opposite sides are approximately parallel and separated. Intersect
-  // two pairs, then retain only convex, in-frame pages with four supports.
+  // two pairs. Rank closed pages separately from single-corner fits.
   const pairs = [];
   for (let i = 0; i < lines.length; i++)
     for (let j = i + 1; j < lines.length; j++) {
@@ -398,13 +570,14 @@ export function detect(input) {
         continue;
       pairs.push([a, b]);
     }
-  const ranked = [];
+  const ranked = [],
+    fits = [];
   for (let i = 0; i < pairs.length; ++i)
     for (let j = i + 1; j < pairs.length; ++j) {
       const [a, b] = pairs[i],
         [c, d] = pairs[j];
       if (Math.abs(a.nx * c.nx + a.ny * c.ny) > 0.76) continue;
-      const page = candidate(a, b, c, d, w, h);
+      const page = candidate(a, b, c, d, w, h, ranked.length || fits.length >= 2 ? null : fits);
       if (!page) continue;
       if (ranked.length === 16 && ranked[15].score >= page.score) continue;
       let k = ranked.length;
@@ -413,8 +586,21 @@ export function detect(input) {
       if (ranked.length > 16) ranked.pop();
     }
   // Keep the best proposal for analysis. Only the accepted branch permits
-  // prefilling. Never extrapolate an occluded corner across a long gap.
+  // prefilling. Never infer a whole missing edge.
   const best = ranked[0];
+  // An in-frame page always wins. Two plausible clipped outlines are
+  // ambiguous. A unique fit can only be previewed after an explicit tap.
+  if (!best && fits.length === 1) {
+    const fit = fits[0];
+    const { points, index, gaps } = fit;
+    const a = points[index];
+    if (
+      projectionError(a, points[(index + 1) % 4], gaps[0], image, w, h) < 3 &&
+      projectionError(a, points[(index + 3) % 4], gaps[1], image, w, h) < 3 &&
+      clearMargin(fit, image, w, h)
+    )
+      return finish("review", "fitted-edge", fit);
+  }
   if (!best) return finish("rejected", "no-closed-page");
   const rival = ranked.find((other) => different(best, other));
   const gap = best.score - (rival?.score ?? 0);
