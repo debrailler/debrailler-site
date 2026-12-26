@@ -1,0 +1,35 @@
+Debrailler browser translation uses Liblouis 3.39.0, GNU LGPL 2.1 or later.
+See Liblouis-LICENSE.txt and Liblouis-NOTICES.txt. The JavaScript adapter and
+rebuild script use the MIT license. You may modify the work for your own use
+and reverse engineer it to debug those modifications.
+
+This kit includes the C sources, headers, modifications and 33 table files
+from debrailler-ios 0ef596227fa4cfdb5b587f23996eb33804ba9e1b. It also
+includes the browser decoder modules, including the JS caller for Liblouis.
+Liblouis is a standalone WebAssembly module, loaded at runtime. It can be
+rebuilt independently of Swift, Rust, OpenCV, model files and the website.
+
+1. Unpack this archive. In the unpacked debrailler-liblouis folder, modify
+   Vendor/Liblouis/liblouis or Sources/BrailleTranslation/Resources/Tables.
+   Keep the C interface and UCS-4 width. Document modifications and dates.
+2. Install and activate Emscripten 4.0.21 from
+   https://github.com/emscripten-core/emsdk/releases/tag/4.0.21
+   using ./emsdk install 4.0.21 and ./emsdk activate 4.0.21, then source
+   emsdk_env.sh in the same shell. Use Linux x86_64, Bash and Python 3.
+3. Build and test a standalone replacement from this folder.
+
+   mkdir -p app/generated/decoder
+   bash louis.sh "$PWD" "$PWD/app/generated/decoder"
+   node --input-type=module -e '
+     import {translate} from "./app/engine/decoder/index.js"
+     console.log(await translate("⠃","englishContracted"))
+   '
+
+   The unmodified build prints "but" with Node 24.
+4. To use the replacement in your own site build, run the standard PWA
+   build, replace site/app/generated/decoder/louis.mjs and louis.wasm with
+   the two outputs in app/generated/decoder above, update this source kit
+   and notices for your changes, then run node tools/offline/build.mjs
+   to regenerate content hashes. Serve your local build and reinstall
+   the reader pack. A complete PWA rebuild stages the original library
+   again, so apply your replacement after that step.

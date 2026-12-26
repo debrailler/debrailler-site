@@ -8,7 +8,11 @@
     "test:browser": "playwright test",
     "format": "prettier --write .",
     "lint": "eslint . && prettier --check .",
-    "check": "npm run lint && npm test && npm run test:browser"
+    "check": "npm run lint && npm test && npm run test:browser",
+    "build:pwa": "node tools/inference/build.mjs && node tools/wasm/build.mjs && node tools/pwa/build.mjs",
+    "test:decoder": "node --test tools/wasm/test/decoder.test.mjs tools/wasm/test/browser.test.mjs",
+    "test:pwa": "playwright test --config tests/pwa/playwright.config.js",
+    "preview": "python3 tools/pwa/preview.py"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -16,6 +20,7 @@
     "@playwright/test": "1.61.1",
     "eslint": "10.12.0",
     "globals": "17.13.0",
+    "onnxruntime-web": "1.31.1",
     "prettier": "3.9.9"
   }
 }

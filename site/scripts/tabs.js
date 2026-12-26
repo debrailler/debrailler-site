@@ -13,6 +13,8 @@ export function setupTabs(root) {
       panels[position].inert = !active;
       panels[position].setAttribute("aria-hidden", String(!active));
     });
+    const link = root.querySelector(".open-app");
+    if (link) link.setAttribute("href", "app/#" + tabs[index].id.slice(4));
     if (moveFocus) tabs[index].focus();
   }
 

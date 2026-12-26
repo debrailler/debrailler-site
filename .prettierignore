@@ -1,3 +1,6 @@
 site/vendor/
 site/assets/
 package-lock.json
+site/app/generated/
+site/app/notices/*.txt
+tools/wasm/.build/

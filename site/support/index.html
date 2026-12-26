@@ -9,10 +9,10 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
     />
-    <title>Support · Debrailler for iPhone</title>
+    <title>Support · Debrailler web app</title>
     <meta
       name="description"
-      content="Learn to scan Braille pages, signs and packaging with Debrailler for iPhone, fix recognition and translation issues, and contact support."
+      content="Learn to scan Braille in your browser, add Debrailler to your Home Screen, prepare a reader for offline use and get help."
     />
     <link rel="canonical" href="https://debrailler.heyimjenya.dev/support/" />
     <link rel="icon" href="../assets/icons/BrailleD.png" />
@@ -29,48 +29,80 @@
     </header>
     <main class="frame">
       <h1 id="title" tabindex="-1">Support</h1>
-      <p>Scan an embossed page, sign or package with Debrailler on iPhone. Recognition and translation work offline.</p>
+      <p><a href="../app/">Open the web app</a> to read Braille in your browser. Your photos stay on your device.</p>
+      <h2>Set up offline scanning</h2>
+      <p>
+        While online, choose a reader and select <strong>Download</strong>. Wait until it says <strong>ready offline</strong>.
+        Each reader needs its own model. You can also choose <strong>Download &amp; translate</strong> when you review your
+        first photo. Try a scan before going offline and keep the photo you want to read on your device.
+      </p>
+      <p>
+        For quick access, choose <strong>Add to Home Screen</strong> or <strong>Install app</strong>. Follow your browser’s
+        instructions if installation is available. Open it from the new icon while connected and check that your reader is ready
+        there.
+      </p>
+      <p>
+        If a download stops or the app asks for it again, check your connection and free storage, then retry. Browsers can
+        remove cached files when space runs low. To free up space, choose the reader, select <strong>Remove</strong> and
+        confirm. Clearing site data removes all downloaded readers.
+      </p>
 
+      <h2>Set your preferences</h2>
+      <p>
+        Open <strong>Settings</strong> to choose the default reader, document page type and Braille code for new scans. Changing
+        the code on a result only changes that scan. Settings also lets you choose the interface language and theme, reduce
+        motion and manage offline readers. These preferences stay in your browser.
+      </p>
+      <h2>Choose a Braille code</h2>
+      <p>
+        The selected code applies to the whole scan. If another code looks likely, select <strong>Switch to</strong> to
+        translate the same cells again, or dismiss the suggestion. You can always choose a code manually, even for short signs.
+        Changing the interface language leaves the Braille code alone.
+      </p>
       <h2>Read a page</h2>
       <p>
-        Lay the sheet flat on a darker surface. Light it from the top edge so the dots cast small shadows. Choose
-        <strong>Document / Book Page</strong> and the page type. For a double-sided sheet, photograph each face separately.
+        Choose <strong>Document</strong>. Lay the sheet flat on a darker surface. Light it from the top edge so the dots cast
+        small shadows. Keep the camera parallel to the sheet and include all four corners. Turn the flash off. Open the book
+        icon for the <strong>Scan guide</strong>, also available offline.
       </p>
       <p>
-        Choose <strong>Scan with camera</strong>. Keep your phone parallel to the sheet and frame all four corners. Hold still
-        for automatic capture or tap the shutter. You can also choose <strong>Import from Photos</strong>. Check the dots,
-        adjust the corners if needed and tap <strong>Translate page</strong>. Auto checks upright and upside-down pages. For a
-        sideways photo, choose the correct quarter turn.
+        Under <strong>Page type</strong>, choose <strong>Single-sided</strong> for a sheet embossed on one side or
+        <strong>Double-sided</strong> if both sides are embossed. Photograph each face separately. If you’re unsure, leave
+        <strong>Not set</strong> selected.
       </p>
-
+      <p>
+        The reader checks for page edges on your device. Select <strong>Translate page</strong> to read the full photo. To
+        isolate one sheet, open <strong>Adjust corners</strong>. Check the suggested outline or choose
+        <strong>Preview outline</strong> if available. Make sure every line you want is inside.
+      </p>
+      <p>
+        Drag a handle, focus it and use the arrow keys, or open <strong>Fine adjustments</strong>. Select
+        <strong>Apply</strong> or <strong>Done</strong> to use those corners. To return to the full photo, choose
+        <strong>Reset</strong> and then <strong>Done</strong>. Select <strong>Translate page</strong> when you’re ready.
+      </p>
       <h2>Read a sign or package</h2>
       <p>
-        Choose <strong>Sign / Packaging</strong>. Face the label straight on and fit all the dots in the frame. Take or import a
-        photo. Check focus with <strong>Inspect photo</strong>, then tap <strong>Translate sign</strong>.
+        Choose <strong>Signs</strong>. Face the label straight on. Move close enough to see the individual dots while keeping
+        the entire line in the frame. Check for glare on shiny packaging. Choose the matching Braille code and select
+        <strong>Translate sign</strong>.
       </p>
-
       <h2>If the words look wrong</h2>
       <ul>
         <li>
-          If <strong>Raw Braille</strong> looks right, change <strong>Braille code</strong> under
-          <strong>Print translation</strong>. Match the original’s contracted or uncontracted code. To keep your choice, set
-          <strong>Default Braille code</strong> in Settings.
+          Compare the raw Braille with the original. If the dots look right, check the Braille code. Contracted and uncontracted
+          Braille can give different readings.
         </li>
         <li>
-          If the dots look wrong, retake the photo with less glare and sharper focus. For pages, choose
-          <strong>Review this photo again</strong> to check orientation and corners. Verify important readings against the
-          original.
+          If dots are missing or added, try another photo in sharper focus with light from a different angle. Use
+          <strong>Review photo</strong> to check the framing and rotation.
         </li>
-        <li>
-          For Chinese Braille, match the current or two-cell system. <strong>Pinyin fallback</strong> means the Simplified
-          Chinese character dictionary is unavailable.
-        </li>
+        <li>For Chinese Braille, choose the current or two-cell code. Both give Pinyin.</li>
+        <li>Verify important readings against the original.</li>
       </ul>
-
-      <h2>If the camera is off</h2>
+      <h2>If the camera is unavailable</h2>
       <p>
-        Import a photo or enable Debrailler in iPhone Settings under Privacy &amp; Security, then Camera. For offline imports,
-        download the original photo first.
+        Use <strong>Import photo</strong> to choose a picture already on your device. If the camera needs permission, check the
+        camera settings for your browser and this site.
       </p>
 
       <h2 id="contact" tabindex="-1">Get help</h2>
@@ -78,8 +110,8 @@
         <strong>Support email</strong> · <a href="mailto:efisher9680@gmail.com">efisher9680@gmail.com</a>
       </p>
       <p>
-        For help with a scan, include your iPhone model, iOS version, app version, scan subject and Braille code. Describe what
-        you expected and what happened. Leave out private photos, copied text and personal details.
+        For help with a scan, include your device, browser and version, reader and Braille code. Mention whether you were online
+        or offline. Describe what you expected and what happened. Leave out private photos, copied text and personal details.
       </p>
     </main>
     <footer class="frame">

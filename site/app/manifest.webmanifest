@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Debrailler",
+  "short_name": "Debrailler",
+  "description": "Read Braille on documents and signs on your device.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "../assets/icons/BrailleD.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/apple-touch-icon.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "./icons/maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

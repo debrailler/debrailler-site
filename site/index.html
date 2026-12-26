@@ -9,19 +9,19 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Debrailler – Offline Braille scanner for iPhone</title>
+    <title>Debrailler – Braille photo scanner for your browser</title>
     <meta
       name="description"
-      content="Debrailler turns photos of Braille on pages, signs and packaging into text. Preview the iPhone app’s offline scanning and support for six languages."
+      content="Debrailler reads Braille on pages, signs and packaging in your browser. Photos stay on your device. Scan offline after you download a reader’s model."
     />
     <link rel="canonical" href="https://debrailler.heyimjenya.dev/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Debrailler" />
     <meta property="og:url" content="https://debrailler.heyimjenya.dev/" />
-    <meta property="og:title" content="Debrailler – Offline Braille scanner for iPhone" />
+    <meta property="og:title" content="Debrailler – Braille photo scanner for your browser" />
     <meta
       property="og:description"
-      content="Debrailler turns photos of Braille on pages, signs and packaging into text. Preview the iPhone app’s offline scanning and support for six languages."
+      content="Debrailler reads Braille on pages, signs and packaging in your browser. Photos stay on your device. Scan offline after you download a reader’s model."
     />
     <meta property="og:image" content="https://debrailler.heyimjenya.dev/assets/images/debrailler-social.png" />
     <meta property="og:image:type" content="image/png" />
@@ -29,18 +29,18 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Debrailler for iPhone. The app reviews a photo of a Braille sign and translates the dots as 112."
+      content="Debrailler. Read Braille from a photo. An illustration shows an embossed sheet of Braille."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Debrailler – Offline Braille scanner for iPhone" />
+    <meta name="twitter:title" content="Debrailler – Braille photo scanner for your browser" />
     <meta
       name="twitter:description"
-      content="Debrailler turns photos of Braille on pages, signs and packaging into text. Preview the iPhone app’s offline scanning and support for six languages."
+      content="Debrailler reads Braille on pages, signs and packaging in your browser. Photos stay on your device. Scan offline after you download a reader’s model."
     />
     <meta name="twitter:image" content="https://debrailler.heyimjenya.dev/assets/images/debrailler-social.png" />
     <meta
       name="twitter:image:alt"
-      content="Debrailler for iPhone. The app reviews a photo of a Braille sign and translates the dots as 112."
+      content="Debrailler. Read Braille from a photo. An illustration shows an embossed sheet of Braille."
     />
     <script type="application/ld+json">
       {
@@ -90,7 +90,7 @@
       </button>
       <a class="menu-fallback" href="#navigation">Menu</a>
       <nav id="navigation" aria-label="Main" tabindex="-1">
-        <a href="#modes-title">Inside the app</a>
+        <a href="#modes-title">How it works</a>
         <a href="#scan-examples-title">Photos</a>
         <a href="#languages-title">Languages</a>
         <a href="#comparison-title">Results</a>
@@ -113,10 +113,10 @@
             Read Braille<br />
             from a photo
           </h1>
-          <p>Turn Braille on pages and signs into text, fully offline on your iPhone.</p>
-          <div class="download-row">
-            <a class="download" href="#store-title" aria-describedby="store-status">Download for iPhone</a>
-            <span aria-hidden="true">Preview only</span>
+          <p>Turn Braille on pages and signs into text right in your browser.</p>
+          <div class="app-links">
+            <a class="open-app" href="app/">Open the web app</a>
+            <span>No photo uploads</span>
           </div>
         </div>
         <div class="editor">
@@ -351,62 +351,76 @@ Hello, world!</textarea>
               <h3 class="walk-title">Signs</h3>
               <ol class="modes" role="list" aria-label="Reading a sign">
                 <li>
-                  <a
-                    class="step-visual"
-                    href="assets/images/sign-start.webp"
-                    aria-label="Enlarge the Sign and Packaging scanner screenshot"
-                  >
+                  <a class="step-visual" href="assets/images/sign-start.webp" aria-label="Enlarge screenshot: Choose Signs">
                     <img
                       src="assets/images/sign-start.webp"
-                      width="780"
-                      height="1688"
+                      width="936"
+                      height="2096"
                       loading="lazy"
                       decoding="async"
-                      alt="Debrailler with Sign / Packaging selected and options to scan or import a photo."
+                      alt="Signs is selected. The reader is ready offline, with options to take or import a photo."
                     />
                   </a>
                   <span class="step-number" aria-hidden="true"><span>1</span></span>
                   <div>
-                    <h3>Choose a sign</h3>
-                    <p>Select Sign / Packaging. Take a photo or import one from Photos.</p>
+                    <h3>Choose Signs</h3>
+                    <p>For a sign or package, take a photo or import one from your device.</p>
                   </div>
                 </li>
                 <li>
-                  <a class="step-visual" href="assets/images/sign-review.webp" aria-label="Enlarge the photo review screenshot">
+                  <a class="step-visual" href="assets/images/sign-review.webp" aria-label="Enlarge screenshot: Check the dots">
                     <img
                       src="assets/images/sign-review.webp"
-                      width="780"
-                      height="1688"
+                      width="936"
+                      height="2096"
                       loading="lazy"
                       decoding="async"
-                      alt="The review screen shows the number 112 with four Braille cells beneath it."
+                      alt="The photo preview shows four Braille cells on a museum façade. English (uncontracted) is selected."
                     />
                   </a>
                   <span class="step-number" aria-hidden="true"><span>2</span></span>
                   <div>
                     <h3>Check the dots</h3>
-                    <p>Keep the full line in focus. Tap Translate sign to read it offline.</p>
+                    <p>Keep the full line in focus. Choose a Braille code and select <strong>Translate sign</strong>.</p>
                   </div>
                 </li>
                 <li>
-                  <a class="step-visual" href="assets/images/sign-result.webp" aria-label="Enlarge the translation screenshot">
+                  <a class="step-visual" href="assets/images/sign-result.webp" aria-label="Enlarge screenshot: Read the sign">
                     <img
                       src="assets/images/sign-result.webp"
-                      width="780"
-                      height="1688"
+                      width="936"
+                      height="2096"
                       loading="lazy"
                       decoding="async"
-                      alt="Debrailler reads 112. Raw Braille shows the number indicator and the three digits."
+                      alt="The translation reads mate. Raw Braille is expanded below the text and shows all four cells."
                     />
                   </a>
                   <span class="step-number" aria-hidden="true"><span>3</span></span>
                   <div>
-                    <h3>Read the result</h3>
-                    <p>The sign reads <i>112</i>. Copy or share the text or the Braille.</p>
+                    <h3>Read the sign</h3>
+                    <p>The sign reads <i>mate</i>. Open <strong>Raw Braille</strong> to see all four cells.</p>
                   </div>
                 </li>
               </ol>
-              <p class="screen-note">Select a screen to enlarge it. Sign photo by Immanuel Giel, Wikimedia Commons (CC0).</p>
+              <p class="screen-note">
+                Select a screen to enlarge it. National Museum of Australia photo by
+                <a
+                  href="https://commons.wikimedia.org/wiki/File:NationalMuseumOfAustraliaBrailleOnExteriorPanelsMate.jpg"
+                  rel="external noopener noreferrer"
+                  target="_blank"
+                  aria-describedby="new-tab"
+                  >AYArktos</a
+                >
+                ·
+                <a
+                  href="https://creativecommons.org/licenses/by-sa/2.5/"
+                  rel="license external noopener noreferrer"
+                  target="_blank"
+                  aria-describedby="new-tab"
+                  >CC BY-SA 2.5</a
+                >
+                · Resized.
+              </p>
             </div>
             <div class="walk" id="walk-document" role="group" aria-labelledby="tab-document">
               <h3 class="walk-title">Document</h3>
@@ -415,74 +429,77 @@ Hello, world!</textarea>
                   <a
                     class="step-visual"
                     href="assets/images/document-start.webp"
-                    aria-label="Enlarge the Document scanner screenshot"
+                    aria-label="Enlarge screenshot: Choose Document"
                   >
                     <img
                       src="assets/images/document-start.webp"
-                      width="780"
-                      height="1688"
+                      width="936"
+                      height="2096"
                       loading="lazy"
                       decoding="async"
-                      alt="Debrailler with Document / Book Page selected and options to scan or import a photo."
+                      alt="Document is selected. The reader is ready offline, with options to take or import a photo."
                     />
                   </a>
                   <span class="step-number" aria-hidden="true"><span>1</span></span>
                   <div>
-                    <h3>Choose a page</h3>
-                    <p>Select Document / Book Page. Take a photo or import one from Photos.</p>
+                    <h3>Choose Document</h3>
+                    <p>Take a photo of an embossed page or import one from your device.</p>
                   </div>
                 </li>
                 <li>
                   <a
                     class="step-visual"
                     href="assets/images/document-review.webp"
-                    aria-label="Enlarge the page review screenshot"
+                    aria-label="Enlarge screenshot: Frame the page"
                   >
                     <img
                       src="assets/images/document-review.webp"
-                      width="780"
-                      height="1688"
+                      width="936"
+                      height="2096"
                       loading="lazy"
                       decoding="async"
-                      alt="The review screen shows an embossed page on a wooden table, with the top sheet outlined."
+                      alt="The outline frames a Braille exercise on a stack of pages."
                     />
                   </a>
                   <span class="step-number" aria-hidden="true"><span>2</span></span>
                   <div>
-                    <h3>Check the page</h3>
-                    <p>Frame the top sheet with Adjust corners. Tap Translate page.</p>
+                    <h3>Frame the page</h3>
+                    <p>
+                      Read the full photo or review the outline in <strong>Adjust corners</strong>. Choose a Braille code, then
+                      select <strong>Translate page</strong>.
+                    </p>
                   </div>
                 </li>
                 <li>
                   <a
                     class="step-visual"
                     href="assets/images/document-result.webp"
-                    aria-label="Enlarge the translated page screenshot"
+                    aria-label="Enlarge screenshot: Read the text"
                   >
                     <img
                       src="assets/images/document-result.webp"
-                      width="780"
-                      height="1688"
+                      width="936"
+                      height="2096"
                       loading="lazy"
                       decoding="async"
-                      alt="The result shows the Russian alphabet and a short exercise, with Raw Braille expanded below."
+                      alt="The Russian translation shows eight lines starting with the alphabet and a Copy text button."
                     />
                   </a>
                   <span class="step-number" aria-hidden="true"><span>3</span></span>
                   <div>
-                    <h3>Read the page</h3>
-                    <p>Read the Russian alphabet exercise. Copy the text or the Braille.</p>
+                    <h3>Read the text</h3>
+                    <p>The page starts with the Russian alphabet. Copy the text or the Braille.</p>
                   </div>
                 </li>
               </ol>
               <p class="screen-note">
-                Select a screen to enlarge it. The Document reader uses a project photo of a Braille exercise on a wooden table.
+                Select a screen to enlarge it. Project photo of a Russian Braille exercise on a wooden table.
               </p>
             </div>
           </div>
-          <div class="download-row">
-            <a class="download" href="#store-title" aria-describedby="store-status">Download for iPhone</a>
-            <span aria-hidden="true">Preview only</span>
+          <div class="app-links">
+            <a class="open-app" href="app/">Open the web app</a
+            ><span>For your first scan, choose Download &amp; translate once per reader. Then you can scan offline.</span>
           </div>
         </div>
       </section>
@@ -574,7 +591,7 @@ Hello, world!</textarea>
                 <p class="read-label">Russian · Excerpt</p>
                 <p class="read-text" lang="ru">алфавит</p>
                 <p class="read-dots"><span class="sr">Raw Braille </span>⠁⠇⠋⠁⠺⠊⠞</p>
-                <p class="photo-credit">Project photo · iOS simulator</p>
+                <p class="photo-credit">Project photo · Web app</p>
               </figcaption>
             </figure>
             <figure class="photo-slide" id="photo-canberra" aria-labelledby="title-canberra">
@@ -665,15 +682,15 @@ Hello, world!</textarea>
       <section class="principles" aria-label="Privacy and source code">
         <div class="frame">
           <div>
-            <h2>Private on your iPhone</h2>
+            <h2>Private in your browser</h2>
             <p>
-              Scanning and translation work entirely offline. Debrailler never uploads your photos or text. The app collects no
-              data or telemetry.
+              Your browser reads the dots and translates them on your device. Debrailler never uploads your photos or text and
+              sends no telemetry.
             </p>
           </div>
           <div>
             <h2>Source code</h2>
-            <p>Debrailler for iPhone uses the MIT license.</p>
+            <p>The site code uses the MIT license. The models and libraries have their own licenses.</p>
             <a
               class="github"
               href="https://github.com/debrailler"
@@ -694,16 +711,17 @@ Hello, world!</textarea>
             <em>six languages</em>
           </h2>
           <p>
-            <strong>Both readers are language-agnostic.</strong>
-            They read the raised dots first. Debrailler then translates the six-dot cells using your saved Braille code.
+            <strong>Both readers start with the dots.</strong>
+            They group the dots into six-dot cells. The Braille code you choose tells Debrailler how to read those cells as
+            text.
           </p>
           <p>
-            Debrailler can automatically detect a likely language and suggest a different code. Tap the suggestion to switch for
-            this scan. For short or ambiguous labels, you can choose the code yourself.
+            For example, the cell ⠃ (dots 1 and 2) stands for <i>b</i> in uncontracted English. On its own in contracted
+            English, it means <i>but</i>.
           </p>
         </div>
         <div>
-          <table aria-label="Examples from the app’s Braille translation tests">
+          <table aria-label="Examples of Braille codes">
             <thead>
               <tr>
                 <th scope="col">Language</th>
@@ -745,34 +763,26 @@ Hello, world!</textarea>
             </tbody>
           </table>
           <p class="language-note">
-            English (UEB) and French support contracted and uncontracted Braille. German supports uncontracted and partially
-            contracted Braille. Russian uses literary Braille and Spanish uses Grade 1.
+            The English and French examples use contracted Braille. The German example uses partially contracted Braille. All
+            three languages also support uncontracted Braille.
           </p>
           <p class="language-note">
-            Current and two-cell Chinese Braille translate to Pinyin. Simplified Chinese characters require the optional Jieba
-            dictionary.
+            Russian uses literary Braille and Spanish uses Grade 1. Both current and two-cell Chinese Braille translate to
+            Pinyin.
           </p>
         </div>
       </section>
-      <section class="store" aria-labelledby="store-title" data-app-store-url="">
+      <section class="install" aria-labelledby="install-title">
         <div class="frame">
           <img src="assets/icons/BrailleD.png" alt="" width="76" height="76" loading="lazy" />
           <div>
-            <h2 id="store-title" tabindex="-1">Debrailler for iPhone</h2>
-            <p>Read Braille on pages and signs, even offline.</p>
+            <h2 id="install-title">Take Debrailler offline</h2>
+            <p>
+              Download your reader’s model while online, then scan offline. For quick access, add the web app to your Home
+              Screen.
+            </p>
           </div>
-          <div class="store-action">
-            <button type="button" disabled aria-describedby="store-status">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5" />
-              </svg>
-              <span>
-                Download on the
-                <strong>App Store</strong>
-              </span>
-            </button>
-            <p id="store-status">Preview only. Downloads are not yet available.</p>
-          </div>
+          <a class="open-app" href="app/">Open the web app</a>
         </div>
       </section>
       <section class="comparison" id="comparison" aria-labelledby="comparison-title">
@@ -791,8 +801,9 @@ Hello, world!</textarea>
           </a>
         </div>
         <p id="measure">
-          Paired offline runs on identical inputs. Debrailler rows are highlighted, a green check marks the higher score in each
-          pair, a yellow dash marks a tie, and bold parameter counts mark the smaller model.
+          These research benchmarks compare readers offline using the same photos. Results in the web app can vary with the
+          model, device and photo. Debrailler rows are highlighted, a green check marks the higher score in each pair, a yellow
+          dash marks a tie, and bold parameter counts mark the smaller model.
         </p>
         <table class="scores" role="table" aria-labelledby="comparison-title" aria-describedby="measure">
           <thead role="rowgroup">
@@ -1021,8 +1032,9 @@ Hello, world!</textarea>
             <span class="callout-badge">Two examples · 20 Dec 2026</span>
           </div>
           <p class="callout-intro">
-            Debrailler read each page offline in under a second. ChatGPT with Python took minutes, matched Debrailler’s print
-            accuracy in Russian and needed three fewer edits in English.
+            In these two tests, Debrailler v4 on iPhone read each page offline in under a second. Browser timings can differ.
+            ChatGPT with Python took minutes, matched Debrailler’s print accuracy in Russian and needed three fewer edits in
+            English.
           </p>
           <div class="callout-controls" hidden>
             <div class="callout-tabs" role="tablist" aria-label="Single-page comparison examples">
@@ -1044,7 +1056,7 @@ Hello, world!</textarea>
           <div class="callout-panels">
             <div class="callout-panel" role="group" tabindex="0" id="example-ru" aria-labelledby="tab-example-ru">
               <p class="example-context">
-                27 lines, 687 Braille cells, 800 print characters. The app’s time includes automatic corner detection.
+                27 lines, 687 Braille cells, 800 print characters. The iPhone time includes automatic corner detection.
               </p>
               <table class="mini-scores" role="table" aria-labelledby="tab-example-ru">
                 <thead role="rowgroup">
@@ -1232,8 +1244,8 @@ Hello, world!</textarea>
               <div>
                 <h3><span aria-hidden="true">01</span>Light the page</h3>
                 <p>
-                  Choose <strong>Document / Book Page</strong>. Lay the sheet flat on a dark surface. Shine a lamp from the top
-                  edge so the dots cast small shadows.
+                  Choose <strong>Document</strong>. Lay the sheet flat on a dark surface. Shine a lamp from the top edge so the
+                  dots cast small shadows.
                 </p>
               </div>
             </li>
@@ -1244,8 +1256,8 @@ Hello, world!</textarea>
               <div>
                 <h3><span aria-hidden="true">02</span>Fit all four corners</h3>
                 <p>
-                  Keep your phone parallel to the page. Hold still for auto capture or tap the shutter. Adjust the corners in
-                  the preview if needed.
+                  Hold the camera parallel to the sheet. Leave a little space around all four edges and check that the dots look
+                  sharp.
                 </p>
               </div>
             </li>
@@ -1256,8 +1268,8 @@ Hello, world!</textarea>
               <div>
                 <h3><span aria-hidden="true">03</span>For signs and boxes</h3>
                 <p>
-                  Choose <strong>Sign / Packaging</strong> instead. Face the dots straight on. Move closer until the whole line
-                  looks sharp, then tap the shutter.
+                  Choose <strong>Signs</strong>. Face the label straight on. Move close enough to see the dots and keep the
+                  whole line in the frame.
                 </p>
               </div>
             </li>
@@ -1268,17 +1280,17 @@ Hello, world!</textarea>
               <div>
                 <h3><span aria-hidden="true">04</span>Check the result</h3>
                 <p>
-                  Check the focus before you translate. Choose the matching Braille code. Compare the text with the raw cells
-                  before you copy or share it.
+                  Choose the Braille code that matches the original. Compare the text with the raw Braille cells, especially for
+                  names and numbers.
                 </p>
               </div>
             </li>
           </ol>
           <div class="guide-foot">
-            <p><strong>Already have a photo?</strong> Choose a reader and tap <strong>Import from Photos</strong>.</p>
+            <p><strong>Already have a photo?</strong> <a href="app/">Open the web app</a> and choose a photo on your device.</p>
             <p>
-              <strong>No connection?</strong> Your iPhone scans and translates offline. Debrailler doesn’t upload your photos or
-              text.
+              <strong>No connection?</strong> You can scan offline once the app and your reader’s model are saved in this
+              browser.
             </p>
           </div>
         </div>

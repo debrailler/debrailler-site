@@ -14,9 +14,9 @@ The modules in `site/scripts/demo/` handle playback, input and the SVG view. `re
 
 Typing keeps the camera at the full view and raises only newly added dots with a shorter 320 ms rise and staggered starts. Neither schedule changes the order of the recognition data. WebGL stops requesting frames when the surface settles. Reduced motion and devices without WebGL use the completed static SVG.
 
-## Screenshot walkthroughs
+## Reader walkthroughs
 
-The walkthrough starts with Signs. Choose Document or Signs to switch between the two sequences. Selection stays put until you change it. Use Left, Right, Home or End to change tabs. Each numbered step opens a larger screenshot. The gallery uses the same dialog. Escape or Close returns focus to the image control. The full-size link opens the original file. The inactive sequence keeps its place in the layout but leaves the reading and tab order. Without JavaScript, both sequences appear in full.
+The walkthrough starts with Signs. Choose Document or Signs to switch between the two sequences. Selection stays put until you change it. Use Left, Right, Home or End to change tabs. Each numbered step opens a larger web app screenshot. **Open the web app** goes straight to the photo reader in the same tab. The gallery uses the same dialog. Escape or Close returns focus to the image control. The full-size link opens the original file. The inactive sequence keeps its place in the layout but leaves the reading and tab order. Without JavaScript, both sequences appear in full.
 
 ## Manual review
 
