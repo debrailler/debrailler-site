@@ -9,9 +9,9 @@
     "format": "prettier --write .",
     "lint": "eslint . && prettier --check .",
     "check": "npm run lint && npm test && npm run test:browser",
-    "build:pwa": "node tools/inference/build.mjs && node tools/wasm/build.mjs && node tools/offline/build.mjs",
+    "build:pwa": "node tools/inference/build.mjs && node tools/wasm/build.mjs && node tools/pwa/build.mjs",
     "test:pwa": "playwright test --config tests/pwa/playwright.config.js",
-    "preview": "python3 -m http.server 4173 --bind 127.0.0.1 --directory site"
+    "preview": "python3 tools/pwa/preview.py"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -1,0 +1,130 @@
+import { test, expect } from "@playwright/test";
+import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { choose, fixtures, gpu, preview, scan } from "./preview.js";
+
+async function install(page, reader) {
+  await choose(page, reader);
+  await page.locator("#prepare").click();
+  await expect(page.locator("#readiness")).toContainText("ready offline");
+  const info = await page.evaluate(async (mode) => {
+    const { getStatus } = await import("/app/reader.js");
+    return getStatus(mode);
+  }, reader);
+  expect(info.backend).toBe(gpu ? "webgpu" : "wasm");
+  expect(info.cachedBytes).toBe(info.bytes);
+  console.log("Verified pack", reader, info);
+}
+
+test("open from the website, install two packs, then relaunch without a server", async () => {
+  const app = await preview();
+  try {
+    let page = await app.open();
+    await expect(page.locator("#install")).toBeVisible();
+    expect(app.downloads).toEqual([]);
+    await install(page, "document");
+    expect(app.downloads).toContain("printed.onnx");
+    expect(app.downloads).toContain("ort.wasm.min.mjs");
+    expect(app.downloads).toContain("ort-wasm-simd-threaded.wasm");
+    expect(app.downloads.some((f) => /stage1|hybrid|factorized/.test(f))).toBe(false);
+    expect(app.downloads.some((f) => /asyncify|webgpu|jsep|jspi/.test(f))).toBe(gpu);
+    const doc = await scan(page, "document");
+    expect(doc.text.toLowerCase()).toContain("алфавит");
+    await page.locator("#again").click();
+    await install(page, "signs");
+    expect(app.downloads.filter((f) => f.endsWith(".onnx")).sort()).toEqual([
+      "factorized.onnx",
+      "hybrid.onnx",
+      "printed.onnx",
+      "stage1.onnx",
+    ]);
+    expect(new Set(app.downloads).size).toBe(app.downloads.length);
+    const sign = await scan(page, "signs");
+    expect(sign.text.toLowerCase()).toBe("mate");
+    expect(sign.cells).toBe("⠍⠁⠞⠑");
+    const count = app.downloads.length;
+    page = await app.open(true);
+    await expect(page.locator("#readiness")).toContainText("ready offline");
+    for (const [reader, expected] of [
+      ["document", doc],
+      ["signs", sign],
+    ]) {
+      const actual = await scan(page, reader);
+      expect(actual.cells === expected.cells && actual.text === expected.text).toBe(true);
+      await page.locator("#again").click();
+    }
+    await page.locator("#remove").click();
+    await page.locator("#delete").click();
+    await expect(page.locator("#readiness")).toContainText("needs a connection");
+    await choose(page, "document");
+    await expect(page.locator("#readiness")).toContainText("ready offline");
+    const cropped = await scan(page, "document", true);
+    expect(cropped.cells.split("\n").length).toBe(8);
+    expect(cropped.text.toLowerCase()).toContain("алфавит");
+    expect(app.downloads.length).toBe(count);
+    await page.locator('a[href="./notices/"]').click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("licenses");
+    for (const link of await page.getByRole("link").all()) {
+      // Exclude the app's index navigation alias when checking file bodies.
+      const href = await link.getAttribute("href");
+      if (href !== "../")
+        expect(await page.evaluate(async (url) => (await fetch(url)).ok, href)).toBe(true);
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+// Share a lossless, browser-decoded image with native Core. No test frame or
+// transcript is written to a log, screenshot, trace or web server.
+async function nativeReference(page) {
+  const input = (await readFile(fixtures.document)).toString("base64");
+  const png = await page.evaluate(async (base64) => {
+    const img = await globalThis.createImageBitmap(new Blob([Uint8Array.fromBase64(base64)]));
+    const canvas = new globalThis.OffscreenCanvas(img.width, img.height);
+    canvas.getContext("2d").drawImage(img, 0, 0);
+    img.close();
+    return new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer()).toBase64();
+  }, input);
+  return new Promise((resolve, reject) => {
+    const child = execFile(
+      process.env.PWA_PYTHON || "python3",
+      ["-B", "tests/pwa/native.py"],
+      { timeout: 300_000 },
+      (error, stdout) => (error ? reject(error) : resolve(JSON.parse(stdout))),
+    );
+    child.stdin.end(Buffer.from(png, "base64"));
+  });
+}
+
+function edits(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 0; i < a.length; i++) {
+    let diagonal = row[0];
+    row[0]++;
+    for (let j = 0; j < b.length; j++) {
+      const cost = Number(a[i] !== b[j]);
+      const old = row[j + 1];
+      row[j + 1] = Math.min(row[j] + 1, old + 1, diagonal + cost);
+      diagonal = old;
+    }
+  }
+  return row[b.length];
+}
+
+test("paired Linux Core and Liblouis reference on the same document", async () => {
+  test.skip(!process.env.DEBRAILLER_RC2, "Set the private RC2 and iOS paths for native parity.");
+  const app = await preview();
+  try {
+    const page = await app.open();
+    const [expected, actual] = await Promise.all([nativeReference(page), scan(page, "document")]);
+    const { tiles, opencv, rgba } = expected;
+    expect(rgba).toBe("2117ffdd0aa9d7361048c7f9aa33b385ecf990043e641f9704af482f47d6aaba");
+    const raw = edits(actual.cells, expected.cells);
+    const text = edits(actual.text, expected.text);
+    console.log("Native reference", { tiles, opencv, rgba, raw, text });
+    expect({ raw, text }).toEqual({ raw: 0, text: 0 });
+  } finally {
+    await app.close();
+  }
+});
