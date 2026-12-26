@@ -15,6 +15,10 @@
     <link rel="icon" href="../assets/icons/BrailleD.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preload" href="../assets/fonts/sans.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="../assets/fonts/sans-bold.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="../assets/fonts/book.ttf" as="font" type="font/ttf" crossorigin />
+    <script src="./ui/appearance.js"></script>
     <link rel="stylesheet" href="../styles/base.css" />
     <link rel="stylesheet" href="./ui/reader.css" />
     <script type="module" src="./ui/main.js"></script>
@@ -32,12 +36,20 @@
         </svg>
         <span>Add to Home Screen</span>
       </button>
+      <button id="preferences" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M9.4 4.2 10 2h4l.6 2.2 2 1.2 2.25-.6 2 3.4-1.7 1.7v4.2l1.7 1.7-2 3.4-2.25-.6-2 1.2L14 22h-4l-.6-2.2-2-1.2-2.25.6-2-3.4 1.7-1.7V9.9l-1.7-1.7 2-3.4 2.25.6z"
+          />
+          <circle cx="12" cy="12" r="3.4" />
+        </svg>
+      </button>
     </header>
     <main>
       <h1 id="title" tabindex="-1">Read Braille</h1>
       <p id="startup">Opening the reader… If it doesn’t open, enable JavaScript and reload with an internet connection.</p>
       <div id="reader" hidden>
-        <fieldset id="mode">
+        <fieldset id="mode" class="segments">
           <legend class="sr">Choose a reader</legend>
           <label
             ><input type="radio" name="reader" value="document" checked />
@@ -57,14 +69,13 @@
           </label>
         </fieldset>
         <div id="visual">
-          <div id="art" aria-hidden="true">
-            <div class="paper"><div id="dots"></div></div>
-          </div>
+          <div id="art" aria-hidden="true"></div>
           <div id="review" hidden>
             <div id="surface">
               <canvas id="preview" width="1" height="1" role="img" aria-label="Photo preview"></canvas>
               <div id="outline" hidden>
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path fill-rule="evenodd" />
                   <polygon vector-effect="non-scaling-stroke" />
                 </svg>
               </div>
@@ -78,28 +89,49 @@
               </button>
             </div>
             <div id="corners" hidden>
-              <p id="corner-help">Drag a corner to the page edge, or select it and use the arrow keys or buttons.</p>
-              <div class="row">
-                <select id="corner" aria-label="Page corner">
-                  <option>Top left</option>
-                  <option>Top right</option>
-                  <option>Bottom right</option>
-                  <option>Bottom left</option>
-                </select>
+              <p id="corner-help">Drag the corners to the page edges.</p>
+              <div class="row" id="crop-actions">
+                <button id="undo-crop">Cancel</button>
                 <button id="reset-corners">Reset</button>
                 <button id="done">Done</button>
               </div>
-              <div class="row" id="moves">
-                <button aria-label="Move left" data-key="ArrowLeft">←</button>
-                <button aria-label="Move up" data-key="ArrowUp">↑</button>
-                <button aria-label="Move down" data-key="ArrowDown">↓</button>
-                <button aria-label="Move right" data-key="ArrowRight">→</button>
-              </div>
-              <p role="status" id="position"></p>
+              <details id="precision">
+                <summary>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7h8m4 0h6M3 17h3m4 0h11M11 4v6h4V4zM6 14v6h4v-6z" /></svg
+                  >Fine adjustments
+                </summary>
+                <div id="fine-controls">
+                  <span class="picker"
+                    ><select id="corner" aria-label="Page corner">
+                      <option value="tl">Top left</option>
+                      <option value="tr">Top right</option>
+                      <option value="br">Bottom right</option>
+                      <option value="bl">Bottom left</option>
+                    </select></span
+                  >
+                  <div id="moves">
+                    <button aria-label="Move left" data-key="ArrowLeft">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></button
+                    ><button aria-label="Move up" data-key="ArrowUp">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></button
+                    ><button aria-label="Move down" data-key="ArrowDown">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></button
+                    ><button aria-label="Move right" data-key="ArrowRight">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+                    </button>
+                  </div>
+                </div>
+              </details>
+              <p class="sr" id="keys">Use arrow keys or open Fine adjustments for step controls.</p>
+              <p class="sr" role="status" id="position"></p>
             </div>
           </div>
         </div>
-        <p id="hint"></p>
+        <p id="hint">
+          <span>Frame the whole embossed page. Light from one side helps the dots stand out.</span
+          ><span>Move close to the sign or packaging. Keep the whole line of dots in focus.</span>
+        </p>
         <div id="actions">
           <div id="capture">
             <input type="file" id="camera" accept="image/*" capture="environment" hidden />
@@ -123,7 +155,7 @@
           </div>
           <div id="translation" hidden>
             <label for="code">Braille code</label>
-            <select id="code"></select>
+            <span class="picker"><select id="code"></select></span>
             <button class="primary" id="scan" aria-describedby="readiness">Translate page</button>
           </div>
           <button id="suggest" hidden></button>
@@ -138,29 +170,49 @@
           <div id="print">
             <p id="text" dir="auto"></p>
             <div class="row">
-              <button data-copy="text">Copy text</button><button data-share="text" hidden>Share text</button>
+              <button data-copy="text">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <g>
+                    <rect x="8" y="8" width="12" height="13" rx="2.5" />
+                    <path d="M15 5V4a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h.5" />
+                  </g>
+                  <path d="m4.5 12 5 5 10-11" /></svg
+                >Copy text</button
+              ><button data-share="text" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 10H3v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V10h-2M12 14V3m-5 5 5-5 5 5" /></svg
+                >Share text
+              </button>
             </div>
           </div>
           <details id="raw">
             <summary>Raw Braille</summary>
             <p id="cells" dir="ltr"></p>
             <div class="row">
-              <button data-copy="cells">Copy Braille</button><button data-share="cells" hidden>Share Braille</button>
+              <button data-copy="cells">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <g>
+                    <rect x="8" y="8" width="12" height="13" rx="2.5" />
+                    <path d="M15 5V4a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h.5" />
+                  </g>
+                  <path d="m4.5 12 5 5 10-11" /></svg
+                >Copy Braille</button
+              ><button data-share="cells" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 10H3v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V10h-2M12 14V3m-5 5 5-5 5 5" /></svg
+                >Share Braille
+              </button>
             </div>
           </details>
           <p id="feedback" role="status"></p>
+          <p class="sr" role="status" aria-atomic="true" id="copy-feedback"></p>
         </div>
         <div id="next" hidden>
           <button id="edit">Review photo</button>
           <button id="again" class="primary">New scan</button>
         </div>
-        <div id="busy" hidden>
-          <progress aria-label="Reader progress" aria-describedby="status"></progress>
-          <p id="patience" hidden>Keep this tab open. Large pages can take a few minutes.</p>
-          <button id="cancel" aria-describedby="status">Cancel</button>
-        </div>
       </div>
-      <p id="status" role="status" aria-atomic="true"></p>
+      <p id="status" role="status" class="sr" aria-atomic="true"></p>
       <p id="error" role="alert" tabindex="-1"></p>
     </main>
     <footer>
@@ -171,6 +223,89 @@
       <p>Photos stay on this device. No account needed.</p>
       <a href="./notices/">Licenses</a>
     </footer>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <div class="settings-bar">
+        <button type="button" id="back" aria-label="Back to reader" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <h2 id="settings-title">Settings</h2>
+      </div>
+      <p id="save-warning" role="status" hidden>Browser storage is unavailable. Changes apply to this tab only.</p>
+      <section aria-labelledby="defaults-title">
+        <h3 id="defaults-title">New scans</h3>
+        <label for="default-reader">Default reader</label>
+        <span class="picker"
+          ><select id="default-reader">
+            <option value="document">Document</option>
+            <option value="signs">Signs</option>
+          </select></span
+        >
+        <label for="default-code">Default Braille code</label>
+        <span class="picker"><select id="default-code"></select></span>
+        <p>Changing the code on a result applies only to that scan.</p>
+      </section>
+      <section aria-labelledby="display-title">
+        <h3 id="display-title">Appearance</h3>
+        <fieldset id="themes">
+          <legend>Theme</legend>
+          <div class="segments">
+            <label><input type="radio" name="theme" value="system" /><span>System</span></label>
+            <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
+            <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+          </div>
+        </fieldset>
+        <label for="language">Interface language</label>
+        <span class="picker"
+          ><select id="language">
+            <option value="system">System</option>
+            <option value="en" lang="en">English</option>
+            <option value="ru" lang="ru">Русский</option>
+            <option value="de" lang="de">Deutsch</option>
+            <option value="zh" lang="zh-Hans">简体中文</option>
+          </select></span
+        >
+        <label class="toggle"><input type="checkbox" role="switch" id="reduce" />Reduce motion</label>
+      </section>
+      <section aria-labelledby="downloads-title">
+        <h3 id="downloads-title">Offline readers</h3>
+        <p class="storage-note">Both readers share files. Sizes show the remaining download.</p>
+        <div class="storage" data-pack="document">
+          <div>
+            <strong>Document</strong>
+            <p id="document-state" role="status"></p>
+          </div>
+          <button aria-describedby="document-state" hidden></button>
+        </div>
+        <div class="storage" data-pack="signs">
+          <div>
+            <strong>Signs</strong>
+            <p id="signs-state" role="status"></p>
+          </div>
+          <button aria-describedby="signs-state" hidden></button>
+        </div>
+        <p id="storage-lock" hidden>Finish your scan to manage downloads.</p>
+        <p id="storage-error" role="alert"></p>
+      </section>
+      <section aria-labelledby="about-title">
+        <h3 id="about-title">About Debrailler</h3>
+        <p>Your preferences and offline readers stay in this browser. Debrailler keeps no scan history.</p>
+        <div class="resources">
+          <a href="./notices/index.html" target="_blank" rel="noopener noreferrer" aria-describedby="link-note"
+            >Credits and licenses</a
+          >
+          <a href="../privacy/" target="_blank" rel="noopener noreferrer" aria-describedby="link-note">Privacy</a>
+          <a href="../support/" target="_blank" rel="noopener noreferrer" aria-describedby="link-note">Support</a>
+        </div>
+        <p>Privacy and Support require an internet connection.</p>
+        <p class="sr" id="link-note">Opens in a new tab.</p>
+      </section>
+    </dialog>
+    <dialog id="busy" aria-labelledby="phase">
+      <p id="phase" role="status" aria-atomic="true"></p>
+      <progress aria-label="Reader progress" aria-describedby="phase"></progress>
+      <p id="patience" hidden>Keep this tab open. Large pages can take a few minutes.</p>
+      <button id="cancel">Cancel</button>
+    </dialog>
     <dialog id="confirm" aria-labelledby="confirm-title">
       <h2 id="confirm-title">Remove offline reader?</h2>
       <p>You’ll need to download this reader again before using it offline.</p>
@@ -188,7 +323,7 @@
       <p role="status" id="guidance"></p>
       <div class="row">
         <button id="close-camera" autofocus>Cancel</button>
-        <button id="light" aria-pressed="false" hidden>Light</button>
+        <button id="light" aria-pressed="false" hidden>Flashlight</button>
         <button class="primary" id="shutter">Take photo</button>
       </div>
     </dialog>

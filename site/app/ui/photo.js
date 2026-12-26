@@ -1,3 +1,4 @@
+import { t } from "./language.js";
 const byId = (id) => document.getElementById(id);
 const canvas = byId("preview");
 const surface = byId("surface");
@@ -14,6 +15,7 @@ const fullFrame = [
 ];
 let rotation = 0;
 let corners = null;
+let previous = null;
 let documentMode = true;
 
 // Read browser-oriented dimensions before requesting a downscaled bitmap.
@@ -87,30 +89,40 @@ export function selectMode(mode) {
 function edit(open) {
   adjust.setAttribute("aria-expanded", String(open));
   panel.hidden = !open;
+  byId("toolbar").hidden = open;
+  if (open) previous = corners;
+  else byId("precision").open = false;
   paint();
 }
 
 function paint() {
   surface.style.setProperty("--ratio", canvas.width / canvas.height);
-  canvas.setAttribute("aria-label", "Photo preview, rotated " + rotation + " degrees clockwise");
+  canvas.setAttribute(
+    "aria-label",
+    t("Photo preview, rotated {angle}° clockwise", { angle: rotation }),
+  );
   const frame = corners || fullFrame;
   outline.hidden = !documentMode || (!corners && panel.hidden);
-  polygon.setAttribute("points", frame.map(({ x, y }) => [100 * x, 100 * y].join(",")).join(" "));
+  const points = frame.map(({ x, y }) => [100 * x, 100 * y].join(",")).join(" ");
+  polygon.setAttribute("points", points);
+  outline.querySelector("path").setAttribute("d", "M0 0H100V100H0ZM" + points + "Z");
   const selected = selector.selectedIndex;
   handles.forEach((handle, i) => {
     handle.hidden = panel.hidden;
+    handle.setAttribute(
+      "aria-label",
+      t(["Top left corner", "Top right corner", "Bottom right corner", "Bottom left corner"][i]),
+    );
     handle.style.left = frame[i].x * 100 + "%";
     handle.style.top = frame[i].y * 100 + "%";
     handle.setAttribute("aria-pressed", String(selected === i));
   });
   const point = frame[selected];
-  byId("position").textContent =
-    selector.value +
-    " at " +
-    Math.round(100 * point.x) +
-    "% across, " +
-    Math.round(100 * point.y) +
-    "% down";
+  byId("position").textContent = t("{corner} at {x}% across, {y}% down", {
+    corner: selector.selectedOptions[0].text,
+    x: Math.round(100 * point.x),
+    y: Math.round(100 * point.y),
+  });
 }
 
 function move(i, x, y) {
@@ -123,7 +135,7 @@ function move(i, x, y) {
       b = next[(k + 1) % 4],
       c = next[(k + 2) % 4];
     if ((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) < 0.01) {
-      byId("position").textContent = "Keep the corners apart and in order.";
+      byId("position").textContent = t("Keep the corners apart and in order.");
       return;
     }
   }
@@ -143,18 +155,31 @@ function nudge(key, step = 0.01) {
 const handles = Array.from(selector.options, (option, i) => {
   const handle = document.createElement("button");
   handle.type = "button";
-  handle.setAttribute("aria-label", option.text + " corner");
-  handle.setAttribute("aria-describedby", "corner-help position");
+  let offset;
+  handle.setAttribute("aria-describedby", "corner-help keys position");
   handle.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary) return;
     selector.selectedIndex = i;
+    const rect = handle.getBoundingClientRect();
+    offset = {
+      x: event.clientX - rect.x - rect.width / 2,
+      y: event.clientY - rect.y - rect.height / 2,
+    };
     handle.setPointerCapture(event.pointerId);
     paint();
   });
   handle.addEventListener("pointermove", (event) => {
     if (!handle.hasPointerCapture(event.pointerId)) return;
     const rect = canvas.getBoundingClientRect();
-    move(i, (event.clientX - rect.x) / rect.width, (event.clientY - rect.y) / rect.height);
+    move(
+      i,
+      (event.clientX - rect.x - offset.x) / rect.width,
+      (event.clientY - rect.y - offset.y) / rect.height,
+    );
+  });
+  handle.addEventListener("focus", () => {
+    selector.selectedIndex = i;
+    paint();
   });
   handle.addEventListener("click", () => {
     selector.selectedIndex = i;
@@ -170,13 +195,24 @@ const handles = Array.from(selector.options, (option, i) => {
   return handle;
 });
 
+document.addEventListener("languagechange-ui", paint);
 selector.addEventListener("change", paint);
 byId("moves").addEventListener("click", (event) => {
-  if (event.target.dataset.key) nudge(event.target.dataset.key);
+  const key = event.target.closest("button")?.dataset.key;
+  if (key) nudge(key);
 });
 byId("reset-corners").addEventListener("click", () => {
   corners = null;
   paint();
+});
+function undo() {
+  corners = previous;
+  edit(false);
+  adjust.focus();
+}
+byId("undo-crop").addEventListener("click", undo);
+byId("review").addEventListener("keydown", (event) => {
+  if (!panel.hidden && event.key === "Escape") undo();
 });
 byId("done").addEventListener("click", () => {
   edit(false);

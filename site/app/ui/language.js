@@ -1,0 +1,410 @@
+// English is the source text. Keep the three other interface languages in
+// native order here and never feed recognized content through this lookup.
+const translations = {
+  "Privacy and Support require an internet connection.": [
+    "Для просмотра разделов «Конфиденциальность» и «Поддержка» нужен интернет.",
+    "Datenschutz und Support benötigen eine Internetverbindung.",
+    "查看隐私和支持页面需要联网。",
+  ],
+  "Braille reader · Debrailler": [
+    "Чтение Брайля · Debrailler",
+    "Brailleschrift lesen · Debrailler",
+    "盲文阅读器 · Debrailler",
+  ],
+  "Skip to reader": ["Перейти к сканеру", "Zum Scanner springen", "跳到阅读器"],
+  "Debrailler home": ["Главная Debrailler", "Debrailler-Startseite", "Debrailler 主页"],
+  "Add to Home Screen": ["На экран «Домой»", "Zum Startbildschirm", "添加到主屏幕"],
+  "Install app": ["Установить", "Installieren", "安装应用"],
+  "Read Braille": ["Чтение Брайля", "Braille lesen", "阅读盲文"],
+  "Check your photo": ["Проверьте фото", "Foto prüfen", "检查照片"],
+  Translation: ["Перевод", "Übersetzung", "翻译结果"],
+  "Choose a reader": ["Выберите сканер", "Scanner auswählen", "选择阅读器"],
+  Document: ["Документ", "Dokument", "文档"],
+  Signs: ["Вывески", "Schilder", "标牌"],
+  Rotate: ["Повернуть", "Drehen", "旋转"],
+  "Adjust corners": ["Углы страницы", "Ecken anpassen", "调整四角"],
+  "Drag the corners to the page edges.": [
+    "Перетащите маркеры к углам страницы.",
+    "Ziehe die Markierungen an die Seitenecken.",
+    "拖动标记，对齐纸张四角。",
+  ],
+  Cancel: ["Отмена", "Abbrechen", "取消"],
+  Reset: ["Сбросить", "Zurücksetzen", "重置"],
+  Done: ["Готово", "Fertig", "完成"],
+  "Fine adjustments": ["Точная настройка", "Feineinstellung", "微调"],
+  "Page corner": ["Угол страницы", "Seitenecke", "页面角点"],
+  "Top left": ["Верхний левый", "Oben links", "左上"],
+  "Top right": ["Верхний правый", "Oben rechts", "右上"],
+  "Bottom left": ["Нижний левый", "Unten links", "左下"],
+  "Bottom right": ["Нижний правый", "Unten rechts", "右下"],
+  "Top left corner": ["Верхний левый угол", "Ecke oben links", "左上角"],
+  "Top right corner": ["Верхний правый угол", "Ecke oben rechts", "右上角"],
+  "Bottom left corner": ["Нижний левый угол", "Ecke unten links", "左下角"],
+  "Bottom right corner": ["Нижний правый угол", "Ecke unten rechts", "右下角"],
+  "Move left": ["Сдвинуть влево", "Nach links", "向左移动"],
+  "Move up": ["Сдвинуть вверх", "Nach oben", "向上移动"],
+  "Move down": ["Сдвинуть вниз", "Nach unten", "向下移动"],
+  "Move right": ["Сдвинуть вправо", "Nach rechts", "向右移动"],
+  "Use arrow keys or open Fine adjustments for step controls.": [
+    "Используйте стрелки на клавиатуре или кнопки в разделе «Точная настройка».",
+    "Verwende die Pfeiltasten oder die Schaltflächen unter „Feineinstellung“.",
+    "使用方向键，或打开“微调”逐步移动。",
+  ],
+  "{corner} at {x}% across, {y}% down": [
+    "{corner}, слева {x}%, сверху {y}%",
+    "{corner}, {x} % von links, {y} % von oben",
+    "{corner}，距左侧 {x}%，距顶部 {y}%",
+  ],
+  "Keep the corners apart and in order.": [
+    "Не совмещайте углы и не меняйте их местами.",
+    "Halte die Ecken auseinander und in der richtigen Reihenfolge.",
+    "请保持角点间距和顺序。",
+  ],
+  "Photo preview, rotated {angle}° clockwise": [
+    "Предпросмотр фото, поворот на {angle}° по часовой стрелке",
+    "Vorschau, um {angle}° im Uhrzeigersinn gedreht",
+    "照片预览，顺时针旋转 {angle}°",
+  ],
+  "Frame the whole embossed page. Light from one side helps the dots stand out.": [
+    "Снимите страницу целиком. При боковом свете рельефные точки видны лучше.",
+    "Erfasse die ganze Seite. Seitliches Licht hebt die geprägten Punkte hervor.",
+    "拍下整张盲文纸。侧光有助于凸显盲点。",
+  ],
+  "Move close to the sign or packaging. Keep the whole line of dots in focus.": [
+    "Поднесите камеру к вывеске или упаковке. Вся строка должна быть в фокусе.",
+    "Geh nah an das Schild oder die Verpackung heran. Die ganze Punktzeile sollte scharf sein.",
+    "靠近标牌或包装，确保整行盲文清晰对焦。",
+  ],
+  "Take photo": ["Сделать фото", "Foto aufnehmen", "拍照"],
+  "Import photo": ["Выбрать фото", "Foto auswählen", "导入照片"],
+  "Open live camera": ["Открыть камеру", "Kamera öffnen", "打开实时相机"],
+  "Braille code": ["Система Брайля", "Braillecode", "盲文方案"],
+  "Translate page": ["Перевести страницу", "Seite übersetzen", "翻译页面"],
+  "Translate sign": ["Перевести вывеску", "Schild übersetzen", "翻译标牌"],
+  Translate: ["Перевести", "Übersetzen", "翻译"],
+  "Download & translate": ["Скачать и перевести", "Laden und übersetzen", "下载并翻译"],
+  Download: ["Скачать", "Laden", "下载"],
+  Remove: ["Удалить", "Entfernen", "移除"],
+  Retry: ["Повторить", "Erneut versuchen", "重试"],
+  "Retake or import another photo": [
+    "Сделать или выбрать другое фото",
+    "Anderes Foto aufnehmen oder auswählen",
+    "重拍或导入其他照片",
+  ],
+  "Copy text": ["Копировать текст", "Text kopieren", "复制文字"],
+  "Share text": ["Поделиться текстом", "Text teilen", "分享文字"],
+  "Raw Braille": ["Брайлевские ячейки", "Braillezeichen", "原始盲文"],
+  "Copy Braille": ["Копировать Брайль", "Braille kopieren", "复制盲文"],
+  "Share Braille": ["Поделиться Брайлем", "Braille teilen", "分享盲文"],
+  "Review photo": ["Проверить фото", "Foto prüfen", "查看照片"],
+  "New scan": ["Новый снимок", "Neuer Scan", "重新扫描"],
+  "Photos stay on this device. No account needed.": [
+    "Фото остаются на устройстве. Аккаунт не нужен.",
+    "Fotos bleiben auf diesem Gerät. Kein Konto nötig.",
+    "照片保留在此设备上，无需账号。",
+  ],
+  Licenses: ["Лицензии", "Lizenzen", "许可"],
+  Settings: ["Настройки", "Einstellungen", "设置"],
+  "Back to reader": ["Вернуться к сканеру", "Zurück zum Scanner", "返回阅读器"],
+  "Browser storage is unavailable. Changes apply to this tab only.": [
+    "Хранилище браузера недоступно. Настройки действуют только в этой вкладке.",
+    "Der Browserspeicher ist nicht verfügbar. Änderungen gelten nur für diesen Tab.",
+    "浏览器存储不可用，更改仅在当前标签页生效。",
+  ],
+  "New scans": ["Новые снимки", "Neue Scans", "新扫描"],
+  "Default reader": ["Сканер по умолчанию", "Standardscanner", "默认阅读器"],
+  "Default Braille code": ["Система Брайля по умолчанию", "Standard-Braillecode", "默认盲文方案"],
+  "Changing the code on a result applies only to that scan.": [
+    "Выбор системы на экране результата действует только для этого снимка.",
+    "Wenn du den Code im Ergebnis änderst, gilt er nur für diesen Scan.",
+    "在结果中更改盲文方案时，仅对本次扫描生效。",
+  ],
+  Appearance: ["Оформление", "Darstellung", "外观"],
+  Theme: ["Тема", "Design", "主题"],
+  System: ["Система", "System", "跟随系统"],
+  Light: ["Светлая", "Hell", "浅色"],
+  Dark: ["Тёмная", "Dunkel", "深色"],
+  "Interface language": ["Язык интерфейса", "Sprache der Oberfläche", "界面语言"],
+  "Reduce motion": ["Уменьшить движение", "Bewegung reduzieren", "减少动态效果"],
+  "Offline readers": ["Сканеры офлайн", "Offline-Scanner", "离线阅读器"],
+  "Both readers share files. Sizes show the remaining download.": [
+    "Часть файлов общая для обоих сканеров. Указано, сколько осталось скачать.",
+    "Beide Scanner nutzen gemeinsame Dateien. Die Größen zeigen den verbleibenden Download.",
+    "两个阅读器共用部分文件。显示的大小为还需下载的数据量。",
+  ],
+  "Finish your scan to manage downloads.": [
+    "Завершите сканирование, чтобы управлять загрузками.",
+    "Schließe den Scan ab, um Downloads zu verwalten.",
+    "完成扫描后即可管理下载。",
+  ],
+  "About Debrailler": ["О Debrailler", "Über Debrailler", "关于 Debrailler"],
+  "Your preferences and offline readers stay in this browser. Debrailler keeps no scan history.": [
+    "Настройки и сканеры сохраняются в этом браузере. Debrailler не хранит историю снимков.",
+    "Einstellungen und Scanner bleiben in diesem Browser. Debrailler speichert keinen Scanverlauf.",
+    "偏好设置和离线阅读器保留在此浏览器中。Debrailler 不保存扫描历史。",
+  ],
+  "Credits and licenses": ["Благодарности и лицензии", "Mitwirkende und Lizenzen", "致谢与许可"],
+  Privacy: ["Конфиденциальность", "Datenschutz", "隐私"],
+  Support: ["Поддержка", "Hilfe", "支持"],
+  "Opens in a new tab.": [
+    "Откроется в новой вкладке.",
+    "Öffnet sich in einem neuen Tab.",
+    "在新标签页中打开。",
+  ],
+  "Reader progress": ["Ход выполнения", "Fortschritt", "扫描进度"],
+  "Keep this tab open. Large pages can take a few minutes.": [
+    "Не закрывайте вкладку. Чтение большой страницы может занять несколько минут.",
+    "Lass diesen Tab geöffnet. Große Seiten können einige Minuten dauern.",
+    "请保持此标签页打开。大页面可能需要几分钟。",
+  ],
+  "Remove {name} reader?": [
+    "Удалить сканер «{name}»?",
+    "Scanner „{name}“ entfernen?",
+    "移除“{name}”阅读器？",
+  ],
+  "You’ll need to download this reader again before using it offline.": [
+    "Для работы офлайн понадобится скачать этот сканер заново.",
+    "Für die Offline-Nutzung musst du diesen Scanner erneut laden.",
+    "如需离线使用，请重新下载此阅读器。",
+  ],
+  "Keep reader": ["Оставить", "Behalten", "保留阅读器"],
+  "Remove reader": ["Удалить сканер", "Scanner entfernen", "移除阅读器"],
+  "Add Debrailler to your Home Screen": [
+    "Добавить Debrailler на экран «Домой»",
+    "Debrailler zum Startbildschirm hinzufügen",
+    "将 Debrailler 添加到主屏幕",
+  ],
+  "Open Debrailler from its new icon and check that your reader is ready before going offline.": [
+    "Откройте Debrailler с нового значка и проверьте готовность сканера перед отключением от сети.",
+    "Öffne Debrailler über das neue Symbol. Prüfe vor der Offline-Nutzung, ob der Scanner bereit ist.",
+    "通过新图标打开 Debrailler，断网前请确认阅读器已就绪。",
+  ],
+  "Got it": ["Понятно", "Verstanden", "知道了"],
+  "In Safari, tap Share, choose Add to Home Screen, then tap Add.": [
+    "В Safari нажмите «Поделиться», выберите «На экран „Домой“», затем «Добавить».",
+    "Tippe in Safari auf „Teilen“, dann auf „Zum Home-Bildschirm“ und „Hinzufügen“.",
+    "在 Safari 中轻点“分享”，选择“添加到主屏幕”，再轻点“添加”。",
+  ],
+  "Open the browser menu and choose Install app or Add to Home Screen.": [
+    "Откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран».",
+    "Wähle im Browsermenü „App installieren“ oder „Zum Startbildschirm hinzufügen“.",
+    "打开浏览器菜单，选择“安装应用”或“添加到主屏幕”。",
+  ],
+  "Live camera": ["Камера", "Kamera", "实时相机"],
+  "Camera preview": ["Предпросмотр камеры", "Kameravorschau", "相机预览"],
+  Flashlight: ["Фонарик", "Taschenlampe", "手电筒"],
+  "Keep the dots in focus and hold the camera parallel to the surface.": [
+    "Сфокусируйтесь на точках и держите камеру параллельно поверхности.",
+    "Stelle die Punkte scharf und halte die Kamera parallel zur Oberfläche.",
+    "对焦盲点，保持相机与表面平行。",
+  ],
+  "It’s dark. Add light from one side.": [
+    "Темно. Добавьте боковой свет.",
+    "Es ist dunkel. Versuche es mit Seitenlicht.",
+    "光线太暗，请从侧面补光。",
+  ],
+  "Try moving the light to reduce glare.": [
+    "Переместите источник света, чтобы убрать блики.",
+    "Bewege die Lichtquelle, um Spiegelungen zu vermeiden.",
+    "请移动光源以减少反光。",
+  ],
+  "Live camera unavailable. Check camera access, use Take photo or import a photo.": [
+    "Камера недоступна. Проверьте разрешения, сделайте или выберите фото.",
+    "Kamera nicht verfügbar. Prüfe die Berechtigungen, nimm ein Foto auf oder wähle eines aus.",
+    "实时相机不可用。请检查相机权限，或拍照、导入照片。",
+  ],
+  "Waiting for camera access…": [
+    "Ожидание доступа к камере…",
+    "Warte auf Kamerazugriff…",
+    "正在等待相机权限…",
+  ],
+  "The light is unavailable. Try more light from one side.": [
+    "Фонарик недоступен. Добавьте боковой свет.",
+    "Taschenlampe nicht verfügbar. Versuche es mit mehr Seitenlicht.",
+    "手电筒不可用，请从侧面补光。",
+  ],
+  "Taking photo…": ["Съёмка…", "Foto wird aufgenommen…", "正在拍照…"],
+  "Using {code}": ["Выбрано «{code}»", "„{code}“ gewählt", "已选择“{code}”"],
+  "Try {code}": ["Попробуйте «{code}»", "„{code}“ ausprobieren", "试用“{code}”"],
+  "{name} reader": ["Сканер «{name}»", "Scanner „{name}“", "{name}阅读器"],
+  "{name} reader ready offline": [
+    "Сканер «{name}» готов к работе офлайн",
+    "Scanner „{name}“ offline bereit",
+    "{name}阅读器可离线使用",
+  ],
+  "{name} reader needs a connection to download.": [
+    "Для загрузки сканера «{name}» нужен интернет.",
+    "Zum Laden des Scanners „{name}“ ist eine Verbindung nötig.",
+    "下载{name}阅读器需要联网。",
+  ],
+  "Use a secure connection and allow browser storage.": [
+    "Используйте защищённое соединение и разрешите хранение данных.",
+    "Verwende eine sichere Verbindung und erlaube Browserspeicher.",
+    "请使用安全连接并允许浏览器存储。",
+  ],
+  "Reader unavailable. Reconnect and retry.": [
+    "Сканер недоступен. Подключитесь к сети и повторите попытку.",
+    "Scanner nicht verfügbar. Verbinde dich erneut und versuche es noch einmal.",
+    "阅读器不可用，请重新联网后重试。",
+  ],
+  "Checking reader…": ["Проверка сканера…", "Scanner wird geprüft…", "正在检查阅读器…"],
+  "Downloading reader…": ["Загрузка сканера…", "Scanner wird heruntergeladen…", "正在下载阅读器…"],
+  "Preparing reader…": ["Подготовка сканера…", "Scanner wird vorbereitet…", "正在准备阅读器…"],
+  "Loading reader…": ["Запуск сканера…", "Scanner wird gestartet…", "正在加载阅读器…"],
+  "Reading Braille cells…": [
+    "Чтение ячеек Брайля…",
+    "Braillezeichen werden gelesen…",
+    "正在读取盲文方…",
+  ],
+  "Translating…": ["Перевод…", "Übersetzung läuft…", "正在翻译…"],
+  "Finding raised dots…": [
+    "Поиск рельефных точек…",
+    "Erhabene Punkte werden gesucht…",
+    "正在查找凸点…",
+  ],
+  "Reading photo…": ["Чтение фото…", "Foto wird gelesen…", "正在读取照片…"],
+  "There isn’t enough space. Free some storage or remove the other reader and retry.": [
+    "Недостаточно места. Освободите память или удалите другой сканер и повторите попытку.",
+    "Zu wenig Speicher. Gib Speicher frei oder entferne den anderen Scanner und versuche es erneut.",
+    "空间不足，请释放存储空间或移除另一个阅读器后重试。",
+  ],
+  "Cancelled.": ["Отменено.", "Abgebrochen.", "已取消。"],
+  "Cancelling…": ["Отмена…", "Abbruch läuft…", "正在取消…"],
+  "Opening photo…": ["Открываем фото…", "Foto wird geöffnet…", "正在打开照片…"],
+  "Couldn’t open this photo. Try a JPEG or PNG.": [
+    "Не удалось открыть фото. Выберите JPEG или PNG.",
+    "Foto konnte nicht geöffnet werden. Versuche es mit JPEG oder PNG.",
+    "无法打开此照片，请尝试 JPEG 或 PNG。",
+  ],
+  "No print translation. Try another Braille code or copy the raw cells.": [
+    "Нет перевода. Выберите другую систему или скопируйте ячейки Брайля.",
+    "Keine Übersetzung verfügbar. Wähle einen anderen Code oder kopiere die Braillezeichen.",
+    "无法翻译为文字，请尝试其他盲文方案或复制原始盲文。",
+  ],
+  "No Braille found. Check the reader, rotation and lighting, then try again.": [
+    "Брайль не найден. Проверьте выбор сканера, поворот и освещение.",
+    "Keine Brailleschrift erkannt. Prüfe Scanner, Ausrichtung und Licht und versuche es erneut.",
+    "未找到盲文，请检查阅读器、方向和光线后重试。",
+  ],
+  "Couldn’t load the reader. Check your connection and storage, then retry.": [
+    "Не удалось запустить сканер. Проверьте сеть и свободное место.",
+    "Scanner konnte nicht geladen werden. Prüfe Verbindung und Speicherplatz.",
+    "无法加载阅读器，请检查网络和存储空间后重试。",
+  ],
+  "Couldn’t read this photo. Check the framing or try a smaller photo.": [
+    "Не удалось прочитать фото. Проверьте границы или выберите фото поменьше.",
+    "Foto nicht lesbar. Prüfe den Ausschnitt oder versuche es mit einem kleineren Foto.",
+    "无法读取此照片，请调整取景或尝试更小的照片。",
+  ],
+  "Translated using {code}.": [
+    "Система перевода «{code}».",
+    "Übersetzt mit „{code}“.",
+    "已使用“{code}”翻译。",
+  ],
+  "Text copied.": ["Текст скопирован.", "Text kopiert.", "文字已复制。"],
+  "Braille copied.": ["Брайль скопирован.", "Braille kopiert.", "盲文已复制。"],
+  "Shared.": ["Отправлено.", "Geteilt.", "已分享。"],
+  "Couldn’t share. Try copying instead.": [
+    "Не удалось отправить. Попробуйте скопировать.",
+    "Teilen fehlgeschlagen. Versuche es mit Kopieren.",
+    "无法分享，请尝试复制。",
+  ],
+  "Text selected. Use your device’s Copy command.": [
+    "Текст выделен. Выберите «Копировать» на устройстве.",
+    "Text markiert. Verwende die Kopierfunktion deines Geräts.",
+    "文字已选中，请使用设备的复制命令。",
+  ],
+  "Couldn’t download the reader. Check your connection and available storage, then retry.": [
+    "Не удалось скачать сканер. Проверьте сеть и свободное место.",
+    "Download fehlgeschlagen. Prüfe Verbindung und freien Speicher und versuche es erneut.",
+    "无法下载阅读器，请检查网络和可用存储空间后重试。",
+  ],
+  "Removing reader…": ["Удаление сканера…", "Scanner wird entfernt…", "正在移除阅读器…"],
+  "Couldn’t remove the reader. Try again.": [
+    "Не удалось удалить сканер. Повторите попытку.",
+    "Scanner konnte nicht entfernt werden. Versuche es erneut.",
+    "无法移除阅读器，请重试。",
+  ],
+  "Choose a photo under 32 MB, such as a JPEG or PNG.": [
+    "Выберите фото меньше 32 МБ, например JPEG или PNG.",
+    "Wähle ein Foto unter 32 MB, etwa JPEG oder PNG.",
+    "请选取小于 32 MB 的照片，例如 JPEG 或 PNG。",
+  ],
+  "This photo is too large. Try a smaller copy.": [
+    "Фото слишком большое. Попробуйте уменьшенную копию.",
+    "Das Foto ist zu groß. Versuche es mit einer kleineren Kopie.",
+    "此照片过大，请尝试较小的副本。",
+  ],
+  "Try a smaller photo of up to 16 megapixels.": [
+    "Выберите фото до 16 мегапикселей.",
+    "Wähle ein kleineres Foto mit bis zu 16 Megapixeln.",
+    "请尝试不超过 1600 万像素的照片。",
+  ],
+  Unavailable: ["Недоступен", "Nicht verfügbar", "不可用"],
+  "Ready offline": ["Доступен офлайн", "Offline bereit", "可离线使用"],
+  "{size} remaining": ["Осталось {size}", "Noch {size}", "还需下载 {size}"],
+  Russian: ["Русский", "Russisch", "俄语"],
+  "English (uncontracted)": ["Английский (полный)", "Englisch (Vollschrift)", "英语（非缩写）"],
+  "English (contracted)": ["Английский (краткопись)", "Englisch (Kurzschrift)", "英语（缩写）"],
+  "French (contracted)": ["Французский (краткопись)", "Französisch (Kurzschrift)", "法语（缩写）"],
+  "French (uncontracted)": ["Французский (полный)", "Französisch (Vollschrift)", "法语（非缩写）"],
+  "German (uncontracted)": ["Немецкий (полный)", "Deutsch (Basisschrift)", "德语（非缩写）"],
+  "German (partially contracted)": [
+    "Немецкий (частичные сокращения)",
+    "Deutsch (Vollschrift)",
+    "德语（部分缩写）",
+  ],
+  Spanish: ["Испанский", "Spanisch", "西班牙语"],
+  "Chinese (Pinyin)": ["Китайский (пиньинь)", "Chinesisch (Pinyin)", "中文（拼音）"],
+  "Chinese (Simplified unavailable, Pinyin fallback)": [
+    "Китайский (пиньинь вместо иероглифов)",
+    "Chinesisch (Pinyin statt Kurzzeichen)",
+    "中文（暂以拼音替代简体字）",
+  ],
+  "Chinese two-cell (Pinyin)": [
+    "Китайский, две ячейки (пиньинь)",
+    "Chinesisch, zweizellig (Pinyin)",
+    "中文双拼（拼音）",
+  ],
+  "Chinese two-cell (Simplified unavailable, Pinyin fallback)": [
+    "Китайский, две ячейки (пиньинь вместо иероглифов)",
+    "Chinesisch, zweizellig (Pinyin statt Kurzzeichen)",
+    "中文双拼（暂以拼音替代简体字）",
+  ],
+};
+const locales = ["ru", "de", "zh"];
+let index = -1;
+export const locale = () => locales[index] || "en";
+export function t(key, values = {}) {
+  return (translations[key]?.[index] || key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
+}
+
+// Bind labels once while the static shell and code options are the only
+// content in the DOM. Retain text nodes so focus, selection and SVGs survive.
+let bindings;
+function labels() {
+  const nodes = [];
+  const walker = document.createTreeWalker(document, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const key = node.data.trim();
+    if (Object.hasOwn(translations, key))
+      nodes.push(() => {
+        node.data = t(key);
+      });
+  }
+  for (const element of document.querySelectorAll("[aria-label]")) {
+    const key = element.getAttribute("aria-label");
+    if (Object.hasOwn(translations, key))
+      nodes.push(() => element.setAttribute("aria-label", t(key)));
+  }
+  return nodes;
+}
+export function setLanguage(language) {
+  const active = language === "system" ? navigator.language.split("-")[0] : language;
+  index = locales.indexOf(active);
+  document.documentElement.lang = locale() === "zh" ? "zh-Hans" : locale();
+  bindings ??= labels();
+  for (const update of bindings) update();
+  document.dispatchEvent(new Event("languagechange-ui"));
+}

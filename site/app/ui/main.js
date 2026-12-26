@@ -1,5 +1,7 @@
 import { clear, dispose, getStatus, languages, prepare, recognize, translate } from "../reader.js";
 import { observeInstall, promptInstall, requestPersistence } from "../offline/index.js";
+import { t } from "./language.js";
+import { setupSettings, applyDefaults, refreshStorage, megabytes } from "./settings.js";
 import { setupCamera } from "./camera.js";
 import { photoOptions, preview, resetPreview, selectMode } from "./photo.js";
 
@@ -19,59 +21,41 @@ let task;
 let check = 0;
 let ready = false;
 let translation = 0;
+let pendingReader = false;
 
-const readerName = () => (reader === "document" ? "Document" : "Signs");
+const readerName = (mode = reader) => t(mode === "document" ? "Document" : "Signs");
 const selectedCode = () => languages.find((language) => language.id === code.value);
+const busy = el("busy");
+const settings = el("settings");
 
 function show(element, visible) {
   el(element).hidden = !visible;
 }
 
 function announce(message) {
-  if (status.textContent !== message) status.textContent = message;
+  const output = task ? el("phase") : status;
+  if (output.textContent !== message) output.textContent = message;
 }
 
 function problem(message) {
   announce("");
-  error.textContent = message;
-  error.focus();
-}
-
-// Decorative embossed paper and sign in the empty view.
-function illustrate() {
-  const page = reader === "document";
-  const lines = page ? ["⠗⠑⠁⠙", "⠃⠗⠁⠊⠇⠇⠑", "⠃⠽", "⠞⠕⠥⠉⠓"] : ["⠼⠁⠁⠃"];
-  const dots = el("dots");
-  dots.replaceChildren();
-  lines.forEach((line, row) => {
-    Array.from(line).forEach((cell, column) => {
-      for (let bit = 0; bit < 6; bit++) {
-        if (!(cell.charCodeAt(0) & (1 << bit))) continue;
-        const dot = document.createElement("i");
-        dot.style.left = ((column * 2.5 + Math.floor(bit / 3)) / (page ? 17 : 9.5)) * 100 + "%";
-        dot.style.top = ((row * 4 + (bit % 3)) / (page ? 15 : 3)) * 100 + "%";
-        dots.append(dot);
-      }
-    });
-  });
+  const output = settings.open ? el("storage-error") : error;
+  output.textContent = message;
+  if (!settings.open) error.focus();
 }
 
 function updateMode() {
   selectMode(reader);
   el("reader").dataset.mode = reader;
-  const page = reader === "document";
-  el("hint").textContent = page
-    ? "Frame the whole embossed page. Light from one side helps the dots stand out."
-    : "Move close to the sign or packaging. Keep the whole line of dots in focus.";
-  illustrate();
 }
 
 function controls(moveFocus = false) {
   const start = !photo;
   const review = photo && !result;
   const finished = !!result;
-  title.textContent = start ? "Read Braille" : "Check your photo";
-  if (finished) title.textContent = "Translation";
+  let heading = t(start ? "Read Braille" : "Check your photo");
+  if (finished) heading = t("Translation");
+  if (title.textContent !== heading) title.textContent = heading;
   show("mode", !finished);
   show("hint", start);
   show("visual", !finished);
@@ -85,49 +69,68 @@ function controls(moveFocus = false) {
   el("reader").dataset.view = review ? "review" : "read";
   show("result", finished);
   show("next", finished);
-  show("suggest", finished && result.suggestion && result.suggestion !== code.value);
+  const suggestion = finished && languages.find(({ id }) => id === result.suggestion);
+  show("suggest", !!suggestion);
+  if (suggestion) {
+    const selected = suggestion.id === code.value;
+    el("suggest").disabled = selected;
+    el("suggest").textContent = t(selected ? "Using {code}" : "Try {code}", {
+      code: t(suggestion.label),
+    });
+  }
   if (moveFocus) title.focus();
-}
-
-function size(bytes) {
-  return Math.ceil(bytes / 1000000) + " MB";
 }
 
 function setPack(info) {
   scan.disabled = false;
   ready = Boolean(info?.ready);
   const bytes = info?.bytes - (info?.cachedBytes || 0);
-  const amount = bytes > 0 ? " · " + size(bytes) : "";
-  let message = readerName() + " reader";
-  if (ready) message += " ready offline";
+  const amount = bytes > 0 ? " · " + megabytes(bytes) : "";
+  const name = readerName();
+  let message = t("{name} reader", { name }) + amount;
+  if (ready) message = t("{name} reader ready offline", { name });
   else if (!window.isSecureContext || !navigator.serviceWorker || !window.caches)
-    message += " needs a secure connection and browser storage.";
-  else if (!info) message += " unavailable. Reconnect and retry.";
-  else if (!navigator.onLine) message += " needs a connection to download.";
-  else message += amount;
-  el("readiness").textContent = message;
-  el("prepare").textContent = info ? "Download" : "Retry";
+    message = t("Use a secure connection and allow browser storage.");
+  else if (!info) message = t("Reader unavailable. Reconnect and retry.");
+  else if (!navigator.onLine)
+    message = t("{name} reader needs a connection to download.", { name });
+  if (el("readiness").textContent !== message) el("readiness").textContent = message;
+  el("prepare").textContent = info ? t("Download") : t("Retry");
   show("prepare", !ready && !photo);
   show("remove", !photo && (ready || info?.removable));
-  scan.textContent = ready ? "Translate page" : "Download & translate";
-  if (ready && reader === "signs") scan.textContent = "Translate sign";
+  scan.textContent = ready ? t("Translate page") : t("Download & translate");
+  if (ready && reader === "signs") scan.textContent = t("Translate sign");
 }
 
 async function refreshPack() {
   const id = ++check;
   scan.disabled = true;
-  show("prepare", false);
-  show("remove", false);
+  // Keep labels stable during quick Cache Storage checks, including tab resume.
+  const pack = el("pack");
+  pack.setAttribute("aria-busy", "true");
+  if (photo) {
+    show("prepare", false);
+    show("remove", false);
+  }
+  const pending = setTimeout(() => {
+    if (id !== check) return;
+    pack.dataset.checking = "true";
+    el("readiness").textContent = t("Checking reader…");
+    scan.textContent = t("Translate");
+  }, 150);
   const info = await getStatus(reader).catch(() => null);
-  if (id === check) setPack(info);
+  clearTimeout(pending);
+  if (id === check) {
+    setPack(info);
+    delete pack.dataset.checking;
+    pack.removeAttribute("aria-busy");
+  }
 }
 
 function changeReader() {
   reader = mode.querySelector(":checked").value;
   ready = false;
   status.textContent = error.textContent = "";
-  el("readiness").textContent = "Checking " + readerName() + " reader…";
-  scan.textContent = "Translate";
   updateMode();
   refreshPack();
 }
@@ -143,7 +146,7 @@ function report({ phase, loaded, total }) {
     translate: "Translating…",
     inference: "Finding raised dots…",
   };
-  announce(labels[phase] || "Reading photo…");
+  announce(t(labels[phase] || "Reading photo…"));
   if (total > 0 && loaded > 0) {
     progress.max = total;
     progress.value = loaded;
@@ -153,15 +156,21 @@ function report({ phase, loaded, total }) {
 async function run(message, operation, fallback, cancellable = true) {
   if (task) return;
   const current = new AbortController();
+  const origin = settings.open ? document.activeElement : null;
   task = current;
   ++check;
   error.textContent = "";
-  announce(message);
+  announce(t(message));
   progress.removeAttribute("value");
-  show("busy", true);
+  el("preferences").disabled = true;
+  document.querySelector("main").inert = true;
+  scan.disabled = true;
   show("cancel", cancellable);
-  ["mode", "hint", "visual", "actions", "result"].forEach((id) => show(id, false));
-  if (cancellable) el("cancel").focus();
+  // Fast local operations should never flash a loading screen.
+  const showProgress = setTimeout(() => {
+    busy.showModal();
+    if (cancellable) el("cancel").focus();
+  }, 120);
   const patience = setTimeout(() => show("patience", true), 10000);
   let failure;
   try {
@@ -176,14 +185,17 @@ async function run(message, operation, fallback, cancellable = true) {
     }
   } finally {
     clearTimeout(patience);
+    clearTimeout(showProgress);
     show("patience", false);
     if (task === current) {
       task = null;
-      show("busy", false);
-      show("actions", true);
-      controls(true);
-      if (current.signal.aborted) announce("Cancelled.");
-      if (failure) problem(failure);
+      busy.close();
+      el("preferences").disabled = false;
+      document.querySelector("main").inert = false;
+      controls(!settings.open);
+      if (current.signal.aborted) announce(t("Cancelled."));
+      if (failure) problem(t(failure));
+      refreshStorage(!!photo, origin);
       if (!result) refreshPack();
     }
   }
@@ -191,12 +203,13 @@ async function run(message, operation, fallback, cancellable = true) {
 
 function cancel() {
   task?.abort();
-  announce("Cancelling…");
+  announce(t("Cancelling…"));
 }
 
 function discardPhoto() {
   ++translation;
   result = photo = null;
+  resetCopies();
   resetPreview();
   el("text").textContent = el("cells").textContent = "";
   el("raw").open = false;
@@ -205,8 +218,10 @@ function discardPhoto() {
 
 function newScan() {
   discardPhoto();
+  applyDefaults(!pendingReader);
+  pendingReader = false;
+  changeReader();
   controls(true);
-  refreshPack();
 }
 
 function openPhoto(file) {
@@ -236,13 +251,17 @@ for (const [action, input] of [
 }
 
 function displayText(text) {
+  el("print").inert = false;
+  el("print").removeAttribute("aria-busy");
   el("text").textContent = text || "";
   el("text").lang = selectedCode().lang;
   show("print", !!text);
   if (!text) {
     el("raw").open = true;
-    el("feedback").textContent =
-      "No print translation. Try another Braille code or copy the raw cells.";
+    el("feedback").classList.remove("sr");
+    el("feedback").textContent = t(
+      "No print translation. Try another Braille code or copy the raw cells.",
+    );
   }
 }
 
@@ -269,8 +288,6 @@ function scanPhoto() {
       el("cells").textContent = output.cells;
       el("feedback").textContent = "";
       displayText(output.text);
-      const suggestion = languages.find(({ id }) => id === output.suggestion);
-      if (suggestion) el("suggest").textContent = "Try " + suggestion.label;
     },
     (reason) => {
       if (reason.message === "empty" || reason.message?.startsWith("No Braille"))
@@ -286,37 +303,83 @@ async function changeCode() {
   if (!result) return;
   const id = ++translation;
   const cells = result.cells;
-  show("suggest", false);
-  show("print", false);
-  el("feedback").textContent = "Translating…";
+  resetCopies();
+  const output = el("print");
+  output.inert = true;
+  output.setAttribute("aria-busy", "true");
+  el("feedback").classList.add("sr");
+  el("feedback").textContent = t("Translating…");
   const text = await translate(cells, code.value).catch(() => "");
   if (id !== translation) return;
-  el("feedback").textContent = text ? "Translated using " + selectedCode().label + "." : "";
+  output.inert = false;
+  output.removeAttribute("aria-busy");
+  el("feedback").textContent = text
+    ? t("Translated using {code}.", { code: t(selectedCode().label) })
+    : "";
   displayText(text);
+  controls();
+}
+
+const copyTimers = new Map();
+function resetCopies() {
+  for (const [button, timer] of copyTimers) {
+    clearTimeout(timer);
+    delete button.dataset.copied;
+  }
+  copyTimers.clear();
+  el("copy-feedback").textContent = "";
+}
+
+function copied(button) {
+  clearTimeout(copyTimers.get(button));
+  if (button.dataset.copied) {
+    // Restart the checkmark on repeated successful copies without a layout read.
+    const checkmark = button.querySelector("svg > path");
+    checkmark.replaceWith(checkmark.cloneNode());
+  }
+  button.dataset.copied = "true";
+  const message = button.dataset.copy === "text" ? t("Text copied.") : t("Braille copied.");
+  el("copy-feedback").replaceChildren(document.createTextNode(message));
+  copyTimers.set(
+    button,
+    setTimeout(() => {
+      delete button.dataset.copied;
+      copyTimers.delete(button);
+    }, 1100),
+  );
 }
 
 for (const button of document.querySelectorAll("[data-copy], [data-share]")) {
   const share = button.dataset.share;
   button.hidden = !!share && !navigator.share;
+  let attempt = 0;
   button.addEventListener("click", async () => {
+    const ticket = ++attempt;
     const source = el(share || button.dataset.copy);
     const text = source.textContent;
     const id = translation;
     try {
       if (share) await navigator.share({ text });
       else await navigator.clipboard.writeText(text);
-      if (id === translation) el("feedback").textContent = share ? "Shared." : "Copied.";
+      if (id !== translation || ticket !== attempt) return;
+      el("feedback").classList.add("sr");
+      el("feedback").textContent = share ? t("Shared.") : "";
+      if (!share) copied(button);
     } catch (reason) {
-      if (id !== translation || reason.name === "AbortError") return;
-      if (share) el("feedback").textContent = "Couldn’t share. Try copying instead.";
+      if (id !== translation || ticket !== attempt || reason.name === "AbortError") return;
+      delete button.dataset.copied;
+      el("copy-feedback").textContent = "";
+      el("feedback").classList.remove("sr");
+      if (share) el("feedback").textContent = t("Couldn’t share. Try copying instead.");
       else {
         window.getSelection().selectAllChildren(source);
-        el("feedback").textContent = "Text selected. Use your device’s Copy command.";
+        el("feedback").textContent = t("Text selected. Use your device’s Copy command.");
       }
     }
   });
 }
 
+let updateInstall;
 function setupInstall() {
   const dialog = el("instructions");
   const button = el("install");
@@ -324,9 +387,12 @@ function setupInstall() {
   observeInstall(({ available, installed, ios, instructions }) => {
     native = available;
     button.hidden = installed;
-    button.querySelector("span").textContent =
-      ios || /Android/.test(navigator.userAgent) ? "Add to Home Screen" : "Install app";
-    el("steps").textContent = instructions;
+    updateInstall = () => {
+      const mobile = ios || /Android/.test(navigator.userAgent);
+      button.querySelector("span").textContent = t(mobile ? "Add to Home Screen" : "Install app");
+      el("steps").textContent = t(instructions);
+    };
+    updateInstall();
     if (installed) dialog.close();
   });
   button.addEventListener("click", async () => {
@@ -348,21 +414,41 @@ mode.addEventListener("change", () => {
   changeReader();
 });
 el("cancel").addEventListener("click", cancel);
-el("prepare").addEventListener("click", () => {
+busy.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  if (!el("cancel").hidden) cancel();
+});
+
+let removal;
+function manage(target, action) {
+  if (task || photo) return;
+  if (action === "remove") {
+    removal = target;
+    el("confirm-title").textContent = t("Remove {name} reader?", { name: readerName(target) });
+    el("confirm").showModal();
+    return;
+  }
   requestPersistence();
   run(
     "Preparing reader…",
-    (signal) => prepare(reader, { onProgress: report, signal }),
+    (signal) => prepare(target, { onProgress: report, signal }),
     () => "Couldn’t download the reader. Check your connection and available storage, then retry.",
   );
-});
-el("remove").addEventListener("click", () => el("confirm").showModal());
+}
+for (const [id, action] of [
+  ["prepare", "download"],
+  ["remove", "remove"],
+]) {
+  el(id).addEventListener("click", () => {
+    if (!el("pack").hasAttribute("aria-busy")) manage(reader, action);
+  });
+}
 el("keep").addEventListener("click", () => el("confirm").close());
 el("delete").addEventListener("click", () => {
   el("confirm").close();
   run(
     "Removing reader…",
-    () => clear(reader),
+    () => clear(removal),
     () => "Couldn’t remove the reader. Try again.",
     false,
   );
@@ -372,6 +458,7 @@ el("again").addEventListener("click", newScan);
 el("edit").addEventListener("click", () => {
   ++translation;
   result = null;
+  resetCopies();
   controls(true);
   refreshPack();
 });
@@ -383,14 +470,35 @@ el("suggest").addEventListener("click", () => {
   changeCode();
 });
 
-for (const { id, label } of languages) code.add(new Option(label, id));
-const locale = navigator.language.split("-")[0];
-const preferred =
-  languages.find(({ lang }) => lang === locale) ||
-  languages.find(({ id }) => id === "englishUncontracted");
-if (preferred) code.value = preferred.id;
+setupSettings({
+  hasPhoto: () => !!photo,
+  onDefaults(readerChanged) {
+    if (photo) {
+      pendingReader ||= readerChanged;
+      return;
+    }
+    applyDefaults(!readerChanged);
+    if (reader !== mode.querySelector(":checked").value) {
+      dispose();
+      changeReader();
+    }
+  },
+  onLanguage() {
+    updateInstall?.();
+    status.textContent = error.textContent = el("feedback").textContent = "";
+    controls();
+    if (!result) refreshPack();
+  },
+  manage,
+});
 setupCamera(openPhoto, problem);
 setupInstall();
+document.querySelector(".brand").addEventListener("click", (event) => {
+  if (photo || !navigator.onLine) {
+    event.preventDefault();
+    title.focus();
+  }
+});
 show("startup", false);
 show("reader", true);
 changeReader();
@@ -399,6 +507,7 @@ for (const event of ["online", "offline", "pageshow"])
   window.addEventListener(event, (e) => {
     if (event === "pageshow" && !e.persisted) return;
     if (!task && !result) refreshPack();
+    refreshStorage(!!photo);
   });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && !task && !result) refreshPack();

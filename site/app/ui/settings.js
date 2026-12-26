@@ -1,0 +1,168 @@
+import { languages, getStatus } from "../reader.js";
+import { locale, setLanguage, t } from "./language.js";
+
+const el = (id) => document.getElementById(id);
+const dialog = el("settings");
+const entries = [...dialog.querySelectorAll("[data-pack]")];
+const storageKey = "debrailler.reader";
+const root = document.documentElement;
+
+function read() {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey)) || {};
+  } catch {
+    return {};
+  }
+}
+
+const saved = read();
+const browserCode =
+  languages.find(({ lang }) => lang === navigator.language.split("-")[0]) ||
+  languages.find(({ id }) => id === "englishUncontracted") ||
+  languages[0];
+const defaults = {
+  reader: saved.reader === "signs" ? "signs" : "document",
+  code: languages.some(({ id }) => id === saved.code) ? saved.code : browserCode.id,
+  theme: root.dataset.theme || "system",
+  reduce: root.classList.contains("reduce-motion"),
+  language: ["en", "de", "ru", "zh"].includes(saved.language) ? saved.language : "system",
+};
+
+function persist() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(defaults));
+    el("save-warning").hidden = true;
+  } catch {
+    el("save-warning").hidden = false;
+  }
+}
+
+export function applyDefaults(keepReader = false) {
+  if (!keepReader)
+    document.querySelector('input[name=reader][value="' + defaults.reader + '"]').checked = true;
+  el("code").value = defaults.code;
+}
+
+export function megabytes(bytes) {
+  return new Intl.NumberFormat(locale(), {
+    style: "unit",
+    unit: "megabyte",
+    unitDisplay: "short",
+  }).format(Math.ceil(bytes / 1000000));
+}
+
+let revision = 0;
+export async function refreshStorage(locked, origin) {
+  if (!dialog.open) return;
+  const id = ++revision;
+  el("storage-lock").hidden = !locked;
+  await Promise.all(
+    entries.map(async (entry) => {
+      const mode = entry.dataset.pack;
+      const button = entry.querySelector("button");
+      button.hidden = locked;
+      button.disabled = true;
+      const info = await getStatus(mode).catch(() => null);
+      if (id !== revision || !dialog.open) return;
+      const state = el(mode + "-state");
+      const remove = info?.ready;
+      let message = t("Unavailable");
+      if (info) {
+        const remaining = info.bytes - info.cachedBytes;
+        message = info.ready
+          ? t("Ready offline")
+          : t("{size} remaining", { size: megabytes(remaining) });
+      }
+      if (state.textContent !== message) state.textContent = message;
+      button.disabled = !info;
+      button.dataset.action = remove ? "remove" : "download";
+      button.textContent = remove ? t("Remove") : t("Download");
+      button.setAttribute(
+        "aria-label",
+        button.textContent + " " + t(mode === "document" ? "Document" : "Signs"),
+      );
+      if (
+        origin === button &&
+        (document.activeElement === document.body || document.activeElement === dialog)
+      )
+        button.focus({ preventScroll: true });
+    }),
+  );
+}
+
+export function setupSettings({ hasPhoto, onDefaults, onLanguage, manage }) {
+  const reader = el("default-reader");
+  const code = el("default-code");
+  const language = el("language");
+  const motion = el("reduce");
+  reader.value = defaults.reader;
+  language.value = defaults.language;
+  motion.checked = defaults.reduce;
+  dialog.querySelector('[name=theme][value="' + defaults.theme + '"]').checked = true;
+  for (const { id, label } of languages) {
+    code.add(new Option(label, id));
+    el("code").add(new Option(label, id));
+  }
+  code.value = defaults.code;
+  setLanguage(defaults.language);
+  applyDefaults();
+
+  dialog.addEventListener("change", ({ target }) => {
+    if (target === reader || target === code) {
+      defaults.reader = reader.value;
+      defaults.code = code.value;
+      onDefaults(target === reader);
+    } else if (target === language) {
+      defaults.language = language.value;
+      setLanguage(defaults.language);
+      onLanguage();
+      refreshStorage(hasPhoto());
+    } else if (target === motion) {
+      defaults.reduce = motion.checked;
+      root.classList.toggle("reduce-motion", defaults.reduce);
+    } else if (target.name === "theme") {
+      defaults.theme = target.value;
+      if (defaults.theme === "system") delete root.dataset.theme;
+      else root.dataset.theme = defaults.theme;
+    } else return;
+    persist();
+  });
+  for (const entry of entries) {
+    const button = entry.querySelector("button");
+    button.addEventListener("click", () => {
+      el("storage-error").textContent = "";
+      manage(entry.dataset.pack, button.dataset.action);
+    });
+  }
+
+  function sync() {
+    if (location.hash === "#settings") {
+      if (dialog.open) return;
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      el("storage-error").textContent = "";
+      refreshStorage(hasPhoto());
+    } else if (dialog.open) {
+      dialog.close();
+      el("preferences").focus({ preventScroll: true });
+    }
+  }
+  function back() {
+    if (history.state?.readerSettings) history.back();
+    else {
+      history.replaceState(null, "", location.pathname + location.search);
+      sync();
+    }
+  }
+  el("preferences").addEventListener("click", () => {
+    history.pushState({ readerSettings: true }, "", "#settings");
+    sync();
+  });
+  el("back").addEventListener("click", back);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    back();
+  });
+  window.addEventListener("popstate", sync);
+  sync();
+}
