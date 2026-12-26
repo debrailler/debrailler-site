@@ -12,7 +12,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory site
 
 Open [the local preview](http://127.0.0.1:4173/) and try `Room 204!` in **Document** and **Signs**. Stop the server with Ctrl+C. Use HTTP so the browser can load ES modules.
 
-The illustration simulates recognition from typed text. It runs locally and keeps samples in memory. The walkthrough screenshots show the iPhone app.
+The illustration simulates recognition from typed text. It runs locally and keeps samples in memory. The walkthrough illustrates both readers. **Open the web app** takes you to the [photo reader](site/app/) at `/app/`.
 
 ## Where to make changes
 

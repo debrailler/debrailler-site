@@ -210,19 +210,19 @@ dialog button,
   align-items: center;
 }
 
-/* Shared iPhone action */
-.download-row {
+/* Web app links */
+.app-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem 1rem;
   margin-top: clamp(1.125rem, 2.2vw, 2rem);
 }
-.download-row span {
+.app-links span {
   color: var(--muted);
   font-size: 0.875rem;
 }
-.download {
+.open-app {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
@@ -235,29 +235,29 @@ dialog button,
   line-height: 1.25;
   letter-spacing: -0.015em;
 }
-.download[href^="#"]::after {
-  content: "↓" / "";
+.open-app::after {
+  content: "→" / "";
   font-size: 1.2em;
   line-height: 1;
   margin-inline-start: 0.8em;
 }
-.download:hover {
+.open-app:hover {
   background: var(--accent);
 }
 @media (max-width: 23rem) {
-  .download-row {
+  .app-links {
     column-gap: 0.65rem;
   }
-  .download {
+  .open-app {
     padding-inline: 0.9rem;
     font-size: 0.94rem;
   }
-  .download[href^="#"]::after {
+  .open-app::after {
     margin-inline-start: 0.35em;
   }
 }
 @media (forced-colors: active) {
-  .download {
+  .open-app {
     border: 1px solid LinkText;
   }
 }

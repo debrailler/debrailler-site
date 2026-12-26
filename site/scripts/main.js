@@ -35,21 +35,6 @@ checkbox.addEventListener("change", () => {
   motionChanged();
 });
 
-// Set data-app-store-url on the iPhone section once the listing is live.
-// Until then both calls to action lead to the in-page availability notice.
-const store = document.querySelector(".store");
-const appStoreUrl = store.dataset.appStoreUrl?.trim();
-if (appStoreUrl?.startsWith("https://")) {
-  const download = document.querySelector(".download");
-  download.href = appStoreUrl;
-  download.target = "_blank";
-  download.rel = "external noopener noreferrer";
-  download.setAttribute("aria-describedby", "new-tab");
-  for (const slot of document.querySelectorAll(".download-row, .store-action")) {
-    slot.replaceChildren(download.cloneNode(true));
-  }
-}
-
 // Without JavaScript the navigation remains available in the header.
 const menu = document.querySelector(".menu");
 const navigation = document.getElementById("navigation");

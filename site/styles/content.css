@@ -140,81 +140,47 @@
   }
 }
 
-/* Store preview */
-.store {
+/* Web app and offline setup */
+.install {
   container-type: inline-size;
   background: var(--fog);
 }
-.store .frame {
+.install .frame {
   display: flex;
   align-items: center;
   gap: clamp(1.1rem, 2.4vw, 2.5rem);
 }
-.store .frame,
+.install .frame,
 .core-break {
   padding-block: clamp(2.65rem, 5vw, 5.5rem);
 }
-.store img {
+.install img {
   width: clamp(3.6rem, 7vw, 5.8rem);
   height: auto;
   border-radius: 22.5%;
   box-shadow: 0 5px 18px #07172977;
 }
-.store h2 {
+.install h2 {
   font-size: clamp(1.9rem, 3.5vw, 3rem);
 }
-.store p {
+.install p {
+  max-width: 58ch;
   margin-top: 0.6rem;
   color: var(--muted);
   text-wrap: pretty;
 }
-.store-action {
-  max-width: 100%;
+.install .open-app {
   margin-left: auto;
-  text-align: center;
-  flex-shrink: 0;
-}
-.store-action button {
-  background: #080c10;
-  border: 1px solid #a6b1b9;
-  border-radius: 0.78rem;
-  padding: 0.63rem 1.28rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.85rem;
-  text-align: left;
-  color: white;
-  opacity: 1;
-  cursor: default;
-  font-size: 0.79rem;
-  line-height: 1.1;
-}
-.store-action button svg {
-  width: 1.6rem;
-}
-.store-action button strong {
-  display: block;
-  font-size: 1.43rem;
-  letter-spacing: -0.035em;
-}
-#store-status {
-  max-width: 16rem;
-  margin-inline: auto;
-  color: var(--muted);
-  font-weight: 700;
-  font-size: 0.88rem;
+  flex: none;
 }
 
 @container (max-width: 45.99rem) {
-  .store .frame {
+  .install .frame {
     flex-direction: column;
     text-align: center;
     gap: 1rem;
   }
-  #store-title {
-    scroll-margin-block-start: 9rem;
-  }
-  .store-action {
+  .install .open-app {
     margin: 0.55rem 0 0;
   }
 }

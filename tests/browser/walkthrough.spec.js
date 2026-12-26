@@ -44,7 +44,7 @@ test("only manual selection changes the walkthrough, including after scrolling a
   await doc.press("ArrowRight");
   await expect(signs).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(story.getByRole("link", { name: "Download for iPhone" })).toBeFocused();
+  await expect(story.getByRole("link", { name: "Open the web app" })).toBeFocused();
   await page.keyboard.press("Tab");
   const opener = story.getByRole("button", { name: /enlarge/i }).first();
   await expect(opener).toBeFocused();
@@ -94,17 +94,17 @@ test("three numbered stages stay connected at desktop and phone sizes without a 
   }
 });
 
-test("the single download link follows the tabs on wide screens and the three steps on narrow screens", async ({
+test("the web app link follows the tabs on wide screens and the three steps on narrow screens", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#modes");
   await page.evaluate(() => globalThis.document.fonts.ready);
   const story = page.locator("#modes");
-  const action = story.getByRole("link", { name: "Download for iPhone" });
+  const action = story.getByRole("link", { name: "Open the web app" });
   const tabs = story.getByRole("tablist");
   const screens = await story.getByRole("button", { name: /enlarge/i }).all();
-  await expect(story.locator(".download")).toHaveCount(1);
+  await expect(story.locator(".open-app")).toHaveCount(1);
   for (const width of [320, 390, 515, 1024, 1040, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     const steps = await story.locator(".walkthroughs").boundingBox();

@@ -15,17 +15,24 @@ test("the GitHub icon is the original artwork", () => {
   );
 });
 
-const screens = {
-  "document-start.webp": "c96f705b3db9c48e7b5d9a12c9ca9005a764080c315ec6595e3513e20fc380c0",
-  "document-review.webp": "bd5da0ab15b07295c2ae1f14f3ffc1ca5c6d2c5f6f4cd76f5d745529b0eeb1c1",
-  "document-result.webp": "71b32df2369b1d83217227d3d22e19f26eae650512ae76edf5589f1e8c8edbc8",
-  "sign-start.webp": "3acd6a062a669a48b95fc2ce1e2198bcc15b1b5285ce91f34dce4e646d2a291e",
-  "sign-review.webp": "5f873d63a38b38c2e84eb3606a9add9bba88ad4ae7c5ad28336934ea5b431785",
-  "sign-result.webp": "3c356a8bad6fdddc0e6e44f60cd65e2067312cb9407b68f72bda13973621abfc",
+test("the share card matches the reviewed browser illustration", () => {
+  assert.equal(
+    assetHash("images/debrailler-social.png"),
+    "0c551ba15062f3b4242e22981d94babdfb19d038a31484ff1db941f41ed43fa9",
+  );
+});
+
+const illustrations = {
+  "sign-start.webp": "bc4b903c9809fd801b7a49686621a32451a1bab3e67cb69fa1f350052f41412b",
+  "sign-review.webp": "30140f0a9b1bc81a3958dad2b22d46dd06ad452af25c18bcf8534a3b9026b60e",
+  "sign-result.webp": "b1a26796b074af3766d41024a1d6de414b8bd452e9e4469ef00cde11ee231fd2",
+  "document-start.webp": "89cbf6d88234e16696719fcb79a6eedb4676ba1e5191c83e11cfaa82e632cb62",
+  "document-review.webp": "ba6fda59745a0fb8bbfe059da6d3e793ac0a0f207e6ce451e05e15765918ab81",
+  "document-result.webp": "e53362ae1f2fe3196dd6ab7511ae8ee7ee7ba515fa6de9915c79c93e2b1a8ed8",
 };
 
-for (const [file, hash] of Object.entries(screens)) {
-  test(`${file} matches the reviewed app screenshot`, () => {
+for (const [file, hash] of Object.entries(illustrations)) {
+  test(`${file} matches the walkthrough illustration`, () => {
     assert.equal(assetHash(`images/${file}`), hash);
   });
 }

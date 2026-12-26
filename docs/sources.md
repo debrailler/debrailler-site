@@ -2,36 +2,27 @@
 
 ## App icon and translation examples
 
-The header, footer and favicon share a 192-pixel lossless PNG resized from the iOS app icon `BrailleD.png`. The paper fibers are procedurally generated. The language table uses excerpts from the iOS translation tests. The app settings refer to translating Braille, independently of the interface language. In both scan modes, the app first translates with the saved code. It checks a sample of up to 80 Unicode scalars and skips samples with fewer than eight raised cells or fewer than three distinct patterns. A strong alternative can trigger a suggestion. Switching takes a tap and applies only to that result. Simplified Chinese needs the optional Jieba dictionary and otherwise falls back to Pinyin. No model weights are included. See [benchmark sources](release.md#reading-accuracy) for the two private comparison pages and paired results.
+The header, footer and favicon share a 192-pixel lossless PNG resized from the iOS app icon `BrailleD.png`. The paper fibers are procedurally generated. The language table draws on the project's translation tests. Both readers identify cells before applying a Braille code. The six examples were also checked against the web decoder. In display order the code IDs are `englishContracted`, `frenchContracted`, `germanPartiallyContracted`, `russian`, `spanish` and `chinesePinyin`. See [benchmark sources](release.md#reading-accuracy) for the two private comparison pages and paired results.
 
-The offline and data collection copy describes the iPhone app. It is based on the app privacy manifest, on-device recognition code and owner confirmation. A hosting service can log website requests. The GitHub organization links are ordinary external links, with no embeds, remote fonts or analytics. Those links require a network connection when opened. The local demo does not send user-entered text anywhere.
+The web app processes photos in the browser. The hosting service can log requests for site files, model downloads and updates. Offline use depends on the selected reader's files remaining in browser storage. The marketing pages use ordinary external links and no embeds, remote fonts or analytics. The homepage illustration keeps typed samples in the tab.
 
 ## Camera to text
 
-### Signs
+The six 780 × 1014 WebP illustrations in `site/assets/images/` use the homepage SVG renderer, with the Signs sample `112` and the Document sample `Hello, world!` in uncontracted English. The first image shows framing, the second marks the cells, and the last pairs the resulting Braille with print. The labels identify these as illustrations. They do not measure app performance. The asset tests pin each file.
 
-The three light-mode images in `site/assets/images/sign-{start,review,result}.webp` are from one live scan in the dedicated Debrailler iOS simulator. The installed simulator build used the Signs models and English (uncontracted). Its raw output was `⠼⠁⠁⠃` and its translated output was `112`. The scanner, review and result images were captured by an external UI test with no transcript injection. Screens were resized proportionally from 1170 × 2532 to 780 × 1688 and converted to WebP. There were no substitutions in the interface.
+### Earlier photo sources
 
-The photo in the review screen is [Braille numbers 112.jpg](https://commons.wikimedia.org/wiki/File:Braille_numbers_112.jpg) by Immanuel Giel, [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). The file's own license section states CC0. The 3 August 2025 revision shows plain raised numbers and dots, with no visible people, logos or separate artwork. This is a direct Commons source, separate from the optional research downloads.
+The earlier simulator walkthrough used [Braille numbers 112.jpg](https://commons.wikimedia.org/wiki/File:Braille_numbers_112.jpg) by Immanuel Giel, [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). The 4096 × 3072 original has SHA-256 `5decf333f245e92cddb91ef3a713d2ee369199a66433d071cbdf36969e9f32ef`, and the 960 × 720 simulator JPEG has SHA-256 `f354d414e7f7e6dc4b0e447cf0da2652ae9be260dee50e5a6f58d9066cf2b8fc`.
 
-- [Original JPEG](https://upload.wikimedia.org/wikipedia/commons/3/37/Braille_numbers_112.jpg) at 4096 × 3072, 3,977,134 bytes, SHA-256 `5decf333f245e92cddb91ef3a713d2ee369199a66433d071cbdf36969e9f32ef`
-- Simulator input JPEG at 960 × 720, resized with ImageMagick, metadata stripped, quality 78, SHA-256 `f354d414e7f7e6dc4b0e447cf0da2652ae9be260dee50e5a6f58d9066cf2b8fc`
-
-### Document
-
-The three light-mode images in `site/assets/images/document-{start,review,result}.webp` are from one run of the real Document reader in the dedicated iOS simulator. The external UI test selected Document / Book Page, imported the full tabletop photo through Photos, used Adjust corners to frame the upper sheet and tapped Translate page with the Russian Braille code selected. The result shows the Russian alphabet and the exercise beneath it. The full-frame attempt picked up an extra line. After adjusting the lower edge, the eight lines of raw Braille matched the existing reference. This walkthrough does not measure accuracy across other images.
-
-The source is an owner-approved project photo of a Russian Braille exercise on a wooden table, matched by digest to the reviewed 42-photo inventory. The photo was proportionally resized without cropping, metadata was removed, and recognition ran locally. The separate CC0 dedication applies only to the Signs source. The 1170 × 2532 captures were proportionally resized to 780 × 1688 using cwebp at quality 88. No transcript was injected or edited.
+The gallery still uses the approved project photo of a Russian Braille exercise on a wooden table. In the original simulator scan, framing the upper sheet with Adjust corners produced eight lines matching the reference. The photo was proportionally resized without cropping and metadata was removed. Its source is separate from the CC0 sign.
 
 - Reviewed JPEG SHA-256 `b0c495d6514131c9ab63b2a35dc0f4e25c82ab0ce8ec2598f40c29f70d7fadfa`
 - Intermediate 1536 × 2048 JPEG, quality 80, SHA-256 `b9c061e43a2c8a4953ac6c85ad1837ca9f83f6f1d767eb79675207ba8d59b474`
 - Simulator JPEG at 1200 × 1600, SHA-256 `d224e2ab69fffd3c0a8fbfe468c9158c053b64d0664057857c4b8d690bf3f5b1`
 
-The walkthrough includes six optimized screenshots. Select a screen to see it at full resolution. The tests verify all six file hashes. Keep the original photos and simulator test bundles outside the website.
-
 ### Share image
 
-The [1200 × 630 share card](../site/assets/images/debrailler-social.png) uses the Debrailler icon, local DM Sans and the complete Signs review and result screens above. The sign photo in the review screen is by Immanuel Giel (CC0). The page references this PNG in Open Graph and X metadata only.
+The [1200 × 630 share card](../site/assets/images/debrailler-social.png) uses the Debrailler icon, local DM Sans and the homepage illustration of an embossed sheet in Chromium with reduced motion. The page references this PNG in Open Graph and X metadata only.
 
 ## Dependencies
 
@@ -47,12 +38,12 @@ To reproduce the Three.js subset in an isolated build folder, install `three@0.1
 
 ## Braille in the world
 
-The carousel has four manually selected examples. Open a photograph in the same enlargement dialog as the walkthrough screenshots. Use the arrow buttons, horizontal swipes or Left, Right, Home and End. Without JavaScript all four figures remain in order. Reduced motion disables the entrance transition. The iPhone walkthrough above the gallery is separate.
+The carousel has four manually selected examples. Open a photograph in the same enlargement dialog as the walkthrough illustrations. Use the arrow buttons, horizontal swipes or Left, Right, Home and End. Without JavaScript all four figures remain in order. Reduced motion disables the entrance transition. The gallery readings are independent of the illustrated walkthrough and predate the web app.
 
 ### Photo and reading credits
 
 1. **Garden basin in Austin.** [Braille basin - Austin, Texas - DSC09177.jpg](https://commons.wikimedia.org/w/index.php?title=File:Braille_basin_-_Austin,_Texas_-_DSC09177.jpg&oldid=1183697048) by Daderot, Wikimedia Commons. The photographer released the image under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The opening excerpt reads “The courtyard connecting the two museums…” in contracted English (`en-ueb-g2.ctb`). The ellipsis marks the end of the excerpt. Full-frame display resized from 4508 × 2777 to 1680 × 1035.
-2. **Braille homework.** The same approved tabletop photograph and iOS simulator run documented under Document above. The excerpt `⠁⠇⠋⠁⠺⠊⠞` reads `алфавит`. The existing display file is unchanged.
+2. **Braille homework.** The same approved tabletop photograph and iOS simulator run documented under Earlier photo sources above. The excerpt `⠁⠇⠋⠁⠺⠊⠞` reads `алфавит`. The existing display file is unchanged.
 3. **National Museum of Australia, Canberra.** [NationalMuseumOfAustraliaBrailleOnExteriorPanelsMate.jpg](https://commons.wikimedia.org/w/index.php?title=File:NationalMuseumOfAustraliaBrailleOnExteriorPanelsMate.jpg&oldid=1041090944) by AYArktos, Wikimedia Commons. The original and the resized display version are under [CC BY-SA 2.5 Generic](https://creativecommons.org/licenses/by-sa/2.5/). The four cells `⠍⠁⠞⠑` read `mate` in uncontracted English (`en-ueb-g1.ctb`). Full frame resized from 2048 × 1536 to 1480 × 1110.
 4. **Roman pool plaque in Lugo.** [Lugo 05-07.JPG](https://commons.wikimedia.org/w/index.php?title=File:Lugo_05-07.JPG&oldid=1183037363) by P.Lameiro, Wikimedia Commons. The original and this cropped display adaptation are under [CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/). The first line reads `Piscina De La Plaza De Santa María` in Spanish (`es-g1.ctb`). The reader received the original 4272 × 2848 photo. The display crop retains all eight Braille lines, removing QR codes above and institutional marks below. It spans 4272 × 1758 pixels from (0, 824), resized to 2100 × 864.
 

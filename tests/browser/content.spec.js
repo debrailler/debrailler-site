@@ -11,14 +11,10 @@ test("skip and navigation links focus the target headings", async ({ page }) => 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeFocused();
   await page.keyboard.press("Tab");
-  const download = page.locator("#demo").getByRole("link", { name: "Download for iPhone" });
-  await expect(download).toBeFocused();
+  const app = page.locator("#demo").getByRole("link", { name: "Open the web app" });
+  await expect(app).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("radio", { name: "Document" })).toBeFocused();
-  await download.press("Enter");
-  await expect(page).toHaveURL(/#store-title$/);
-  await expect(page.locator("#store-title")).toBeFocused();
-  await expect(page.locator("#store-title")).toBeInViewport();
   const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
   for (const link of await nav.locator('a[href^="#"]').all()) {
     await link.press("Enter");
@@ -34,28 +30,27 @@ test("skip and navigation links focus the target headings", async ({ page }) => 
   await expect(page.locator("h1")).toBeFocused();
 });
 
-test("the preview keeps the store inactive", async ({ page }) => {
+test("the homepage offers both readers, local scanning and optional offline setup", async ({
+  page,
+}) => {
   await page.goto("/");
-  const store = page.locator(".store");
-  await expect(store).toHaveAttribute("data-app-store-url", "");
-  const downloads = page.getByRole("link", { name: "Download for iPhone" });
-  await expect(downloads).toHaveCount(2);
-  for (const link of await downloads.all()) {
-    await expect(link).toHaveAttribute("href", "#store-title");
-    await expect(link).toHaveAccessibleDescription(/preview only.*not yet available/i);
+  await expect(page.getByRole("link", { name: "Open the web app" })).toHaveCount(4);
+  for (const section of ["#demo", "#modes", ".install", "#before-you-scan"]) {
+    const link = page.locator(section).getByRole("link", { name: "Open the web app" });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "app/");
+    await expect(link).not.toHaveAttribute("target");
+    if (section !== "#before-you-scan") {
+      expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
   }
-  const walkthrough = page.locator("#modes");
-  const action = walkthrough.getByRole("link", { name: "Download for iPhone" });
-  await action.press("Enter");
-  await expect(page.locator("#store-title")).toBeFocused();
-  await expect(page.locator("#store-status")).toBeInViewport();
-  await expect(store.locator("button")).toBeDisabled();
-  await expect(store.locator("button")).toHaveAttribute("aria-describedby", "store-status");
-  await expect(store.getByRole("button")).toHaveAccessibleDescription(/preview/i);
-  await expect(store.locator("a, [href]")).toHaveCount(0);
-  await expect(store.locator("img")).toHaveAttribute("src", "assets/icons/BrailleD.png");
-  expect(await store.innerHTML()).not.toMatch(/apple\.com||badge\.|data:/i);
-  expect(await page.content()).not.toMatch(/apps\.apple\.com/);
+  await expect(page.locator(".install")).toContainText(/download.*model.*offline/is);
+  await expect(page.locator(".install")).toContainText("Home Screen");
+  await expect(page.locator(".principles")).toContainText(/never uploads.*no telemetry/is);
+  await expect(page.locator(".callout-intro")).toContainText(/iPhone.*Browser/s);
+  expect(await page.content()).not.toMatch(
+    /apps\.apple\.com|App Store|preview only|download for iPhone|data-app-store-url/i,
+  );
 });
 
 test("the comparison headings share a type scale while the examples stay under Reading accuracy", async ({
@@ -76,7 +71,10 @@ test("the comparison headings share a type scale while the examples stay under R
   }
 });
 
-test("only explicit links leave the site", async ({ page, baseURL }) => {
+test("the homepage loads only local site assets, without requests to the reader", async ({
+  page,
+  baseURL,
+}) => {
   const requests = [];
   await page.addInitScript(() => {
     globalThis.cspViolations = [];
@@ -86,7 +84,13 @@ test("only explicit links leave the site", async ({ page, baseURL }) => {
   });
   await page.route("**/*", (route) => {
     const url = route.request().url();
-    if (url.startsWith(baseURL)) return route.continue();
+    if (
+      url.startsWith(baseURL) &&
+      !url.startsWith(baseURL + "app/") &&
+      route.request().method() === "GET" &&
+      !new URL(url).search
+    )
+      return route.continue();
     requests.push(url);
     return route.abort();
   });
@@ -147,6 +151,8 @@ test("translated examples retain their language and content", async ({ page }) =
   const languages = page.locator("#languages");
   await expect(languages.getByRole("columnheader")).toHaveCount(3);
   await expect(languages.getByRole("rowheader")).toHaveCount(6);
+  await expect(languages).toContainText("German example uses partially contracted Braille");
+  await expect(languages).toContainText("translate to Pinyin");
   for (const lang of ["fr", "de", "ru", "es", "zh-Latn-pinyin"]) {
     await expect(languages.locator('td[lang="' + lang + '"]')).toHaveText(/\S/);
   }
@@ -154,13 +160,10 @@ test("translated examples retain their language and content", async ({ page }) =
   await expect(languages.locator('td[lang="zh-Latn-pinyin"]')).toHaveText("nǐhǎo");
 });
 
-test("all six linked screenshots have captions, attribution and the correct sequence", async ({
-  page,
-}) => {
+test("all six linked illustrations have captions and the correct sequence", async ({ page }) => {
   await page.goto("/");
   const story = page.locator("#modes");
-  await expect(story).toContainText("Immanuel Giel");
-  await expect(story).toContainText("CC0");
+  await expect(story.locator(".screen-note")).toHaveText([/Illustrated/, /Illustrated/]);
   for (const mode of ["signs", "document"]) {
     await expect(story.locator(`[id="tab-${mode}"]`)).toHaveAttribute(
       "aria-controls",
@@ -193,7 +196,9 @@ test("the page fits a narrow phone, tablet and desktop without horizontal scroll
     for (const width of [320, 390, 768, 800, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const overflow = await page
-        .locator("body, main, button, .scores, .mini-scores, .photo-slides, .rate, .count")
+        .locator(
+          "body, main, button, .open-app, .scores, .mini-scores, .photo-slides, .rate, .count",
+        )
         .evaluateAll((nodes) =>
           nodes
             .filter((node) => {
@@ -241,9 +246,9 @@ test("Core link stays accessible and aligned without scripts", async ({ browser,
   for (const width of [320, 390, 768, 1280, 1680]) {
     await page.setViewportSize({ width, height: 900 });
     const band = await core.boundingBox();
-    const store = page.locator(".store .frame");
+    const setup = page.locator(".install .frame");
     for (const edge of ["padding-top", "padding-bottom"]) {
-      const padding = await store.evaluate(
+      const padding = await setup.evaluate(
         (el, prop) => globalThis.getComputedStyle(el).getPropertyValue(prop),
         edge,
       );
@@ -319,7 +324,7 @@ test("mobile navigation is a single list with full-width targets and a working C
     await toggle.click();
     await expect(toggle).toHaveAccessibleName("Close");
     const links = nav.getByRole("link");
-    await expect(links).toHaveText(["Inside the app", "Photos", "Languages", "Results", "GitHub"]);
+    await expect(links).toHaveText(["How it works", "Photos", "Languages", "Results", "GitHub"]);
     const bounds = await nav.boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
