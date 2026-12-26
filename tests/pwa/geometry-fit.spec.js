@@ -1,6 +1,57 @@
 import { expect, test } from "@playwright/test";
 import { preview } from "./preview.js";
 
+test("a slow page check can finish without replacing a manual edit", async () => {
+  const app = await preview();
+  try {
+    const page = await app.open();
+    const png = await page.evaluate(() => {
+      // Delay delivery of the real worker response beyond the old 650 ms deadline.
+      const post = globalThis.Worker.prototype.postMessage;
+      globalThis.Worker.prototype.postMessage = function (data, ...rest) {
+        if (data?.data instanceof Uint8ClampedArray) {
+          const receive = this.onmessage;
+          this.onmessage = (event) => setTimeout(() => receive(event), 800);
+        }
+        return post.call(this, data, ...rest);
+      };
+      const canvas = globalThis.document.createElement("canvas");
+      canvas.width = 480;
+      canvas.height = 640;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#342316";
+      ctx.fillRect(0, 0, 480, 640);
+      ctx.fillStyle = "#eee";
+      ctx.fillRect(60, 75, 360, 520);
+      return canvas.toDataURL().split(",")[1];
+    });
+    const picker = page.waitForEvent("filechooser");
+    await page.locator("#import").click();
+    await (
+      await picker
+    ).setFiles({
+      name: "page.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    });
+    const status = page.locator("#edge-status");
+    await expect(status).toHaveAttribute("data-state", "accepted");
+    await expect(page.locator("#outline")).toHaveAttribute("data-preview", "suggested");
+    await expect(page.locator("#review")).toHaveAttribute("data-outline", "original");
+    await page.locator("#rotate").click();
+    await page.locator("#adjust").click();
+    await page.getByRole("button", { name: "Top left corner" }).press("ArrowRight");
+    const polygon = page.locator("#outline polygon");
+    const edited = await polygon.getAttribute("points");
+    await expect(status).toHaveAttribute("data-state", "pending");
+    await expect(status).toHaveAttribute("data-state", "accepted");
+    await expect(polygon).toHaveAttribute("points", edited);
+    await expect(page.locator("#review")).toHaveAttribute("data-outline", "manual");
+  } finally {
+    await app.close();
+  }
+});
+
 test("a single clipped corner stays opt-in through import, rotation and cancel", async () => {
   const app = await preview();
   try {

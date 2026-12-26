@@ -219,6 +219,58 @@ test("suggestions use language evidence across the sample without guessing a con
     assert.equal(await suggestTable(raw, "spanish"), null);
 });
 
+test("long pages can recover a suggestion from two independent passages after a heading", async () => {
+  const heading = "⠼⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚ ".repeat(6).padEnd(80);
+  const passage = (line) => (line + "\n").repeat(Math.floor(80 / (line.length + 1))).padEnd(80);
+  // Synthetic classroom sentences and contracted examples from the decoder fixtures.
+  const russian = passage(
+    "⠥⠟⠑⠝⠊⠅⠊ ⠊⠵⠥⠟⠁⠳⠞ ⠏⠗⠁⠺⠊⠇⠁ ⠟⠞⠑⠝⠊⠫ ⠊ ⠏⠊⠱⠥⠞ ⠥⠏⠗⠁⠚⠝⠑⠝⠊⠫ ⠝⠁ ⠕⠞⠙⠑⠇⠾⠝⠮⠓ ⠎⠞⠗⠁⠝⠊⠉⠁⠓",
+  );
+  const english = passage("⠓⠑⠇⠇⠕ ⠺⠕⠗⠇⠙");
+  const contracted = passage(translations.find(([id]) => id === "englishContracted")[1]);
+  const second = passage("⠏⠕⠎⠇⠑ ⠥⠗⠕⠅⠕⠺ ⠍⠮ ⠵⠁⠯⠙⠡⠍ ⠺ ⠃⠊⠃⠇⠊⠕⠞⠑⠅⠥ ⠵⠁ ⠝⠕⠺⠕⠯ ⠅⠝⠊⠛⠕⠯ ⠙⠇⠫ ⠝⠁⠱⠑⠛⠕ ⠅⠇⠁⠎⠎⠁⠲");
+  const raw = "\n⠀ " + heading + russian + second;
+  assert.equal((await detectTable(raw, "german")).detection.fallback, true);
+  const hint = await detectTable(raw, "german", undefined, { automatic: false });
+  assert.equal(hint.language, "russian");
+  assert.equal(hint.detection.confidence, 0.85);
+  assert.equal(await suggestTable(raw, "russian"), null);
+  assert.equal(await suggestTable(heading + english + english, "englishContracted"), null);
+  for (const id of [
+    "englishContracted",
+    "frenchContracted",
+    "germanPartiallyContracted",
+    "spanish",
+  ]) {
+    const body = passage(translations.find(([code]) => code === id)[1]);
+    assert.equal(await suggestTable(heading + body + body, "russian"), id);
+  }
+  for (const ambiguous of [
+    heading + russian + heading,
+    heading + russian + english,
+    russian + english + english,
+    heading + english + contracted,
+    contracted + heading + heading,
+    heading + english + "⠓⠑⠇⠇⠕ ⠺⠕⠗⠇⠙".padEnd(80),
+    heading + english + english.slice(0, -1) + "⣿",
+  ])
+    assert.equal(await suggestTable(ambiguous, "german"), null);
+});
+
+test("random six-dot cells cannot establish prose through accidental word signs", async () => {
+  let seed = 16963;
+  function random() {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (let i = 0; i < 32; ++i) {
+    const cells = Array.from({ length: 400 }, () =>
+      random() < 0.18 ? " " : String.fromCodePoint(0x2801 + Math.floor(63 * random())),
+    ).join("");
+    assert.equal(await suggestTable(cells, "spanish"), null);
+  }
+});
+
 test("Suggestions preserve same-grade readings and abstain for uncertain samples", async () => {
   const sign = "⠕⠾ ⠑⠎⠞ ⠇⠁ ⠎⠕⠗⠞⠊⠑ ⠙⠑ ⠎⠑⠉⠕⠥⠗⠎ ⠷ ⠛⠁⠥⠉⠓⠑";
   assert.equal(await suggestTable(sign, "russian"), "frenchUncontracted");
