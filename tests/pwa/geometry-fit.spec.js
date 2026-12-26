@@ -32,20 +32,45 @@ test("a single clipped corner stays opt-in through import, rotation and cancel",
     for (let i = 0; i < 4; i++) {
       await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "review");
       await expect(review).toHaveAttribute("data-outline", "original");
+      const outline = page.locator("#outline");
+      await expect(outline).toHaveAttribute("data-preview", "uncertain");
+      await expect(outline.locator("path")).toHaveCSS("fill", "none");
+      await expect(outline.getByRole("button")).toHaveCount(0);
+      const points = await polygon.getAttribute("points");
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        const offsets = await outline.evaluate((el) => {
+          const rect = el.ownerDocument.getElementById("preview").getBoundingClientRect();
+          const corners = el.querySelector("polygon").points;
+          return Array.from(el.querySelectorAll("span"), (mark, i) => {
+            const box = mark.getBoundingClientRect();
+            return Math.hypot(
+              box.x + box.width / 2 - rect.x - (rect.width * corners[i].x) / 100,
+              box.y + box.height / 2 - rect.y - (rect.height * corners[i].y) / 100,
+            );
+          });
+        });
+        expect(offsets).toHaveLength(4);
+        expect(Math.max(...offsets)).toBeLessThan(0.5);
+      }
       await page.locator("#adjust").click();
-      await expect(review).toHaveAttribute("data-outline", "original");
-      await page.locator("#preview-outline").click();
+      await expect(polygon).toHaveAttribute("points", points);
+      await expect(outline.locator("path")).not.toHaveCSS("fill", "none");
+      await expect(page.locator("#done")).toHaveText("Apply");
       await expect(review).toHaveAttribute("data-outline", "uncertain");
       expect(
         await polygon.evaluate((el) => globalThis.getComputedStyle(el).strokeDasharray),
       ).not.toBe("none");
       if (i === 3) break;
       await page.locator("#undo-crop").click();
+      await expect(outline).toBeHidden();
       await expect(review).toHaveAttribute("data-outline", "original");
       await page.locator("#rotate").click();
     }
     await page.locator("#done").click();
     await expect(review).toHaveAttribute("data-outline", "applied");
+    await expect(page.locator("#outline")).toHaveAttribute("data-preview", "applied");
+    await expect(page.locator("#outline path")).toHaveCSS("fill", "none");
     expect(app.downloads).toEqual([]);
     expect(app.runtime.size).toBe(0);
   } finally {

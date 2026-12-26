@@ -32,6 +32,11 @@ const translations = {
     "Eine Ecke wurde geschätzt. Prüfe sie genau.",
     "一个角的位置是估算的，请仔细检查。",
   ],
+  "A corner is outside the photo. Check the fitted outline.": [
+    "Один угол за пределами кадра. Проверьте предложенный контур.",
+    "Eine Ecke liegt außerhalb des Fotos. Prüfe den angepassten Rahmen.",
+    "有一个角在照片外，请检查拟合的轮廓。",
+  ],
   "Outline needs review. Full photo selected.": [
     "Проверьте контур. Выбрано всё фото.",
     "Rahmen prüfen. Ganzes Foto ausgewählt.",
@@ -66,11 +71,11 @@ const translations = {
   Apply: ["Применить", "Anwenden", "应用"],
   "Keep original": ["Оставить фото", "Original behalten", "保留原图"],
   "Preview outline": ["Показать контур", "Rahmen anzeigen", "预览轮廓"],
-  "Adjust corners can suggest a page outline. Preview any uncertain edges, then drag the corners into place. Choose Apply to use the outline or Keep original to read the full photo.":
+  "Small markers show a suggested outline. A dashed line and diamonds mean it’s uncertain. Open Adjust corners to check the edges. Choose Apply to use the outline or Keep original to read the full photo.":
     [
-      "В разделе «Углы страницы» может появиться контур листа. Проверьте неточные края и при необходимости переместите углы. Нажмите «Применить», чтобы использовать контур, или «Оставить фото», чтобы прочитать весь снимок.",
-      "Unter „Ecken anpassen“ kann ein Rahmen vorgeschlagen werden. Prüfe unsichere Kanten und verschiebe die Ecken bei Bedarf. Mit „Anwenden“ übernimmst du den Rahmen. „Original behalten“ liest das ganze Foto.",
-      "“调整四角”可能会提供页面轮廓建议。预览不确定的边缘，拖动四角进行调整。选择“应用”以使用该轮廓，或选“保留原图”以读取完整照片。",
+      "Метки показывают предложенный контур. Пунктир и ромбы означают, что он неточный. Откройте «Углы страницы» и проверьте края. Нажмите «Применить», чтобы использовать контур, или «Оставить фото», чтобы прочитать весь снимок.",
+      "Kleine Markierungen zeigen den vorgeschlagenen Rahmen. Eine gestrichelte Linie und Rauten weisen auf Unsicherheit hin. Prüfe den Rahmen unter „Ecken anpassen“. Mit „Anwenden“ übernimmst du ihn. „Original behalten“ liest das ganze Foto.",
+      "小标记显示建议的页面轮廓。虚线和菱形表示轮廓不确定。点按“调整四角”核对边缘。选择“应用”以使用该轮廓，或选“保留原图”以读取完整照片。",
     ],
   "If no outline appears, set the corners manually or retake the photo with all four corners in view.":
     [

@@ -20,7 +20,8 @@ let rotation = 0;
 let applied = null;
 let corners = null;
 let draft = "original";
-let prefill = true;
+// Dismissing a suggestion applies just to the current orientation.
+const dismissed = new Set();
 const proposals = new Map();
 let detection;
 const edgeStatus = byId("edge-status");
@@ -137,7 +138,13 @@ export async function findEdges() {
     valid && points?.length === 4 ? { status, reason, points } : { status: "rejected", reason },
   );
   // A late completion must not move handles under a finger or keyboard focus.
-  edgeMessage();
+  if (panel.hidden) paint();
+  else edgeMessage();
+}
+
+function suggestion() {
+  const proposal = proposals.get(rotation);
+  return !applied && !dismissed.has(rotation) && proposal?.points ? proposal : null;
 }
 
 function edgeMessage() {
@@ -154,7 +161,8 @@ function edgeMessage() {
   if (editing) kind = draft;
   view.dataset.outline = kind;
   const proposed = kind === "suggested" || kind === "uncertain";
-  const warn = state === "review" && (proposed || (kind === "original" && (editing || prefill)));
+  const warn =
+    state === "review" && (proposed || (kind === "original" && (editing || !!suggestion())));
   edgeStatus.classList.toggle("caution", warn);
   let message = "Full photo selected.";
   if (kind === "applied") message = "Selected area will be read.";
@@ -166,8 +174,10 @@ function edgeMessage() {
       message = "Multiple outlines found. Check which page is marked.";
     if (proposed && proposal.reason === "inferred-corner")
       message = "One corner is estimated. Check it carefully.";
+    if (proposed && proposal.reason === "fitted-edge")
+      message = "A corner is outside the photo. Check the fitted outline.";
     if (!editing) message = "Outline needs review. Full photo selected.";
-  } else if (state === "accepted" && prefill) message = "Outline found. Full photo selected.";
+  } else if (state === "accepted" && suggestion()) message = "Outline found. Full photo selected.";
   else if (state === "pending") message = "Looking for page edges…";
   else if (state === "rejected" || state === "cancelled") {
     // Report a failed check separately from a successful check that found no page.
@@ -192,18 +202,22 @@ function edgeMessage() {
   if (cancel.textContent !== discard) cancel.textContent = discard;
 }
 
+function proposalKind(proposal) {
+  return proposal.status === "accepted" ? "suggested" : "uncertain";
+}
+
 function propose() {
   const proposal = proposals.get(rotation);
   if (!proposal?.points || corners || panel.hidden) return;
   corners = proposal.points;
-  draft = proposal.status === "accepted" ? "suggested" : "uncertain";
+  draft = proposalKind(proposal);
 }
 
 export function resetPreview() {
   stopEdges();
   proposals.clear();
   applied = null;
-  prefill = true;
+  dismissed.clear();
   canvas.width = canvas.height = 1;
   rotation = 0;
   corners = null;
@@ -229,7 +243,7 @@ function edit(open) {
   byId("toolbar").hidden = open;
   corners = applied;
   draft = applied ? "manual" : "original";
-  if (open && prefill && !applied && proposals.get(rotation)?.status === "accepted") propose();
+  if (open && suggestion()) propose();
   if (!open) byId("precision").open = false;
   paint();
 }
@@ -241,11 +255,19 @@ function paint() {
     "aria-label",
     t("Photo preview, rotated {angle}° clockwise", { angle: rotation }),
   );
-  const frame = corners || fullFrame;
-  outline.hidden = !documentMode || (!corners && panel.hidden);
+  // Only the editor owns a draft. The small markers are a visual overlay
+  // on the oriented canvas and never change the recognition options.
+  const hint = panel.hidden && documentMode ? suggestion() : null;
+  const frame = corners || hint?.points || fullFrame;
+  outline.hidden = !documentMode || (panel.hidden && !applied && !hint);
+  if (panel.hidden && !outline.hidden) {
+    outline.dataset.preview = applied ? "applied" : proposalKind(hint);
+  } else delete outline.dataset.preview;
   const points = frame.map(({ x, y }) => [100 * x, 100 * y].join(",")).join(" ");
   polygon.setAttribute("points", points);
-  outline.querySelector("path").setAttribute("d", "M0 0H100V100H0ZM" + points + "Z");
+  // In review the same path adds a contrasting rim. Only editing masks the exterior.
+  const mask = panel.hidden ? "" : "M0 0H100V100H0Z";
+  outline.querySelector("path").setAttribute("d", mask + "M" + points + "Z");
   const selected = selector.selectedIndex;
   handles.forEach((handle, i) => {
     handle.hidden = panel.hidden;
@@ -253,8 +275,9 @@ function paint() {
       "aria-label",
       t(["Top left corner", "Top right corner", "Bottom right corner", "Bottom left corner"][i]),
     );
-    handle.style.left = frame[i].x * 100 + "%";
-    handle.style.top = frame[i].y * 100 + "%";
+    const marker = panel.hidden ? marks[i] : handle;
+    marker.style.left = frame[i].x * 100 + "%";
+    marker.style.top = frame[i].y * 100 + "%";
     handle.setAttribute("aria-pressed", String(selected === i));
   });
   const point = frame[selected];
@@ -281,7 +304,6 @@ function move(i, x, y) {
   }
   corners = next;
   if (draft === "original") draft = "manual";
-  prefill = false;
   paint();
 }
 
@@ -293,6 +315,13 @@ function nudge(key, step = 0.01) {
   const { x, y } = (corners || fullFrame)[index];
   move(index, x + dx * step, y + dy * step);
 }
+
+const marks = fullFrame.map(() => {
+  const mark = document.createElement("span");
+  mark.setAttribute("aria-hidden", "true");
+  outline.append(mark);
+  return mark;
+});
 
 const handles = Array.from(selector.options, (option, i) => {
   const handle = document.createElement("button");
@@ -349,23 +378,25 @@ previewOutline.addEventListener("click", () => {
   handles[selector.selectedIndex].focus();
 });
 byId("reset-corners").addEventListener("click", () => {
-  prefill = false;
   draft = "original";
   corners = null;
   paint();
 });
 function undo() {
-  if (draft === "suggested" || draft === "uncertain") prefill = false;
   edit(false);
   adjust.focus();
 }
-byId("undo-crop").addEventListener("click", undo);
+byId("undo-crop").addEventListener("click", () => {
+  // Keep original dismisses the suggestion. Escape simply cancels the edit.
+  if (!applied && (draft === "suggested" || draft === "uncertain")) dismissed.add(rotation);
+  undo();
+});
 byId("review").addEventListener("keydown", (event) => {
   if (!panel.hidden && event.key === "Escape") undo();
 });
 byId("done").addEventListener("click", () => {
   applied = corners;
-  prefill = false;
+  dismissed.add(rotation);
   edit(false);
   adjust.focus();
 });

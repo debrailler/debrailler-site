@@ -399,6 +399,45 @@ dialog p,
   stroke: #fff;
   stroke-width: 2px;
 }
+/* Preview marks keep a fixed size in CSS pixels, even on a rotated page. */
+#outline span {
+  display: none;
+}
+#outline[data-preview] {
+  --mark: #096569;
+  pointer-events: none;
+}
+#outline[data-preview] path {
+  fill: none;
+  stroke: white;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+#outline[data-preview] polygon {
+  stroke: var(--mark);
+  stroke-width: 1.5px;
+}
+#outline[data-preview] span {
+  display: block;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #0713139c;
+  background: var(--mark);
+}
+#outline[data-preview="uncertain"] {
+  --mark: #944c08;
+}
+#outline[data-preview="uncertain"] svg {
+  stroke-dasharray: 5 4;
+}
+#outline[data-preview="uncertain"] span {
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 2px;
+}
 #outline button {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -1154,6 +1193,12 @@ video {
   .segments input:checked + span {
     border-color: Highlight;
     text-decoration: underline;
+  }
+  #outline[data-preview] span {
+    border-color: Canvas;
+    background: Highlight;
+    box-shadow: 0 0 0 1px CanvasText;
+    forced-color-adjust: none;
   }
   #review #outline polygon {
     stroke: Highlight;

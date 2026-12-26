@@ -106,7 +106,8 @@ for (const width of [320, 1280]) {
     await page.getByRole("button", { name: "Adjust corners" }).press("Space");
     const topLeft = page.getByRole("button", { name: "Top left corner" });
     await expect(topLeft).toBeFocused();
-    await page.keyboard.press("Shift+ArrowRight");
+    await page.locator("#reset-corners").press("Enter");
+    await topLeft.press("Shift+ArrowRight");
     await page.locator("#precision summary").press("Space");
     await page.getByRole("button", { name: "Move down" }).click();
     await check(page);
@@ -359,6 +360,7 @@ test("a dragged page corner follows rotation and page exit clears image and resu
   await open(page);
   await importPhoto(page);
   await page.locator("#adjust").click();
+  await page.locator("#reset-corners").click();
   const bounds = await page.locator("#preview").boundingBox();
   await page.mouse.move(bounds.x, bounds.y);
   await page.mouse.down();
@@ -556,7 +558,8 @@ test("leaving settings preserves an unfinished crop, language changes preserve t
   await open(page);
   await importPhoto(page);
   await page.locator("#adjust").click();
-  await page.keyboard.press("Shift+ArrowRight");
+  await page.locator("#reset-corners").click();
+  await page.getByRole("button", { name: "Top left corner" }).press("Shift+ArrowRight");
   await page.locator("#preferences").click();
   await expect(page.locator("#storage-lock")).toBeVisible();
   await expect(page.locator(".storage button:visible")).toHaveCount(0);
@@ -751,7 +754,8 @@ test("the localized guide preserves a crop and result through Back, Done and Esc
   await open(page);
   await importPhoto(page);
   await page.locator("#adjust").click();
-  await page.keyboard.press("Shift+ArrowRight");
+  await page.locator("#reset-corners").click();
+  await page.getByRole("button", { name: "Top left corner" }).press("Shift+ArrowRight");
   const trigger = page.locator("#open-guide");
   await trigger.press("Enter");
   const guide = page.getByRole("dialog", { name: "Scan guide" });
@@ -871,7 +875,13 @@ test("a clear outline is only a draft until applied, rotates with edits and rese
   await open(page);
   await importSheet(page);
   await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "accepted");
-  await expect(page.locator("#outline")).toBeHidden();
+  const overlay = page.locator("#outline");
+  await expect(overlay).toHaveAttribute("data-preview", "suggested");
+  await expect(overlay.locator("span:visible")).toHaveCount(4);
+  await expect(overlay.locator("path")).toHaveCSS("fill", "none");
+  await expect(overlay.locator("polygon")).toHaveCSS("stroke-dasharray", "none");
+  await expect(overlay.getByRole("button")).toHaveCount(0);
+  const suggestion = await overlay.locator("polygon").getAttribute("points");
   const scan = async () => {
     await page.locator("#scan").click();
     await expect(page.locator("#result")).toBeVisible();
@@ -882,6 +892,9 @@ test("a clear outline is only a draft until applied, rotates with edits and rese
   expect(await scan()).toBeNull();
   await page.locator("#adjust").press("Enter");
   await expect(page.locator("#review")).toHaveAttribute("data-outline", "suggested");
+  await expect(overlay.locator("polygon")).toHaveAttribute("points", suggestion);
+  await expect(overlay.locator("span:visible")).toHaveCount(0);
+  await expect(overlay.locator("path")).not.toHaveCSS("fill", "none");
   await expect(page.locator("#scan")).toBeHidden();
   await expect(page.locator("#done")).toHaveText("Apply");
   await page.getByRole("button", { name: "Keep original" }).press("Enter");
@@ -891,6 +904,8 @@ test("a clear outline is only a draft until applied, rotates with edits and rese
   await expect(page.getByRole("button", { name: "Top left corner" })).toBeFocused();
   await page.keyboard.press("Shift+ArrowRight");
   await page.locator("#done").press("Enter");
+  await expect(overlay).toHaveAttribute("data-preview", "applied");
+  await expect(overlay.locator("path")).toHaveCSS("fill", "none");
   const points = await scan();
   expect(points[0].x).toBeCloseTo(50 / 480 + 0.05, 2);
   await page.locator("#rotate").click();
@@ -898,10 +913,11 @@ test("a clear outline is only a draft until applied, rotates with edits and rese
   await page.locator("#adjust").click();
   await page.locator("#reset-corners").click();
   await page.locator("#done").click();
+  await expect(overlay).toBeHidden();
   expect(await scan()).toBeNull();
 });
 
-test("uncertain outlines need an explicit preview and confirmation, with accessible warnings at 320 px", async ({
+test("uncertain outlines appear before editing and need confirmation, with accessible warnings at 320 px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 720 });
@@ -909,10 +925,22 @@ test("uncertain outlines need an explicit preview and confirmation, with accessi
   await open(page);
   await importPhoto(page);
   await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "review");
+  const overlay = page.locator("#outline");
+  await expect(overlay).toHaveAttribute("data-preview", "uncertain");
+  await expect(overlay.locator("span:visible")).toHaveCount(4);
+  await expect(overlay.locator("path")).toHaveCSS("fill", "none");
+  await expect(overlay.locator("polygon")).not.toHaveCSS("stroke-dasharray", "none");
+  await expect(page.locator("#adjust")).toHaveAccessibleDescription(/Full photo selected/);
+  const before = await overlay.locator("polygon").getAttribute("points");
   await page.locator("#adjust").press("Enter");
-  await expect(page.locator("#review")).toHaveAttribute("data-outline", "original");
-  await expect(page.locator("#position")).toContainText("0% across, 0% down");
-  await page.locator("#preview-outline").press("Enter");
+  await expect(overlay.locator("polygon")).toHaveAttribute("points", before);
+  await expect(page.locator("#preview-outline")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Top left corner" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(overlay).toHaveAttribute("data-preview", "uncertain");
+  await expect(overlay.locator("polygon")).toHaveAttribute("points", before);
+  await page.locator("#adjust").press("Enter");
   await expect(page.locator("#review")).toHaveAttribute("data-outline", "uncertain");
   await expect(page.locator("#outline polygon")).not.toHaveCSS("stroke-dasharray", "none");
   await expect(page.locator("#done")).toHaveAccessibleDescription(/Check/);

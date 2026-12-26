@@ -174,6 +174,8 @@ export async function scan(page, reader, crop = false, choices) {
   await importPhoto(page, reader, choices);
   if (crop) {
     await page.locator("#adjust").click();
+    // The keyboard crop below is measured from the full photo.
+    await page.locator("#reset-corners").click();
     for (const name of ["Bottom left corner", "Bottom right corner"]) {
       const handle = page.getByRole("button", { name });
       await handle.press("Shift+ArrowUp");
