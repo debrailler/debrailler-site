@@ -68,11 +68,18 @@ test("settings persist through a cold start and offline copying keeps controls i
     const saved = await offline.evaluate(() => JSON.stringify(globalThis.localStorage));
     expect(saved).not.toContain(reading.text);
     expect(saved).not.toContain(reading.cells);
+    const opened = offline.context().waitForEvent("page");
+    await offline.locator("footer a").press("Enter");
+    const licenses = await opened;
+    await expect(licenses.getByRole("heading", { level: 1 })).toContainText("licenses");
+    await expect(licenses.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(await licenses.evaluate(() => globalThis.opener)).toBeNull();
+    await licenses.close();
+    await expect(offline.locator("#text")).toHaveText(reading.text);
+    await offline.locator("#edit").click();
+    await offline.locator("#return").press("Enter");
+    await expect(offline.locator("#cells")).toHaveText(reading.cells);
     await offline.locator("#again").click();
-    await offline.locator('footer a[href="./notices/"]').click();
-    await expect(offline.getByRole("heading", { level: 1 })).toContainText("licenses");
-    await expect(offline.locator("html")).toHaveAttribute("data-theme", "dark");
-    await offline.getByRole("link", { name: "Back to the reader" }).click();
     await expect(offline.locator("#readiness")).toContainText("Signs reader ready offline");
     expect(app.downloads).toHaveLength(count);
   } finally {

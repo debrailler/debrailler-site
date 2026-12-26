@@ -476,3 +476,92 @@ test("a failed JSPI upgrade keeps the previous verified Asyncify receipt", async
   expect(upgraded.timings.files.map((entry) => entry.file)).toEqual(site.manifest.jspi);
   expect(await page.evaluate(() => window.api.openReader("document"))).toEqual(previous.urls);
 });
+
+for (const fault of ["quota", "corrupt", "abort"]) {
+  test("fresh CPU receipt survives optional acceleration " + fault, async ({ page, context }) => {
+    await selectProbe(page, "jspi");
+    const { manifest } = site;
+    const cpu = manifest.readers.document.reduce((sum, key) => sum + manifest.files[key].bytes, 0);
+    if (fault === "corrupt") corrupt = manifest.jspi[2];
+    const result = await page.evaluate(
+      async ({ cpu, fault, file }) => {
+        const controller = new AbortController();
+        if (fault === "quota") navigator.storage.estimate = async () => ({ quota: cpu, usage: 0 });
+        try {
+          const pack = await window.api.prepare("document", {
+            signal: controller.signal,
+            onProgress: ({ file: key }) => {
+              if (fault === "abort" && key === file) controller.abort();
+            },
+          });
+          return pack.variant;
+        } catch (error) {
+          return error.name;
+        }
+      },
+      { cpu, fault, file: manifest.jspi[1] },
+    );
+    expect(result).toBe(fault === "abort" ? "AbortError" : "wasm");
+    await page.close();
+    await context.setOffline(true);
+    const cold = await context.newPage();
+    await cold.goto(url);
+    await load(cold);
+    expect(await cold.evaluate(() => window.api.getStatus("document"))).toMatchObject({
+      ready: true,
+      variant: "wasm",
+      bytes: cpu,
+    });
+    expect((await prepare(cold)).timings.files).toEqual([]);
+    expect(fetched.filter((x) => x.endsWith(".onnx"))).toEqual(["printed.onnx"]);
+  });
+}
+
+test("replaced GPU files are pruned only after the last sibling receipt and active scan release them", async ({
+  page,
+  context,
+}) => {
+  await selectProbe(page, "webgpu");
+  for (const mode of ["signs", "document"])
+    await page.evaluate((mode) => window.api.prepare(mode), mode);
+  const other = await context.newPage();
+  await other.goto(url);
+  await load(other);
+  await selectProbe(other, "jspi");
+  const upgrade = (mode) =>
+    other.evaluate((mode) => window.api.prepare(mode, { backend: "webgpu" }), mode);
+  const old = () =>
+    other.evaluate(
+      async (hashes) => {
+        const cache = await caches.open("debrailler:/app/:assets");
+        return (await cache.keys()).filter((req) => hashes.includes(req.url.split("/").pop()))
+          .length;
+      },
+      site.manifest.gpu.map((key) => site.manifest.files[key].sha256),
+    );
+  await upgrade("document");
+  expect(await old()).toBe(3);
+  await page.evaluate(
+    () =>
+      new Promise((start) => {
+        window.scan = window.api.withReader(
+          "signs",
+          {},
+          () =>
+            new Promise((end) => {
+              window.end = end;
+              start();
+            }),
+        );
+      }),
+  );
+  const upgrading = upgrade("signs");
+  await expect
+    .poll(() => other.evaluate(async () => (await window.api.getStatus("signs")).variant))
+    .toBe("jspi");
+  expect(await old()).toBe(3);
+  await page.evaluate(() => window.end());
+  await upgrading;
+  expect(await old()).toBe(0);
+  expect(fetched.filter((x) => x.endsWith(".onnx"))).toHaveLength(4);
+});

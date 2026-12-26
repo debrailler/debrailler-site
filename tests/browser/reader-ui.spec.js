@@ -164,6 +164,7 @@ for (const width of [320, 1280]) {
 test("capture and import use distinct native pickers, failed photos are retryable", async ({
   page,
 }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "maxTouchPoints", { value: 5 }));
   await open(page);
   await expect(page.locator("#camera")).toHaveAttribute("accept", "image/*");
   await expect(page.locator("#camera")).toHaveAttribute("capture", "environment");
@@ -223,6 +224,7 @@ test("cancel one in-flight scan, retry and remove the downloaded reader", async 
   });
   await page.locator("#scan").click();
   await expect(page.locator("#text")).toHaveText("ab");
+  await expect(page.locator("#status")).toBeEmpty();
   await page.locator("#again").click();
   await page.locator("#remove").click();
   await page.getByRole("button", { name: "Remove reader" }).press("Enter");
@@ -337,7 +339,7 @@ test("removing one reader leaves shared assets and its sibling ready", async ({ 
   await expect(page.locator("#readiness")).toContainText("Document reader ready offline");
 });
 
-test("camera denial returns to the native picker and import controls", async ({ page }) => {
+test("desktop camera denial keeps Import photo primary", async ({ page }) => {
   await page.addInitScript(() => {
     globalThis.ImageCapture = class {
       takePhoto() {}
@@ -350,7 +352,8 @@ test("camera denial returns to the native picker and import controls", async ({ 
   await page.getByRole("button", { name: "Open live camera" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByRole("alert")).toBeFocused();
-  await expect(page.getByRole("button", { name: "Take photo" })).toBeVisible();
+  await expect(page.locator("#take")).toBeHidden();
+  await expect(page.locator("#import")).toHaveClass("primary");
   await importPhoto(page);
   await expect(page.getByRole("alert")).toBeEmpty();
 });
@@ -436,7 +439,7 @@ test("copy checks have independent lifetimes, reset on repeat, and never confirm
     globalThis.deny = true;
   });
   await print.press("Enter");
-  await expect(page.locator("#feedback")).toContainText("Text selected");
+  await expect(page.locator("#text-feedback")).toContainText("Text selected");
   await expect(announcement).toBeEmpty();
   await expect(pCheck).toBeHidden();
 });
@@ -511,6 +514,11 @@ test("motion settings, translations and storage remain usable at 320 px on touch
   const checkHeader = async () => {
     const brand = await page.locator(".brand").boundingBox();
     expect(brand.height).toBeLessThanOrEqual(45);
+    expect(
+      await page
+        .locator("#install span")
+        .evaluate((el) => el.offsetHeight / parseFloat(globalThis.getComputedStyle(el).lineHeight)),
+    ).toBeLessThan(2.1);
     expect(await page.locator("#install").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
       true,
     );
@@ -608,7 +616,7 @@ test("mode switching keeps labels, hint and capture controls stationary even dur
       page.evaluate(() =>
         [
           ...globalThis.document.querySelectorAll(
-            "#title,#mode,#mode span,#art,#hint,#take,#readiness",
+            "#title,#mode,#mode span,#art,#hint,#capture .primary,#readiness",
           ),
         ].map((el) => {
           const { x, y } = el.getBoundingClientRect();
@@ -990,7 +998,7 @@ test("uncertain outlines appear before editing and need confirmation, with acces
   const prompt = page.locator("#edge-prompt");
   await expect(prompt).toBeVisible();
   await expect(page.locator("#adjust")).toHaveAccessibleDescription(
-    "Check the outline. Full photo selected until Apply.",
+    "Bottom right is estimated. Full photo selected.",
   );
   await check(page);
   const before = await overlay.locator("polygon").getAttribute("points");
@@ -1007,7 +1015,12 @@ test("uncertain outlines appear before editing and need confirmation, with acces
   await page.locator("#adjust").press("Enter");
   await expect(page.locator("#review")).toHaveAttribute("data-outline", "uncertain");
   await expect(page.locator("#outline polygon")).not.toHaveCSS("stroke-dasharray", "none");
-  await expect(page.locator("#done")).toHaveAccessibleDescription(/Check/);
+  await expect(page.locator("#done")).toHaveAccessibleDescription(/Bottom right.*Check/);
+  const uncertain = overlay.locator("button.uncertain");
+  await expect(uncertain).toHaveAccessibleName("Bottom right corner");
+  await page.keyboard.press("Tab");
+  await expect(uncertain).toHaveAttribute("aria-pressed", "false");
+  await expect(overlay.locator('[aria-pressed="true"]')).toHaveAccessibleName("Top right corner");
   await check(page);
   for (const language of ["ru", "de", "zh"]) {
     await page.locator("#preferences").click();
@@ -1154,7 +1167,7 @@ test("a late outline cannot replace edits or a new photo, run with OCR, or start
   await page.getByRole("radio", { name: "Signs" }).press("ArrowLeft");
   await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "pending");
   await page.evaluate(() => {
-    Object.defineProperty(globalThis.document, "hidden", { value: true });
+    Object.defineProperty(globalThis.document, "hidden", { value: true, configurable: true });
     globalThis.document.dispatchEvent(new Event("visibilitychange"));
   });
   await stopped();
@@ -1162,4 +1175,109 @@ test("a late outline cannot replace edits or a new photo, run with OCR, or start
   await expect(page.locator("#edge-status")).toHaveText(
     "Couldn’t check edges. Set corners manually.",
   );
+  await page.evaluate(() => {
+    Object.defineProperty(globalThis.document, "hidden", { value: false });
+    globalThis.document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "pending");
+  await page.evaluate(() => globalThis.jobs.at(-1).reply());
+  await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "accepted");
+});
+
+test("review keeps the translation through browser history, code changes and cancelled edits", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await open(page);
+  await importPhoto(page);
+  await page.locator("#rotate").press("Enter");
+  await page.locator("#scan").press("Enter");
+  await page.locator("#edit").press("Enter");
+  await expect(page.locator("#preview")).toHaveAccessibleName(/90°/);
+  await page.locator("#adjust").press("Enter");
+  await page.keyboard.press("ArrowRight");
+  await page.goBack();
+  await expect(page.locator("#adjust")).toBeFocused();
+  await expect(page.locator("#return")).toBeVisible();
+  await page.goForward();
+  await expect(page.locator("#corners")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#adjust")).toBeFocused();
+  await page.locator("#code").selectOption("russian");
+  await page.locator("#return").press("Enter");
+  await expect(page.locator("#text")).toHaveText("аб");
+  await expect(page.locator("#title")).toBeFocused();
+  expect(await page.evaluate(() => globalThis.scans.length)).toBe(1);
+  for (const control of ["page-side", "rotate", "done"]) {
+    await page.locator("#edit").click();
+    if (control === "page-side") await page.locator("#page-side").selectOption("double");
+    else {
+      if (control === "done") {
+        await page.locator("#adjust").click();
+        await page.locator("#reset-corners").click();
+        await page.getByRole("button", { name: "Top left corner" }).press("ArrowRight");
+      }
+      await page.locator("#" + control).press("Enter");
+    }
+    await expect(page.locator("#return")).toBeHidden();
+    await expect(page.locator("#cells")).toBeEmpty();
+    await page.locator("#scan").click();
+  }
+  expect(await page.evaluate(() => globalThis.scans.length)).toBe(4);
+  await page.goto("/");
+  await page.goBack();
+  await expect(page.locator("#cells")).toBeEmpty();
+  await expect(page.locator("#preview")).toHaveAttribute("width", "1");
+});
+
+test("walkthrough selection applies to one scan and offline downloads wait for reconnection", async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  for (const mode of ["signs", "document"]) {
+    await page.goto("/");
+    await page.locator("#tab-" + mode).press("Enter");
+    await page.locator("#modes .open-app").press("Enter");
+    await expect(page.locator("#mode :checked")).toHaveValue(mode);
+    await expect(page).toHaveURL(/\/app\/$/);
+    await importPhoto(page);
+    await context.setOffline(true);
+    await expect(page.locator("#readiness")).toContainText("needs a connection");
+    await expect(page.locator("#scan")).toBeDisabled();
+    await context.setOffline(false);
+    await expect(page.locator("#scan")).toBeEnabled();
+    await page.locator("#scan").click();
+    await page.locator("#again").click();
+    await expect(page.locator("#mode :checked")).toHaveValue("document");
+  }
+});
+
+test("copy and share failures stay at the action row on a long expanded result", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const deny = async () => {
+      throw new Error("denied");
+    };
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: deny } });
+    Object.defineProperty(navigator, "share", { value: deny });
+  });
+  await open(page);
+  await importPhoto(page);
+  await page.locator("#scan").click();
+  await page.locator("#raw summary").click();
+  await page.locator("#cells").evaluate((el) => (el.textContent = "⠃⠃⠃\n".repeat(90)));
+  for (const id of ["text", "cells"]) {
+    const feedback = page.locator("#" + id + "-feedback");
+    for (const action of ["copy", "share"]) {
+      const button = page.locator("[data-" + action + '="' + id + '"]');
+      await button.press("Enter");
+      await expect(feedback).toHaveText(action === "copy" ? /selected/ : /share/);
+      await expect(feedback).toBeInViewport({ ratio: 1 });
+      await expect(button).toBeInViewport();
+      await expect(button).toBeFocused();
+    }
+  }
 });

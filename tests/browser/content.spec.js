@@ -38,7 +38,7 @@ test("the homepage offers both readers, local scanning and optional offline setu
   for (const section of ["#demo", "#modes", ".install", "#before-you-scan"]) {
     const link = page.locator(section).getByRole("link", { name: "Open the web app" });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", "app/");
+    await expect(link).toHaveAttribute("href", section === "#modes" ? "app/#signs" : "app/");
     await expect(link).not.toHaveAttribute("target");
     if (section !== "#before-you-scan") {
       expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);

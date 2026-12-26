@@ -114,7 +114,7 @@ export async function preview({
       }
       await expect(page.locator("#reader")).toBeVisible();
       await expect(page.locator("#readiness")).toHaveText(
-        offline ? /ready offline|needs a connection/i : /· |ready offline/i,
+        offline ? /ready offline|needs a connection|finish setup/i : /· |ready offline/i,
       );
       const info = await page.evaluate(async (hardware) => {
         const startup = performance.now();

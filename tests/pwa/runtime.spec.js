@@ -280,3 +280,143 @@ for (const [fault, prefix] of [
     }
   });
 }
+
+test("capability failures prevent setup before any model download", async () => {
+  const app = await preview();
+  try {
+    const page = await app.open();
+    for (const name of ["Worker", "OffscreenCanvas", "createImageBitmap"]) {
+      const other = await page.context().newPage();
+      await other.addInitScript(
+        (name) => Object.defineProperty(globalThis, name, { value: undefined }),
+        name,
+      );
+      await other.goto("/app/");
+      await expect(other.locator("#readiness")).toContainText("browser");
+      await expect(other.locator("#prepare")).toBeHidden();
+      await expect(
+        other.evaluate(async () => (await import("/app/reader.js")).prepare("signs")),
+      ).rejects.toThrow(/browser/);
+      await other.close();
+    }
+    expect(app.downloads).toEqual([]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a sibling can remove and restore Liblouis after a failed first import", async () => {
+  const app = await preview();
+  try {
+    const page = await app.open();
+    const other = await page.context().newPage();
+    await other.goto("/app/");
+    await page.evaluate(async () =>
+      (await import("/app/reader.js")).prepare("document", { backend: "wasm" }),
+    );
+    await other.evaluate(async () => (await import("/app/reader.js")).clear("document"));
+    const translate = () =>
+      page.evaluate(async () =>
+        (await import("/app/reader.js")).translate("⠃", "englishContracted"),
+      );
+    await expect(translate()).rejects.toThrow(/unavailable/);
+    await other.evaluate(async () =>
+      (await import("/app/reader.js")).prepare("document", { backend: "wasm" }),
+    );
+    const count = app.downloads.length;
+    await page.context().setOffline(true);
+    expect(await translate()).toBe("but");
+    expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("the single-thread watchdog resets on progress and releases a hung reader for offline retry", async () => {
+  test.skip(gpu);
+  const app = await preview({ mobile: true });
+  try {
+    await install(await app.open());
+    const page = await app.open(true);
+    await importPhoto(page, "signs");
+    await page.clock.install();
+    await page.evaluate(() => {
+      const Base = globalThis.Worker;
+      globalThis.Worker = class extends Base {
+        postMessage(input, ...args) {
+          if (input?.reader) {
+            globalThis.Worker = Base;
+            globalThis.notifyProgress = () =>
+              this.onmessage({ data: { progress: { phase: "inference", loaded: 0.5, total: 1 } } });
+          } else super.postMessage(input, ...args);
+        }
+      };
+    });
+    await page.locator("#scan").click();
+    await page.waitForFunction(() => !!globalThis.notifyProgress);
+    await page.clock.fastForward(120000);
+    await page.evaluate(() => globalThis.notifyProgress());
+    await page.clock.fastForward(120000);
+    await expect(page.locator("#busy")).toBeVisible();
+    await expect(page.locator("#patience")).toBeHidden();
+    await page.clock.fastForward(61000);
+    await expect(page.locator("#error")).toContainText("stopped responding");
+    await expect.poll(() => page.workers().length).toBe(0);
+    await page.locator("#scan").click();
+    await expect(page.locator("#text")).toHaveText(/mate/i);
+  } finally {
+    await app.close();
+  }
+});
+
+test("failed first JSPI download still boots and scans Document on CPU after an offline restart", async () => {
+  test.skip(!gpu);
+  const app = await preview();
+  try {
+    const page = await app.open();
+    await page.evaluate(() => {
+      const fetch = globalThis.fetch;
+      globalThis.fetch = (url, options) =>
+        String(url).endsWith("jspi.wasm")
+          ? Promise.reject(new Error("interrupted"))
+          : fetch(url, options);
+    });
+    await page.locator("#prepare").click();
+    await expect(page.locator("#readiness")).toContainText("ready offline");
+    expect(app.downloads).toContain("ort.jspi.min.mjs");
+    const count = app.downloads.length;
+    const offline = await app.open(true);
+    const plan = await offline.evaluate(async () =>
+      (await import("/app/reader.js")).getStatus("document"),
+    );
+    expect(plan).toMatchObject({ variant: "wasm", ready: true, bytes: 59693768 });
+    const result = await scan(offline, "document");
+    expect(result.text).toContain("алфавит");
+    expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a missing receipt can be rebuilt offline from verified files without a download", async () => {
+  const app = await preview();
+  try {
+    const page = await app.open();
+    await page.evaluate(async () => {
+      await (await import("/app/reader.js")).prepare("document", { backend: "wasm" });
+      const cache = await globalThis.caches.open("debrailler:/app/:assets");
+      await cache.delete("active/document");
+    });
+    const count = app.downloads.length;
+    const offline = await app.open(true);
+    await expect(offline.locator("#prepare")).toHaveText("Finish setup");
+    await offline.locator("#prepare").click();
+    await expect(offline.locator("#readiness")).toContainText("ready offline");
+    await offline.locator("#mode label").last().click();
+    await expect(offline.locator("#prepare")).toBeDisabled();
+    await expect(offline.locator("#readiness")).toContainText("needs a connection");
+    expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});

@@ -1,6 +1,9 @@
 // Runs before styles load so the saved palette is used on the first frame.
 (() => {
   const root = document.documentElement;
+  // Show the static fallback only if module startup actually stalls.
+  root.classList.add("opening");
+  setTimeout(() => root.classList.remove("opening"), 1500);
   try {
     const saved = JSON.parse(localStorage.getItem("debrailler.reader") || "{}");
     if (["dark", "light"].includes(saved.theme)) root.dataset.theme = saved.theme;

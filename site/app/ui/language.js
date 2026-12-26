@@ -1,6 +1,43 @@
 // English is the source text. Keep the three other interface languages in
 // native order here and never feed recognized content through this lookup.
 const translations = {
+  "Reader saved. Adding optional acceleration…": [
+    "Сканер сохранён. Устанавливаем дополнительное ускорение…",
+    "Scanner gespeichert. Optionale Beschleunigung wird eingerichtet…",
+    "阅读器已保存。正在添加可选加速功能…",
+  ],
+  "Back to translation": ["К переводу", "Zurück zur Übersetzung", "返回翻译"],
+  "This browser can’t run the reader. Try another browser.": [
+    "Сканер не работает в этом браузере. Попробуйте другой.",
+    "Dieser Browser unterstützt den Scanner nicht. Versuche einen anderen Browser.",
+    "此浏览器无法运行阅读器。请换用其他浏览器。",
+  ],
+  "The reader stopped responding. Try again.": [
+    "Сканер не отвечает. Повторите попытку.",
+    "Der Scanner reagiert nicht. Versuche es erneut.",
+    "阅读器未响应。请重试。",
+  ],
+  "Reader files saved. Finish setup on this device.": [
+    "Файлы сохранены. Завершите настройку на устройстве.",
+    "Dateien gespeichert. Schließe die Einrichtung auf diesem Gerät ab.",
+    "文件已保存。请在此设备上完成设置。",
+  ],
+  "Finish setup": ["Завершить настройку", "Einrichtung abschließen", "完成设置"],
+  "Finish setup & translate": [
+    "Настроить и перевести",
+    "Einrichten und übersetzen",
+    "完成设置并翻译",
+  ],
+  "Reconnect to download.": [
+    "Для загрузки нужен интернет.",
+    "Zum Laden wieder verbinden.",
+    "请联网下载。",
+  ],
+  "Live camera unavailable. Check camera access or import a photo.": [
+    "Камера недоступна. Проверьте разрешения или выберите фото.",
+    "Kamera nicht verfügbar. Prüfe den Kamerazugriff oder importiere ein Foto.",
+    "相机不可用。请检查权限或导入照片。",
+  ],
   "Full photo selected.": ["Выбрано всё фото.", "Ganzes Foto ausgewählt.", "已选择完整照片。"],
   "Selected area will be read.": [
     "Будет прочитана выбранная область.",
@@ -38,10 +75,25 @@ const translations = {
     "有一个角在照片外，请检查拟合的轮廓。",
   ],
   "Check the outline.": ["Проверьте контур.", "Prüfe den Rahmen.", "请核对轮廓。"],
-  "Full photo selected until Apply.": [
-    "До «Применить» — всё фото.",
-    "Ganzes Foto bis „Anwenden“.",
-    "点按“应用”前会读取完整照片。",
+  "{corner} is out of frame.": [
+    "{corner} угол вне кадра.",
+    "{corner} außerhalb des Fotos.",
+    "{corner}角在画面外。",
+  ],
+  "{corner} is estimated.": [
+    "{corner} угол неточен.",
+    "{corner} geschätzt.",
+    "{corner}角为估计位置。",
+  ],
+  "{corner} is out of frame. Check the edge or retake.": [
+    "{corner} угол вне кадра. Проверьте край или переснимите лист.",
+    "{corner} außerhalb des Fotos. Prüfe die Kante oder fotografiere erneut.",
+    "{corner}角在画面外。请检查边缘或重新拍照。",
+  ],
+  "{corner} is estimated. Check this corner.": [
+    "{corner} угол неточен. Проверьте его.",
+    "{corner} geschätzt. Prüfe diese Ecke.",
+    "{corner}角为估计位置。请检查该角。",
   ],
   "Outline found. Full photo selected.": [
     "Найден контур. Выбрано всё фото.",
@@ -171,7 +223,7 @@ const translations = {
   ],
   "Skip to reader": ["Перейти к сканеру", "Zum Scanner springen", "跳到阅读器"],
   "Debrailler home": ["Главная Debrailler", "Debrailler-Startseite", "Debrailler 主页"],
-  "Add to Home Screen": ["На экран «Домой»", "Zum Startbildschirm", "添加到主屏幕"],
+  "Add to Home Screen": ["Установить", "App hinzufügen", "添加到主屏幕"],
   "Install app": ["Установить", "Installieren", "安装应用"],
   "Read Braille": ["Чтение Брайля", "Braille lesen", "阅读盲文"],
   "Check your photo": ["Проверьте фото", "Foto prüfen", "检查照片"],

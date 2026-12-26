@@ -155,6 +155,24 @@ main {
 #reader {
   display: contents;
 }
+/* Lay out the real shell while the modules load. Keep the header anchors
+   visible and reserve their neighbours until locale and mode are known. */
+#startup {
+  position: absolute;
+  max-width: 90%;
+  top: 10rem;
+}
+body:has(#reader[inert]) :is(#reader > *, footer, #open-guide, #install, #title) {
+  visibility: hidden;
+}
+.opening #startup {
+  visibility: hidden;
+}
+.action-feedback:not(:empty) {
+  margin-block: 0.35rem;
+  color: var(--danger);
+  line-height: 1.4;
+}
 h1 {
   font-size: clamp(2.35rem, 11vw, 4.7rem);
   line-height: 1.05;
@@ -345,7 +363,7 @@ dialog p,
   flex: 1 1 9rem;
   display: grid;
   align-items: center;
-  min-height: 3em;
+  min-height: max(44px, 3em);
 }
 #pack[aria-busy] button {
   pointer-events: none;
@@ -539,14 +557,19 @@ dialog p,
   stroke-width: 2.5px;
   stroke-dasharray: 6 4;
 }
-[data-outline="uncertain"] #outline button[aria-pressed="true"]::before {
+#outline[data-preview="uncertain"] span.uncertain {
+  box-shadow:
+    0 0 0 2px #502100,
+    0 0 0 5px #ffcf6e;
+}
+[data-outline="uncertain"] #outline button.uncertain::before {
   background: #94520c;
   box-shadow:
     0 0 0 2px #502100,
     0 0 0 6px #ffcf6e88;
 }
 /* Commit or dismiss the draft before the page can be read. */
-#reader:has(#corners:not([hidden])) #scan {
+#reader:has(#corners:not([hidden])) :is(#scan, #return) {
   display: none;
 }
 #corners {
@@ -1190,13 +1213,33 @@ video {
     margin-top: 0.95rem;
   }
 }
+@media (max-height: 42rem) {
+  #review:has(#precision[open]) {
+    display: flex;
+    flex-direction: column;
+  }
+  #review:has(#precision[open]) #corners {
+    display: contents;
+  }
+  #precision[open] {
+    order: -1;
+    margin-top: 1.55rem;
+  }
+  #review:has(#precision[open]) #surface {
+    order: -2;
+  }
+  #toolbar[hidden] + #edge-status {
+    margin-top: 0.4rem;
+  }
+}
 @media (max-width: 23rem) {
   #install {
     font-size: 0.8rem;
-    padding-inline: 0.35rem;
+    padding-inline: 0.3rem;
   }
   header {
     gap: 0.2rem;
+    margin-inline: -0.3rem;
   }
   #crop-actions button {
     padding-inline: 0.45rem;

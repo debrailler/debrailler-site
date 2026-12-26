@@ -100,13 +100,17 @@ export async function buildOffline(app = resolve("site/app")) {
   sums.push(hash(await readFile(join(app, manifestPath))) + "  manifest.json");
   await writeFile(join(app, folder, "SHA256SUMS"), sums.join("\n") + "\n");
 
+  // Top-level navigations outside the worker scope bypass its cache.
+  const licenses = ["DM-Sans-OFL.txt", "Fraunces-OFL.txt"];
+  await mkdir(join(app, "generated/fonts"), { recursive: true });
+  for (const name of licenses)
+    await copyFile(join(app, "../assets/fonts", name), join(app, "generated/fonts", name));
   const paths = [
     ...(await shellPaths(app)),
     manifestPath,
     "generated/decoder/NOTICE.txt",
     "generated/decoder/source.tar.gz",
-    "../assets/fonts/DM-Sans-OFL.txt",
-    "../assets/fonts/Fraunces-OFL.txt",
+    ...licenses.map((name) => "generated/fonts/" + name),
     "../assets/icons/BrailleD.png",
     "../styles/base.css",
     ...["sans", "sans-bold", "book", "book-italic"].map(

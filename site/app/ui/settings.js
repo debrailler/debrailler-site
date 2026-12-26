@@ -79,9 +79,12 @@ export async function refreshStorage(locked, origin) {
           : t("{size} remaining", { size: megabytes(remaining) });
       }
       if (state.textContent !== message) state.textContent = message;
-      button.disabled = !info;
+      const offline = !navigator.onLine && !remove && !info?.canPrepare;
+      if (offline && info) state.textContent = t("Reconnect to download.");
+      button.disabled = !info || offline;
       button.dataset.action = remove ? "remove" : "download";
-      button.textContent = remove ? t("Remove") : t("Download");
+      const setup = info?.canPrepare ? "Finish setup" : "Download";
+      button.textContent = t(remove ? "Remove" : setup);
       button.setAttribute(
         "aria-label",
         button.textContent + " " + t(mode === "document" ? "Document" : "Signs"),
@@ -94,6 +97,7 @@ export async function refreshStorage(locked, origin) {
         if (plan?.backend === "webgpu" && plan.variant !== info.variant) {
           const update = document.createElement("button");
           update.type = "button";
+          update.disabled = !navigator.onLine && plan.bytes > plan.cachedBytes;
           update.dataset.accelerate = plan.variant;
           const size = megabytes(plan.bytes - plan.cachedBytes);
           const name = t(mode === "document" ? "Document" : "Signs");

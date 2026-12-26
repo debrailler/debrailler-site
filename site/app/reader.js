@@ -1,4 +1,4 @@
-import { tables, suggestTable, translate as backTranslate } from "./engine/decoder/index.js";
+import { tables } from "./engine/decoder/translation.js";
 import * as engine from "./inference/index.js";
 import * as packs from "./offline/index.js";
 
@@ -7,9 +7,11 @@ export const getStatus = packs.getStatus;
 
 let current;
 let operation;
+const translations = new Set();
 
 export async function dispose() {
   operation?.abort();
+  for (const cancel of translations) cancel();
   operation = undefined;
   current = undefined;
   await engine.dispose();
@@ -31,11 +33,37 @@ export async function prepare(reader, options = {}) {
   return pack;
 }
 
+// A failed module import stays rejected for the lifetime of its realm.
+// Keep translation disposable so reinstalling in a sibling tab can recover
+// immediately, even when a table was evicted between OCR and translation.
+function decode(action, cells, language) {
+  const worker = new Worker(new URL("./translation-worker.js", import.meta.url), {
+    type: "module",
+  });
+  const signal = operation?.signal;
+  let cancel, timeout;
+  return new Promise((resolve, reject) => {
+    cancel = () => reject(signal?.reason || new DOMException("Cancelled", "AbortError"));
+    translations.add(cancel);
+    signal?.addEventListener("abort", cancel, { once: true });
+    const fail = () => reject(new Error("Translation unavailable."));
+    timeout = setTimeout(fail, 60_000);
+    worker.onerror = worker.onmessageerror = fail;
+    worker.onmessage = ({ data }) => (data.error ? fail() : resolve(data.value));
+    worker.postMessage({ action, cells, language, urls: current.urls });
+  }).finally(() => {
+    translations.delete(cancel);
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", cancel);
+    worker.terminate();
+  });
+}
+
 const defaultLanguage = "englishUncontracted";
 
 export async function translate(cells, language = defaultLanguage) {
   if (!current) throw new Error("Open a reader to translate this result.");
-  return backTranslate(cells, language, current.urls);
+  return decode("translate", cells, language);
 }
 
 // Translate every line under the same explicit table. Suggestions are requested
@@ -46,7 +74,7 @@ export async function translateResult(cells, language = defaultLanguage) {
 
 export async function suggestCode(cells, language) {
   if (!current) return null;
-  return suggestTable(cells, language, current.urls);
+  return decode("suggest", cells, language);
 }
 
 export async function recognize(reader, file, options = {}) {
@@ -63,10 +91,20 @@ export async function recognize(reader, file, options = {}) {
   try {
     // Never start an unrequested download on a photo import. A cold offline
     // launch must recover the verified URLs again, even if the UI is ready.
-    const urls = await packs.openReader(reader, { backend });
-    active.throwIfAborted();
-    current = { reader, urls };
     const start = performance.now();
+    const result = await packs.withReader(reader, { backend, signal: active }, async (urls) => {
+      active.throwIfAborted();
+      current = { reader, urls };
+      return engine.recognize(reader, file, {
+        signal: active,
+        urls,
+        backend,
+        side: options.side,
+        rotation: options.rotation,
+        corners: options.corners,
+        onProgress,
+      });
+    });
     const {
       braille: cells,
       backend: used,
@@ -74,15 +112,7 @@ export async function recognize(reader, file, options = {}) {
       quarterTurns,
       orientationRetried,
       timings,
-    } = await engine.recognize(reader, file, {
-      signal: active,
-      urls,
-      backend,
-      side: options.side,
-      rotation: options.rotation,
-      corners: options.corners,
-      onProgress,
-    });
+    } = result;
     active.throwIfAborted();
     if (!/[\u2801-\u28ff]/u.test(cells))
       throw new Error("No Braille found. Check the framing and lighting, then try again.");

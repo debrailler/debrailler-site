@@ -117,3 +117,59 @@ test("a hard reload recovers control before offering an installed reader", async
     await app.close();
   }
 });
+
+for (const width of [320, 390]) {
+  test("cold mobile launch reserves header and reader space at " + width, async () => {
+    const app = await preview({
+      mobile: true,
+      viewport: { width, height: 844 },
+      beforeNavigation: async (page) => {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Network.emulateNetworkConditionsByRule", {
+          offline: false,
+          matchedNetworkConditions: [
+            {
+              urlPattern: "*/app/*",
+              latency: 60,
+              downloadThroughput: 625000,
+              uploadThroughput: 625000,
+            },
+          ],
+        });
+        await page.addInitScript(() => {
+          if (globalThis.location.pathname !== "/app/") return;
+          const shifts = (globalThis.shifts = []);
+          new globalThis.PerformanceObserver((list) =>
+            shifts.push(...list.getEntries().map((e) => e.value)),
+          ).observe({ type: "layout-shift", buffered: true });
+          const positions = (globalThis.positions = new Set());
+          function sample() {
+            const footer = globalThis.document.querySelector("footer");
+            if (footer && globalThis.getComputedStyle(footer).visibility === "visible")
+              positions.add(footer.getBoundingClientRect().y);
+            globalThis.requestAnimationFrame(sample);
+          }
+          sample();
+        });
+      },
+    });
+    try {
+      const page = await app.open();
+      await page.evaluate(async () => {
+        await globalThis.document.fonts.ready;
+        await new Promise((resolve) =>
+          globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve)),
+        );
+      });
+      const trace = await page.evaluate(() => ({
+        positions: [...globalThis.positions],
+        shifts: globalThis.shifts,
+      }));
+      console.log("Cold mobile layout", width, trace);
+      expect(trace.positions).toHaveLength(1);
+      expect(trace.shifts).toEqual([]);
+    } finally {
+      await app.close();
+    }
+  });
+}

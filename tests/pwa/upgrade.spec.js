@@ -189,6 +189,13 @@ test("one installed Signs pack survives a real pack-version upgrade and a siblin
       )
       .toBe("jspi");
     await expect(update).toHaveCount(0);
+    const old = previous.manifest.gpu.map((key) => previous.manifest.files[key].sha256);
+    expect(
+      await other.evaluate(async (hashes) => {
+        const cache = await globalThis.caches.open("debrailler:/app/:assets");
+        return (await cache.keys()).some((r) => hashes.includes(r.url.split("/").pop()));
+      }, old),
+    ).toBe(false);
     await expect(other.locator("#storage-error")).toBeEmpty();
     expect(app.downloads.slice(count)).toEqual(next.manifest.jspi);
     await other.close();

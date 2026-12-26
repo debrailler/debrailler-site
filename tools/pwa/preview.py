@@ -28,7 +28,27 @@ class Preview(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
+    def send_head(self):
+        path = Path(self.translate_path(self.path))
+        if path.is_dir() and urlsplit(self.path).path.endswith("/"):
+            path = path / "index.html"
+        compressed = path.with_name(path.name + ".gz")
+        if not path.is_file() or not compressed.is_file():
+            return super().send_head()
+        accepted = self.headers.get("Accept-Encoding", "").lower().split(",")
+        self.vary_encoding = True
+        if not any(item.strip() == "gzip" for item in accepted):
+            return super().send_head()
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(str(path)))
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(compressed.stat().st_size))
+        self.end_headers()
+        return compressed.open("rb")
+
     def end_headers(self):
+        if getattr(self, "vary_encoding", False):
+            self.send_header("Vary", "Accept-Encoding")
         if urlsplit(self.path).path.startswith("/app/"):
             self.send_header("Cache-Control", "private, no-store")
             self.send_header("X-Content-Type-Options", "nosniff")

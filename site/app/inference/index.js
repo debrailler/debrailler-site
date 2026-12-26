@@ -57,11 +57,15 @@ async function attempt(payload, signal, onProgress) {
       };
       signal.addEventListener("abort", cancel, { once: true });
       const watch = () => {
-        if (payload.backend !== "webgpu" && payload.threads === 1) return;
         clearTimeout(timeout);
         timeout = setTimeout(
-          () => reject(Object.assign(new Error("Reader stopped responding."), { retry: true })),
-          60000,
+          () =>
+            reject(
+              Object.assign(new DOMException("Reader stopped responding.", "TimeoutError"), {
+                retry: true,
+              }),
+            ),
+          payload.backend === "wasm" && payload.threads === 1 ? 180_000 : 60_000,
         );
       };
       watch();

@@ -53,7 +53,21 @@ test("a single clipped corner stays opt-in through import, rotation and cancel",
         expect(offsets).toHaveLength(4);
         expect(Math.max(...offsets)).toBeLessThan(0.5);
       }
+      const corner = ["Bottom left", "Top left", "Top right", "Bottom right"][i];
+      await expect(page.locator("#adjust")).toHaveAccessibleDescription(
+        corner + " is out of frame. Full photo selected.",
+      );
+      await expect(outline.locator("span.uncertain")).toHaveCount(1);
+      await page.setViewportSize({ width: 320, height: 568 });
       await page.locator("#adjust").click();
+      await expect(outline.locator("button.uncertain")).toHaveAccessibleName(corner + " corner");
+      await page.locator("#precision summary").press("Enter");
+      for (const value of ["tr", "br", "bl", "tl"]) {
+        await page.locator("#corner").selectOption(value);
+        await expect(outline.locator("[aria-pressed=true]")).toBeInViewport({ ratio: 1 });
+        await expect(page.locator("#moves")).toBeInViewport({ ratio: 1 });
+      }
+      await page.locator("#precision summary").press("Enter");
       await expect(polygon).toHaveAttribute("points", points);
       await expect(outline.locator("path")).not.toHaveCSS("fill", "none");
       await expect(page.locator("#done")).toHaveText("Apply");

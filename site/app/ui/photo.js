@@ -1,5 +1,5 @@
 import { detectInWorker } from "../geometry/index.js";
-import { dispose } from "../reader.js";
+import { dispose } from "../inference/index.js";
 import { t } from "./language.js";
 const byId = (id) => document.getElementById(id);
 const canvas = byId("preview");
@@ -115,7 +115,7 @@ export async function findEdges() {
     document.hidden ||
     applied ||
     detection ||
-    proposals.has(rotation)
+    (proposals.has(rotation) && proposals.get(rotation).status !== "cancelled")
   )
     return;
   const current = new AbortController();
@@ -132,12 +132,14 @@ export async function findEdges() {
   }
   if (detection !== current) return;
   detection = null;
-  const { status, accepted, reason, corners: points } = result;
+  const { status, accepted, reason, uncertainCorner, corners: points } = result;
   // A rejected proposal may include diagnostic corners. Never display those.
   const valid = status === "review" || (status === "accepted" && accepted === true);
   proposals.set(
     rotation,
-    valid && points?.length === 4 ? { status, reason, points } : { status: "rejected", reason },
+    valid && points?.length === 4
+      ? { status, reason, uncertainCorner, points }
+      : { status: "rejected", reason },
   );
   // A late completion must not move handles under a finger or keyboard focus.
   if (panel.hidden) paint();
@@ -163,6 +165,7 @@ function edgeMessage() {
   if (editing) kind = draft;
   view.dataset.outline = kind;
   const proposed = kind === "suggested" || kind === "uncertain";
+  const corner = selector.options[proposal?.uncertainCorner]?.text;
   const warn =
     state === "review" && (proposed || (kind === "original" && (editing || !!suggestion())));
   edgeStatus.classList.toggle("caution", warn);
@@ -178,7 +181,10 @@ function edgeMessage() {
       message = "One corner is estimated. Check it carefully.";
     if (proposed && proposal.reason === "fitted-edge")
       message = "A corner is outside the photo. Check the fitted outline.";
-    if (!editing) message = "Full photo selected until Apply.";
+    if (corner && proposed) message = "{corner} is estimated. Check this corner.";
+    if (corner && proposed && proposal.reason === "fitted-edge")
+      message = "{corner} is out of frame. Check the edge or retake.";
+    if (!editing) message = "Full photo selected.";
   } else if (state === "accepted" && suggestion()) message = "Outline found. Full photo selected.";
   else if (state === "pending") message = "Looking for page edges…";
   else if (state === "rejected" || state === "cancelled") {
@@ -193,12 +199,20 @@ function edgeMessage() {
       message = "Set corners here or retake with all four in view.";
     else message = "No clear outline. Set the corners manually.";
   }
-  const prompt = warn && !editing ? t("Check the outline.") : "";
+  let prompt = "";
+  if (warn && !editing) {
+    prompt = t("Check the outline.");
+    if (corner)
+      prompt = t(
+        proposal.reason === "fitted-edge" ? "{corner} is out of frame." : "{corner} is estimated.",
+        { corner },
+      );
+  }
   if (edgePrompt.textContent !== prompt) {
     edgePrompt.textContent = prompt;
     edgePrompt.parentElement.hidden = !prompt;
   }
-  const text = t(message);
+  const text = t(message, { corner });
   if (edgeMessageText.textContent !== text) edgeMessageText.textContent = text;
   previewOutline.hidden = !editing || !!corners || !proposal?.points;
   const done = byId("done");
@@ -221,6 +235,7 @@ function propose() {
 }
 
 export function resetPreview() {
+  generation++;
   stopEdges();
   proposals.clear();
   applied = null;
@@ -237,7 +252,11 @@ export function photoOptions() {
 }
 
 export function selectMode(mode) {
-  if (mode !== "document") stopEdges();
+  if (mode !== "document") {
+    if (!panel.hidden) undo();
+    generation++;
+    stopEdges();
+  }
   documentMode = mode === "document";
   adjust.hidden = !documentMode;
   edit(false);
@@ -276,6 +295,8 @@ function paint() {
   const mask = panel.hidden ? "" : "M0 0H100V100H0Z";
   outline.querySelector("path").setAttribute("d", mask + "M" + points + "Z");
   const selected = selector.selectedIndex;
+  const proposal = panel.hidden ? hint : proposals.get(rotation);
+  const uncertain = panel.hidden || draft === "uncertain" ? proposal?.uncertainCorner : null;
   handles.forEach((handle, i) => {
     handle.hidden = panel.hidden;
     handle.setAttribute(
@@ -283,6 +304,7 @@ function paint() {
       t(["Top left corner", "Top right corner", "Bottom right corner", "Bottom left corner"][i]),
     );
     const marker = panel.hidden ? marks[i] : handle;
+    marker.classList.toggle("uncertain", i === uncertain);
     marker.style.left = frame[i].x * 100 + "%";
     marker.style.top = frame[i].y * 100 + "%";
     handle.setAttribute("aria-pressed", String(selected === i));
@@ -374,7 +396,19 @@ const handles = Array.from(selector.options, (option, i) => {
 });
 
 document.addEventListener("languagechange-ui", paint);
-selector.addEventListener("change", paint);
+function revealCorner() {
+  const box = handles[selector.selectedIndex].getBoundingClientRect();
+  const bottom = byId("moves").getBoundingClientRect().bottom;
+  if (box.top < 4 || bottom > innerHeight - 4)
+    window.scrollBy({ top: Math.min(box.top - 4, bottom - innerHeight + 4), behavior: "instant" });
+}
+byId("precision").addEventListener("toggle", (event) => {
+  if (event.target.open) revealCorner();
+});
+selector.addEventListener("change", () => {
+  paint();
+  revealCorner();
+});
 byId("moves").addEventListener("click", (event) => {
   const key = event.target.closest("button")?.dataset.key;
   if (key) nudge(key);
@@ -389,8 +423,12 @@ byId("reset-corners").addEventListener("click", () => {
   corners = null;
   paint();
 });
+// Only a generation number goes in history. An old Forward entry must
+// never restore a photo or open an editor on a replacement capture.
+let generation = 0;
 function undo() {
   edit(false);
+  if (history.state?.crop === generation) history.back();
   adjust.focus();
 }
 byId("undo-crop").addEventListener("click", () => {
@@ -402,14 +440,28 @@ byId("review").addEventListener("keydown", (event) => {
   if (!panel.hidden && event.key === "Escape") undo();
 });
 byId("done").addEventListener("click", () => {
+  const changed = JSON.stringify(corners) !== JSON.stringify(applied);
   applied = corners;
   dismissed.add(rotation);
-  edit(false);
-  adjust.focus();
+  undo();
+  if (changed) document.dispatchEvent(new Event("photochange"));
 });
 adjust.addEventListener("click", () => {
-  edit(panel.hidden);
-  if (!panel.hidden) handles[selector.selectedIndex].focus();
+  history.pushState({ crop: generation }, "");
+  edit(true);
+  handles[selector.selectedIndex].focus();
+});
+window.addEventListener("popstate", () => {
+  if (history.state?.readerPanel) return;
+  if (history.state?.crop === generation && !byId("review").hidden && documentMode) {
+    if (panel.hidden) {
+      edit(true);
+      handles[selector.selectedIndex].focus();
+    }
+  } else if (!panel.hidden) {
+    edit(false);
+    adjust.focus();
+  }
 });
 byId("rotate").addEventListener("click", () => {
   stopEdges();
@@ -425,6 +477,7 @@ byId("rotate").addEventListener("click", () => {
   ctx.drawImage(copy, 0, 0);
   copy.width = copy.height = 1;
   rotation = (rotation + 90) % 360;
+  document.dispatchEvent(new Event("photochange"));
   if (applied) {
     corners = applied.map(({ x, y }) => ({ x: 1 - y, y: x }));
     corners.unshift(corners.pop());

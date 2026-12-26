@@ -480,12 +480,14 @@ function candidate(A, B, C, D, w, h, fits) {
     min = Math.min(min, side.strength);
     sides.push(side);
   }
+  let uncertainCorner;
   let visible = 0,
     confirmed = 0,
     margin = Infinity;
   const corners = points.map(({ x, y }, i) => {
     if (Math.min(sides[i].left, sides[(i + 3) % 4].right) >= 3) confirmed++;
     if (Math.min(sides[i].head, sides[(i + 3) % 4].tail) >= 0.45) visible++;
+    else uncertainCorner = i;
     margin = Math.min(margin, w / 2 - Math.abs(x), h / 2 - Math.abs(y));
     return { x: x / w + 0.5, y: y / h + 0.5 };
   });
@@ -504,6 +506,7 @@ function candidate(A, B, C, D, w, h, fits) {
     strong,
     confirmed,
     visible,
+    uncertainCorner: visible === 3 ? uncertainCorner : undefined,
     supported: sides.every((s) => s.supported),
     margin,
     min,
@@ -599,7 +602,7 @@ export function detect(input) {
       projectionError(a, points[(index + 3) % 4], gaps[1], image, w, h) < 3 &&
       clearMargin(fit, image, w, h)
     )
-      return finish("review", "fitted-edge", fit);
+      return finish("review", "fitted-edge", fit, { uncertainCorner: index });
   }
   if (!best) return finish("rejected", "no-closed-page");
   const rival = ranked.find((other) => different(best, other));
@@ -624,7 +627,11 @@ export function detect(input) {
   )
     return finish("rejected", "weak-evidence", best, metrics);
   if (gap < 0.045) return finish("review", "competing-pages", best, metrics);
-  if (best.visible < 4) return finish("review", "inferred-corner", best, metrics);
+  if (best.visible < 4)
+    return finish("review", "inferred-corner", best, {
+      ...metrics,
+      uncertainCorner: best.uncertainCorner,
+    });
   if (
     best.confirmed < 4 ||
     best.strong < 0.5 ||

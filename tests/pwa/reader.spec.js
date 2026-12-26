@@ -109,13 +109,20 @@ test("open from the website, install two packs, then relaunch without a server",
     expect(cropped.cells.split("\n").length).toBe(8);
     expect(cropped.text.toLowerCase()).toContain("алфавит");
     expect(app.downloads.length).toBe(count);
-    await page.locator('a[href="./notices/"]').click();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("licenses");
-    for (const link of await page.getByRole("link").all()) {
+    const opened = page.context().waitForEvent("page");
+    await page.locator("footer a").click();
+    const licenses = await opened;
+    await expect(licenses.getByRole("heading", { level: 1 })).toContainText("licenses");
+    for (const link of await licenses.getByRole("link").all()) {
       // Exclude the app's index navigation alias when checking file bodies.
       const href = await link.getAttribute("href");
       if (href !== "../")
-        expect(await page.evaluate(async (url) => (await fetch(url)).ok, href)).toBe(true);
+        expect(await licenses.evaluate(async (url) => (await fetch(url)).ok, href)).toBe(true);
+    }
+    for (const name of ["DM Sans", "Fraunces"]) {
+      await licenses.getByRole("link", { name }).click();
+      await expect(licenses.locator("body")).toContainText("SIL OPEN FONT LICENSE");
+      await licenses.goBack();
     }
   } finally {
     await app.close();

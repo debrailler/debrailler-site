@@ -13,7 +13,8 @@ function probe(data = {}, signal) {
   return new Promise((resolve, reject) => {
     let worker;
     const cancel = () => done(null, signal.reason);
-    const timer = setTimeout(() => done("wasm"), data.urls ? 20000 : 3000);
+    let fallback = data.urls ? "wasm" : "unsupported";
+    const timer = setTimeout(() => done(fallback), data.urls ? 20000 : 5000);
     function done(value, error) {
       clearTimeout(timer);
       signal?.removeEventListener("abort", cancel);
@@ -24,17 +25,45 @@ function probe(data = {}, signal) {
     signal?.addEventListener("abort", cancel, { once: true });
     try {
       worker = new Worker(new URL("./probe.js", import.meta.url), { type: "module" });
-      worker.onmessage = ({ data }) => done(data);
+      worker.onmessage = ({ data }) => {
+        if (data === "supported") fallback = "wasm";
+        else done(data);
+      };
       worker.onerror = (event) => {
         event.preventDefault();
-        done("wasm");
+        done(fallback);
       };
-      worker.onmessageerror = () => done("wasm");
+      worker.onmessageerror = () => done(fallback);
       worker.postMessage(data);
     } catch {
-      done("wasm");
+      done(fallback);
     }
   });
+}
+
+async function capabilities() {
+  const available =
+    typeof Worker === "function" &&
+    typeof createImageBitmap === "function" &&
+    typeof OffscreenCanvas === "function" &&
+    globalThis.WebAssembly &&
+    document.createElement("canvas").getContext("2d") &&
+    (await (adapterCheck ??= probe()));
+  if (!available || available === "unsupported") {
+    adapterCheck = undefined;
+    throw new DOMException("This browser cannot run the reader.", "NotSupportedError");
+  }
+  return available;
+}
+
+// Protect the plan from the moment it is resolved until the scan worker
+// releases its files. Use a separate lock so downloads can still proceed.
+const usage = "debrailler:scan:" + scope.pathname;
+export function withReader(reader, options, scan) {
+  const run = async () => scan(await openReader(reader, options));
+  return navigator.locks
+    ? navigator.locks.request(usage, { mode: "shared", signal: options.signal }, run)
+    : run();
 }
 
 // Serialize writes, including across tabs where Web Locks are available.
@@ -86,10 +115,10 @@ async function inspect(reader, backend, repair) {
   // of manifest version. The CPU set must always stand on its own.
   const installed =
     saved?.gpu && ["jspi", "webgpu"].find((v) => groups[v]?.length && recorded(groups[v]));
+  const available = await capabilities();
   let variant = "wasm";
   if (backend === "auto" && current) variant = installed || "wasm";
   else if (backend !== "wasm") {
-    const available = await (adapterCheck ??= probe());
     if (groups[available]) variant = available;
   }
   let removable = !!saved;
@@ -110,6 +139,8 @@ async function inspect(reader, backend, repair) {
   }
   await inspectKeys(core);
   const cpuBytes = bytes;
+  const cpuMissing = missing.length;
+  if (backend === "auto" && !current && !cpuMissing) variant = "wasm";
   const cpuReady = current && !missing.length;
   await inspectKeys(groups[variant]);
   // An evicted optional file must not strand the complete CPU installation.
@@ -123,6 +154,7 @@ async function inspect(reader, backend, repair) {
   const ready = shellReady && !missing.length && recorded(keys);
   const status = {
     ready,
+    canPrepare: shellReady && !cpuMissing,
     removable,
     bytes,
     cachedBytes,
@@ -130,7 +162,19 @@ async function inspect(reader, backend, repair) {
     backend: variant === "wasm" ? "wasm" : "webgpu",
     variant,
   };
-  return { status, cache, manifest, keys, urls, missing, cpuBytes, installed };
+  return {
+    status,
+    cache,
+    manifest,
+    keys,
+    urls,
+    missing,
+    cpuBytes,
+    cpuMissing,
+    installed,
+    current,
+    saved,
+  };
 }
 
 // Resolve on every scan. A sibling tab may have replaced a receipt, and
@@ -145,20 +189,15 @@ export async function getStatus(reader, { backend = "auto" } = {}) {
   return (await inspect(reader, backend, false)).status;
 }
 
-async function checkSpace(needed) {
+async function freeSpace() {
   const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
-  if (estimate && estimate.quota - estimate.usage < needed) {
-    throw new DOMException(
-      "Free some storage or remove another reader, then retry.",
-      "QuotaExceededError",
-    );
-  }
+  return estimate ? estimate.quota - estimate.usage : Infinity;
 }
 
-// Only collect obsolete objects after a successful commit. The active worker
-// owns one manifest until all of its clients have exited. Keep both receipts
-// (including a previous release of the other reader) and in-progress files.
-async function collect(cache, manifest, removed = []) {
+// Remove superseded triplets only after replacement. Keep interrupted
+// downloads, every referenced hash (including legacy receipts) and files
+// that another tab could still be using.
+async function collect(cache, manifest, removed) {
   const keep = new Set();
   for (const reader of Object.keys(manifest.readers)) {
     const saved = await receipt(cache, reader);
@@ -172,87 +211,144 @@ async function collect(cache, manifest, removed = []) {
   }
 }
 
+async function commit(reader, plan, keys, variant, signal) {
+  const { cache, manifest, saved } = plan;
+  const hashes = [];
+  for (const key of keys) {
+    const file = manifest.files[key];
+    if (!(await present(cache, file)))
+      throw new Error("The browser removed a reader file. Free some storage, then retry.");
+    hashes.push(file.sha256);
+  }
+  signal?.throwIfAborted();
+  await cache.put(
+    receiptKey(reader),
+    Response.json({
+      version: manifest.version,
+      gpu: variant !== "wasm",
+      variant,
+      hashes,
+    }),
+  );
+  // Collection is best effort. Without cross-tab locks, retain old objects.
+  if (saved && navigator.locks) {
+    await navigator.locks
+      .request(usage, () => collect(cache, manifest, saved.hashes))
+      .catch(() => {});
+  }
+}
+
 export function prepare(reader, { onProgress, signal, backend = "auto" } = {}) {
   return write(async () => {
     signal?.throwIfAborted();
     const started = performance.now();
-    const { status, cache, manifest, keys, urls, missing, cpuBytes, installed } = await inspect(
-      reader,
-      backend,
-      true,
-    );
+    const plan = await inspect(reader, backend, true);
+    const {
+      status,
+      cache,
+      manifest,
+      keys,
+      urls,
+      missing,
+      cpuBytes,
+      cpuMissing,
+      installed,
+      current,
+      saved,
+    } = plan;
     const timings = { checkMs: performance.now() - started, files: [] };
     const total = status.bytes;
     let loaded = status.cachedBytes;
+    let phase = "download";
     const progress = (file, count = 0) =>
-      onProgress?.({ phase: "download", file, loaded: loaded + count, total });
-    progress(missing[0]);
-    if (missing.length) await checkSpace(total - loaded);
-    for (const key of missing) {
-      signal?.throwIfAborted();
-      const file = manifest.files[key];
-      const timing = await download(cache, objectKey(file.sha256), urls[key], file, {
-        signal,
-        progress: (count) => progress(key, count),
-      });
-      timings.files.push(timing);
-      loaded += file.bytes;
+      onProgress?.({ phase, file, loaded: loaded + count, total });
+    let space = missing.length ? await freeSpace() : Infinity;
+    async function fetchFiles(files) {
+      const needed = files.reduce((sum, key) => sum + manifest.files[key].bytes, 0);
+      if (needed > space)
+        throw new DOMException("Free some storage and retry.", "QuotaExceededError");
+      space -= needed;
+      for (const key of files) {
+        signal?.throwIfAborted();
+        const file = manifest.files[key];
+        timings.files.push(
+          await download(cache, objectKey(file.sha256), urls[key], file, {
+            signal,
+            progress: (count) => progress(key, count),
+          }),
+        );
+        loaded += file.bytes;
+      }
     }
+    const finish = ({ status, urls }) => {
+      timings.elapsedMs = performance.now() - started;
+      return {
+        ...status,
+        ready: true,
+        removable: true,
+        canPrepare: true,
+        cachedBytes: status.bytes,
+        urls,
+        timings,
+      };
+    };
+    progress(missing[0]);
     signal?.throwIfAborted();
-    if (!status.ready) {
-      if (status.variant !== "wasm" && (status.variant !== installed || missing.length)) {
+    if (status.ready) return finish(plan);
+    await fetchFiles(missing.slice(0, cpuMissing));
+    const cpu = manifest.readers[reader];
+    if (status.variant === "wasm") {
+      await commit(reader, plan, cpu, "wasm", signal);
+      return finish(plan);
+    }
+
+    // A brand new reader is usable before the first optional byte arrives.
+    // Never replace a previous generation or downgrade a working GPU reader
+    // with an intermediate receipt during an upgrade.
+    if (!saved) await commit(reader, plan, cpu, "wasm", signal);
+    if (!saved || current) phase = "accelerate";
+    try {
+      await fetchFiles(missing.slice(cpuMissing));
+      signal?.throwIfAborted();
+      if (!current || status.variant !== installed || missing.length) {
         const result = await probe({ variant: status.variant, urls }, signal);
         if (result !== status.variant) {
-          // A failed optional upgrade must not downgrade a working offline
-          // installation. Recheck it in case storage was evicted mid-probe.
-          if (installed && installed !== status.variant) {
-            const previous = await inspect(reader, "auto", false);
-            signal?.throwIfAborted();
-            if (previous.status.ready) {
-              timings.elapsedMs = performance.now() - started;
-              return { ...previous.status, urls: previous.urls, timings };
-            }
-          }
-          // Do not advertise or request a second GPU runtime after failure.
-          for (const key of keys.splice(manifest.readers[reader].length)) delete urls[key];
-          status.variant = "wasm";
-          status.backend = "wasm";
-          status.bytes = cpuBytes;
+          const previous = await inspect(reader, "auto", false);
+          signal?.throwIfAborted();
+          if (previous.status.ready) return finish(previous);
+          if (saved && !current) throw new Error("Acceleration unavailable.");
+          await commit(reader, plan, cpu, "wasm", signal);
+          for (const key of keys.slice(cpu.length)) delete urls[key];
+          return finish({
+            status: { ...status, variant: "wasm", backend: "wasm", bytes: cpuBytes },
+            urls,
+          });
         }
       }
-      const hashes = keys.map((key) => manifest.files[key].sha256);
-      // A single atomic receipt is the commit point. Failed writes leave the
-      // previous release and every completed, verified object available.
-      for (const key of keys) {
-        if (!(await present(cache, manifest.files[key]))) {
-          throw new Error("The browser removed a reader file. Free some storage, then retry.");
-        }
-      }
+      await commit(reader, plan, keys, status.variant, signal);
+      return finish(plan);
+    } catch (error) {
       signal?.throwIfAborted();
-      await cache.put(
-        receiptKey(reader),
-        Response.json({
-          version: manifest.version,
-          gpu: status.variant !== "wasm",
-          variant: status.variant,
-          hashes,
-        }),
-      );
-      await collect(cache, manifest);
+      if (backend === "auto") {
+        const previous = await inspect(reader, "auto", false);
+        if (previous.status.ready) return finish(previous);
+      }
+      throw error;
     }
-    timings.elapsedMs = performance.now() - started;
-    return { ...status, ready: true, removable: true, cachedBytes: status.bytes, urls, timings };
   }, signal);
 }
 
 export function clear(reader) {
   return write(async () => {
-    const { cache, manifest } = await inspect(reader, "wasm", false);
-    await cache.delete(receiptKey(reader));
+    const { manifest, cacheName } = await readBuild();
+    const cache = await caches.open(cacheName);
     const removed = [...manifest.readers[reader], ...manifest.gpu, ...(manifest.jspi || [])].map(
       (key) => manifest.files[key].sha256,
     );
-    await collect(cache, manifest, removed);
+    await cache.delete(receiptKey(reader));
+    const remove = () => collect(cache, manifest, removed);
+    if (navigator.locks) await navigator.locks.request(usage, remove);
+    else await remove();
   });
 }
 

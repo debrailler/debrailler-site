@@ -79,6 +79,7 @@ test("a short one-corner trim retains both vanishing directions in all rotations
       const result = detect(input);
       assert.equal(result.status, "review");
       assert.equal(result.reason, "fitted-edge");
+      assert.equal(result.uncertainCorner, (rotation + 3) % 4);
       assert.equal(result.accepted, false);
       for (const [i, p] of result.corners.entries()) {
         assert.ok(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1);

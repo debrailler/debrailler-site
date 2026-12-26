@@ -39,7 +39,7 @@ async function record(page, trigger) {
       tabs: "#mode",
       document: "#mode label:first-of-type span",
       signs: "#mode label:last-of-type span",
-      capture: "#take",
+      capture: "#capture .primary:not([hidden])",
     };
     function measure(selector) {
       const element = doc.querySelector(selector);

@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { copyFile, lstat, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
+import { readFile, writeFile } from "node:fs/promises";
 import { buildOffline } from "../offline/build.mjs";
 
 // The local site/ tree includes unversioned staging inputs. Publish only one
@@ -37,6 +39,7 @@ for (const { path, sha256 } of Object.values(manifest.files)) {
 }
 for (const [path, integrity] of Object.entries(shell)) {
   const name = join("app", path);
+  if (path.startsWith("generated/fonts/")) files.add(name);
   if (!files.has(name)) throw new Error("Untracked app shell input: " + name);
   checksums.set(name, Buffer.from(integrity.slice(7), "base64").toString("hex"));
 }
@@ -51,6 +54,12 @@ try {
     }
     await mkdir(dirname(dest), { recursive: true });
     await copyFile(source, dest);
+    // Keep originals for identity requests, integrity checks and hosts
+    // without precompressed content negotiation.
+    if (/\.(?:html|css|m?js|json|webmanifest|svg|txt)$/.test(file)) {
+      const original = await readFile(dest);
+      if (original.length >= 512) await writeFile(dest + ".gz", gzipSync(original, { level: 9 }));
+    }
     if (checksums.has(file)) {
       const digest = createHash("sha256");
       for await (const chunk of createReadStream(dest)) digest.update(chunk);

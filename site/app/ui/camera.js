@@ -52,7 +52,7 @@ export function setupCamera(onPhoto, onFailure) {
 
   function fail() {
     stop();
-    onFailure(t("Live camera unavailable. Check camera access, use Take photo or import a photo."));
+    onFailure(t("Live camera unavailable. Check camera access or import a photo."));
   }
 
   button.hidden = false;
