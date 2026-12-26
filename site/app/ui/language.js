@@ -408,11 +408,6 @@ const translations = {
     "Bewege die Lichtquelle, um Spiegelungen zu vermeiden.",
     "请移动光源以减少反光。",
   ],
-  "Live camera unavailable. Check camera access, use Take photo or import a photo.": [
-    "Камера недоступна. Проверьте разрешения, сделайте или выберите фото.",
-    "Kamera nicht verfügbar. Prüfe die Berechtigungen, nimm ein Foto auf oder wähle eines aus.",
-    "实时相机不可用。请检查相机权限，或拍照、导入照片。",
-  ],
   "Waiting for camera access…": [
     "Ожидание доступа к камере…",
     "Warte auf Kamerazugriff…",

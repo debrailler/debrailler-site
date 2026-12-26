@@ -1,4 +1,5 @@
 import { detectInWorker } from "../geometry/index.js";
+import { withPhoto } from "../inference/image.js";
 import { dispose } from "../inference/index.js";
 import { t } from "./language.js";
 const byId = (id) => document.getElementById(id);
@@ -32,52 +33,30 @@ let documentMode = true;
 
 // Read browser-oriented dimensions before requesting a downscaled bitmap.
 // Only the compressed File and this small canvas survive photo review.
-export async function preview(photo, signal) {
-  if (
-    !photo.size ||
-    photo.size > 32 * 1024 * 1024 ||
-    (photo.type && !/^image\/(jpeg|png|webp|heic|heif|avif|bmp|gif|tiff)$/i.test(photo.type))
-  ) {
-    throw new Error("Choose a photo under 32 MB, such as a JPEG or PNG.");
-  }
-  const image = new Image();
-  image.decoding = "async";
-  const url = URL.createObjectURL(photo);
-  let thumbnail, cancel;
-  try {
-    await new Promise((resolve, reject) => {
-      cancel = () => reject(signal.reason);
-      signal.addEventListener("abort", cancel, { once: true });
-      image.onload = resolve;
-      image.onerror = reject;
-      image.src = url;
-    });
+export function preview(photo, signal) {
+  return withPhoto(photo, signal, async (image) => {
     const { naturalWidth: w, naturalHeight: h } = image;
-    if (!w || !h || w * h > 50000000 || Math.max(w, h) > 16000) {
-      throw new Error("This photo is too large. Try a smaller copy.");
-    }
     const scale = Math.min(1, 960 / Math.max(w, h));
     canvas.width = Math.max(1, Math.round(w * scale));
     canvas.height = Math.max(1, Math.round(h * scale));
-    if (globalThis.createImageBitmap) {
-      thumbnail = await createImageBitmap(photo, {
+    const thumbnail = await globalThis
+      .createImageBitmap?.(photo, {
         imageOrientation: "from-image",
         resizeWidth: canvas.width,
         resizeHeight: canvas.height,
         resizeQuality: "medium",
-      }).catch(() => null);
+      })
+      .catch(() => null);
+    try {
+      signal.throwIfAborted();
+      if (!thumbnail && w * h > 16000000)
+        throw new Error("Try a smaller photo of up to 16 megapixels.");
+      canvas.getContext("2d").drawImage(thumbnail || image, 0, 0, canvas.width, canvas.height);
+      paint();
+    } finally {
+      thumbnail?.close();
     }
-    if (!thumbnail && w * h > 16000000)
-      throw new Error("Try a smaller photo of up to 16 megapixels.");
-    signal.throwIfAborted();
-    canvas.getContext("2d").drawImage(thumbnail || image, 0, 0, canvas.width, canvas.height);
-    paint();
-  } finally {
-    signal.removeEventListener("abort", cancel);
-    thumbnail?.close();
-    image.removeAttribute("src");
-    URL.revokeObjectURL(url);
-  }
+  });
 }
 
 // Only this small oriented sRGB buffer crosses the worker boundary. The canvas

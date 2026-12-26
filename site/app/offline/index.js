@@ -7,7 +7,7 @@ const scope = new URL("../", import.meta.url);
 const objectKey = (sha) => new URL("objects/" + sha, scope).href;
 const receiptKey = (reader) => new URL("active/" + reader, scope).href;
 
-let adapterCheck;
+const checks = {};
 function probe(data = {}, signal) {
   signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
@@ -41,16 +41,19 @@ function probe(data = {}, signal) {
   });
 }
 
-async function capabilities() {
+async function capabilities(discover) {
+  // A verified reader never needs to wait for hardware discovery at
+  // startup. Only look for a GPU when choosing a runtime to download.
+  const key = discover || checks.gpu ? "gpu" : "cpu";
   const available =
     typeof Worker === "function" &&
     typeof createImageBitmap === "function" &&
     typeof OffscreenCanvas === "function" &&
     globalThis.WebAssembly &&
     document.createElement("canvas").getContext("2d") &&
-    (await (adapterCheck ??= probe()));
+    (await (checks[key] ??= probe({ discover })));
   if (!available || available === "unsupported") {
-    adapterCheck = undefined;
+    delete checks[key];
     throw new DOMException("This browser cannot run the reader.", "NotSupportedError");
   }
   return available;
@@ -82,7 +85,12 @@ async function receipt(cache, reader) {
   // A truncated or invalid receipt cannot certify this installation. Leave
   // verified objects in place so an explicit retry can reuse them.
   const value = await saved.json().catch(() => undefined);
-  if (typeof value?.gpu === "boolean" && Array.isArray(value.hashes)) return value;
+  if (
+    typeof value?.gpu === "boolean" &&
+    Array.isArray(value.hashes) &&
+    value.hashes.every((hash) => typeof hash === "string" && /^[a-f0-9]{64}$/.test(hash))
+  )
+    return value;
 }
 
 async function present(cache, file) {
@@ -115,12 +123,6 @@ async function inspect(reader, backend, repair) {
   // of manifest version. The CPU set must always stand on its own.
   const installed =
     saved?.gpu && ["jspi", "webgpu"].find((v) => groups[v]?.length && recorded(groups[v]));
-  const available = await capabilities();
-  let variant = "wasm";
-  if (backend === "auto" && current) variant = installed || "wasm";
-  else if (backend !== "wasm") {
-    if (groups[available]) variant = available;
-  }
   let removable = !!saved;
   const urls = {};
   const missing = [];
@@ -140,8 +142,12 @@ async function inspect(reader, backend, repair) {
   await inspectKeys(core);
   const cpuBytes = bytes;
   const cpuMissing = missing.length;
-  if (backend === "auto" && !current && !cpuMissing) variant = "wasm";
-  const cpuReady = current && !missing.length;
+  const discover = backend === "webgpu" || (backend === "auto" && !current && cpuMissing > 0);
+  const available = await capabilities(discover);
+  let variant = "wasm";
+  if (backend === "auto" && current) variant = installed || "wasm";
+  else if (discover && groups[available]) variant = available;
+  const cpuReady = current && !cpuMissing;
   await inspectKeys(groups[variant]);
   // An evicted optional file must not strand the complete CPU installation.
   if (backend === "auto" && cpuReady && missing.length) {
@@ -162,19 +168,7 @@ async function inspect(reader, backend, repair) {
     backend: variant === "wasm" ? "wasm" : "webgpu",
     variant,
   };
-  return {
-    status,
-    cache,
-    manifest,
-    keys,
-    urls,
-    missing,
-    cpuBytes,
-    cpuMissing,
-    installed,
-    current,
-    saved,
-  };
+  return { status, cache, manifest, keys, urls, missing, cpuMissing, current, saved };
 }
 
 // Resolve on every scan. A sibling tab may have replaced a receipt, and
@@ -198,17 +192,12 @@ async function freeSpace() {
 // downloads, every referenced hash (including legacy receipts) and files
 // that another tab could still be using.
 async function collect(cache, manifest, removed) {
-  const keep = new Set();
+  const unused = new Set(removed);
   for (const reader of Object.keys(manifest.readers)) {
     const saved = await receipt(cache, reader);
-    for (const hash of saved?.hashes ?? []) keep.add(objectKey(hash));
+    for (const hash of saved?.hashes ?? []) unused.delete(hash);
   }
-  for (const file of Object.values(manifest.files)) {
-    if (!removed.includes(file.sha256)) keep.add(objectKey(file.sha256));
-  }
-  for (const { url } of await cache.keys()) {
-    if (url.startsWith(objectKey("")) && !keep.has(url)) await cache.delete(url);
-  }
+  for (const hash of unused) await cache.delete(objectKey(hash));
 }
 
 async function commit(reader, plan, keys, variant, signal) {
@@ -243,19 +232,7 @@ export function prepare(reader, { onProgress, signal, backend = "auto" } = {}) {
     signal?.throwIfAborted();
     const started = performance.now();
     const plan = await inspect(reader, backend, true);
-    const {
-      status,
-      cache,
-      manifest,
-      keys,
-      urls,
-      missing,
-      cpuBytes,
-      cpuMissing,
-      installed,
-      current,
-      saved,
-    } = plan;
+    const { status, cache, manifest, keys, urls, missing, cpuMissing, current, saved } = plan;
     const timings = { checkMs: performance.now() - started, files: [] };
     const total = status.bytes;
     let loaded = status.cachedBytes;
@@ -307,34 +284,24 @@ export function prepare(reader, { onProgress, signal, backend = "auto" } = {}) {
     // with an intermediate receipt during an upgrade.
     if (!saved) await commit(reader, plan, cpu, "wasm", signal);
     if (!saved || current) phase = "accelerate";
+    let failure;
     try {
       await fetchFiles(missing.slice(cpuMissing));
-      signal?.throwIfAborted();
-      if (!current || status.variant !== installed || missing.length) {
-        const result = await probe({ variant: status.variant, urls }, signal);
-        if (result !== status.variant) {
-          const previous = await inspect(reader, "auto", false);
-          signal?.throwIfAborted();
-          if (previous.status.ready) return finish(previous);
-          if (saved && !current) throw new Error("Acceleration unavailable.");
-          await commit(reader, plan, cpu, "wasm", signal);
-          for (const key of keys.slice(cpu.length)) delete urls[key];
-          return finish({
-            status: { ...status, variant: "wasm", backend: "wasm", bytes: cpuBytes },
-            urls,
-          });
-        }
+      if ((await probe({ variant: status.variant, urls }, signal)) === status.variant) {
+        await commit(reader, plan, keys, status.variant, signal);
+        return finish(plan);
       }
-      await commit(reader, plan, keys, status.variant, signal);
-      return finish(plan);
     } catch (error) {
       signal?.throwIfAborted();
-      if (backend === "auto") {
-        const previous = await inspect(reader, "auto", false);
-        if (previous.status.ready) return finish(previous);
-      }
-      throw error;
+      if (backend !== "auto") throw error;
+      failure = error;
     }
+    // A failed probe or automatic download can fall back only to a
+    // complete, verified installation. Never invent a ready CPU status.
+    const previous = await inspect(reader, "auto", false);
+    signal?.throwIfAborted();
+    if (!previous.status.ready) throw failure ?? new Error("Acceleration unavailable.");
+    return finish(previous);
   }, signal);
 }
 
@@ -342,9 +309,11 @@ export function clear(reader) {
   return write(async () => {
     const { manifest, cacheName } = await readBuild();
     const cache = await caches.open(cacheName);
+    const saved = await receipt(cache, reader);
     const removed = [...manifest.readers[reader], ...manifest.gpu, ...(manifest.jspi || [])].map(
       (key) => manifest.files[key].sha256,
     );
+    removed.push(...(saved?.hashes ?? []));
     await cache.delete(receiptKey(reader));
     const remove = () => collect(cache, manifest, removed);
     if (navigator.locks) await navigator.locks.request(usage, remove);

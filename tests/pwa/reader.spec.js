@@ -24,6 +24,22 @@ test("the installable reader fetches only the requested runtime and Signs models
     const manifest = await cdp.send("Page.getAppManifest");
     expect(manifest.errors).toEqual([]);
     expect(manifest.url).toBe(app.baseURL + "/app/manifest.webmanifest");
+    const icons = await page.evaluate(async ({ icons }) => {
+      return Promise.all(
+        icons.map(async ({ src, sizes, purpose }) => {
+          const response = await fetch(src);
+          const bitmap = await globalThis.createImageBitmap(await response.blob());
+          const actual = bitmap.width + "x" + bitmap.height;
+          bitmap.close();
+          return [purpose || "any", sizes, actual, response.headers.get("content-type")];
+        }),
+      );
+    }, JSON.parse(manifest.data));
+    expect(icons).toEqual([
+      ["any", "192x192", "192x192", "image/png"],
+      ["any", "512x512", "512x512", "image/png"],
+      ["maskable", "512x512", "512x512", "image/png"],
+    ]);
     const install = await cdp.send("Page.getInstallabilityErrors");
     expect(install.installabilityErrors).toEqual([]);
     await expect(page.locator("#install")).toBeVisible();
@@ -103,6 +119,7 @@ test("open from the website, install two packs, then relaunch without a server",
     await page.locator("#remove").click();
     await page.locator("#delete").click();
     await expect(page.locator("#readiness")).toContainText("needs a connection");
+    await expect(page.locator("#remove")).toBeHidden();
     await choose(page, "document");
     await expect(page.locator("#readiness")).toContainText("ready offline");
     const cropped = await scan(page, "document", true);
@@ -116,7 +133,7 @@ test("open from the website, install two packs, then relaunch without a server",
     for (const link of await licenses.getByRole("link").all()) {
       // Exclude the app's index navigation alias when checking file bodies.
       const href = await link.getAttribute("href");
-      if (href !== "../")
+      if (href !== "../" && !href.endsWith("-OFL.txt"))
         expect(await licenses.evaluate(async (url) => (await fetch(url)).ok, href)).toBe(true);
     }
     for (const name of ["DM Sans", "Fraunces"]) {

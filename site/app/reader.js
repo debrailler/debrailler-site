@@ -88,31 +88,18 @@ export async function recognize(reader, file, options = {}) {
   signal?.addEventListener("abort", cancel, { once: true });
   const active = controller.signal;
 
-  try {
-    // Never start an unrequested download on a photo import. A cold offline
-    // launch must recover the verified URLs again, even if the UI is ready.
-    const start = performance.now();
-    const result = await packs.withReader(reader, { backend, signal: active }, async (urls) => {
-      active.throwIfAborted();
-      current = { reader, urls };
-      return engine.recognize(reader, file, {
-        signal: active,
-        urls,
-        backend,
-        side: options.side,
-        rotation: options.rotation,
-        corners: options.corners,
-        onProgress,
-      });
-    });
+  const start = performance.now();
+  async function scan(urls) {
+    active.throwIfAborted();
+    current = { reader, urls };
     const {
-      braille: cells,
+      cells,
       backend: used,
       side,
       quarterTurns,
       orientationRetried,
       timings,
-    } = result;
+    } = await engine.recognize(reader, file, { ...options, signal: active, urls });
     active.throwIfAborted();
     if (!/[\u2801-\u28ff]/u.test(cells))
       throw new Error("No Braille found. Check the framing and lighting, then try again.");
@@ -136,6 +123,12 @@ export async function recognize(reader, file, options = {}) {
       orientationRetried,
       timings: { ...timings, translationMs: end - translationStart, totalMs: end - start },
     };
+  }
+
+  try {
+    // Resolve the verified files on every scan and protect them through
+    // the first translation, including the lazy Liblouis import.
+    return await packs.withReader(reader, { backend, signal: active }, scan);
   } catch (error) {
     if (error.asset) await packs.checkModel(reader, error.asset).catch(() => {});
     throw error;

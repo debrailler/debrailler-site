@@ -6,13 +6,15 @@ const ios =
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
+const mobile = ios || /Android/i.test(navigator.userAgent);
+
 function state() {
   let instructions = "Open the browser menu and choose Install app or Add to Home Screen.";
   if (ios) {
     instructions = "In Safari, tap Share, choose Add to Home Screen, then tap Add.";
   }
   if (installed) instructions = "";
-  return { installed, available: !!deferred && !installed, ios, instructions };
+  return { installed, available: !!deferred && !installed, ios, mobile, instructions };
 }
 
 function notify() {

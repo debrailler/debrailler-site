@@ -3,37 +3,13 @@ import { hardwareAdapter, canSuspend } from "../inference/adapter.js";
 globalThis.onmessage = async ({ data }) => {
   if (!data.urls) {
     try {
-      // Validate i32.const 0 followed by i8x16.splat. ORT requires SIMD.
+      // A function returning v128 from i32.const 0 followed by i8x16.splat.
+      // prettier-ignore
       const simd = Uint8Array.of(
-        0,
-        97,
-        115,
-        109,
-        1,
-        0,
-        0,
-        0,
-        1,
-        5,
-        1,
-        96,
-        0,
-        1,
-        123,
-        3,
-        2,
-        1,
-        0,
-        10,
-        8,
-        1,
-        6,
-        0,
-        65,
-        0,
-        253,
-        15,
-        11,
+        0, 97, 115, 109, 1, 0, 0, 0, // WASM header
+        1, 5, 1, 96, 0, 1, 123,     // type
+        3, 2, 1, 0,                 // function
+        10, 8, 1, 6, 0, 65, 0, 253, 15, 11, // code
       );
       if (!WebAssembly.validate(simd) || !WebAssembly.instantiateStreaming) throw new Error();
       const canvas = new OffscreenCanvas(1, 1);
@@ -57,7 +33,7 @@ globalThis.onmessage = async ({ data }) => {
       runtime = await createRuntime("webgpu", data.urls, {}, 1, data.variant);
       await runtime.checkGpu();
       variant = data.variant;
-    } else if (await hardwareAdapter()) {
+    } else if (data.discover && (await hardwareAdapter())) {
       // Discover before download with neither a model nor a runtime.
       variant = (await canSuspend()) ? "jspi" : "webgpu";
     }

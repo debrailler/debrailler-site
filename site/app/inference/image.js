@@ -5,7 +5,7 @@ const invalid = () => new Error("Choose a smaller, readable image.");
 
 export function rasterSize(w, h) {
   if (![w, h].every((n) => Number.isInteger(n) && n > 0 && n <= 16000) || w * h > 50000000)
-    throw invalid();
+    throw new Error("This photo is too large. Try a smaller copy.");
   const scale = Math.min(1, maxEdge / Math.max(w, h), Math.sqrt(maxArea / (w * h)));
   return { width: Math.max(1, Math.floor(w * scale)), height: Math.max(1, Math.floor(h * scale)) };
 }
@@ -17,13 +17,19 @@ export async function inspect(image, signal) {
     if (!(image instanceof ImageData) || image.width * image.height > maxArea) throw invalid();
     return rasterSize(image.width, image.height);
   }
+  return withPhoto(image, signal);
+}
+
+export async function withPhoto(image, signal, read) {
+  signal.throwIfAborted();
   if (
     !image.size ||
     image.size > 32 * 1024 * 1024 ||
     (image.type && !/^image\/(jpeg|png|webp|heic|heif|avif|bmp|gif|tiff)$/i.test(image.type))
   )
-    throw invalid();
+    throw new Error("Choose a photo under 32 MB, such as a JPEG or PNG.");
   const probe = new Image();
+  probe.decoding = "async";
   const url = URL.createObjectURL(image);
   let cancel;
   try {
@@ -31,10 +37,11 @@ export async function inspect(image, signal) {
       cancel = () => reject(signal.reason);
       signal.addEventListener("abort", cancel, { once: true });
       probe.onload = resolve;
-      probe.onerror = () => reject(invalid());
+      probe.onerror = () => reject(new Error("Couldn’t open this photo. Try a JPEG or PNG."));
       probe.src = url;
     });
-    return rasterSize(probe.naturalWidth, probe.naturalHeight);
+    const size = rasterSize(probe.naturalWidth, probe.naturalHeight);
+    return read ? await read(probe) : size;
   } finally {
     signal.removeEventListener("abort", cancel);
     probe.removeAttribute("src");

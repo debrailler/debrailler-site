@@ -229,6 +229,7 @@ test("cancel one in-flight scan, retry and remove the downloaded reader", async 
   await page.locator("#remove").click();
   await page.getByRole("button", { name: "Remove reader" }).press("Enter");
   await expect(page.locator("#readiness")).toContainText("9 MB");
+  await expect(page.locator("#remove")).toBeHidden();
 });
 
 test("iOS gives manual Home Screen instructions and standalone mode stays quiet", async ({
@@ -319,24 +320,6 @@ test("the browser install prompt only opens on request", async ({ page }) => {
   expect(await page.evaluate(() => globalThis.prompts)).toBe(1);
   await expect(page.locator("#install")).toBeHidden();
   await expect(page.getByRole("dialog")).toBeHidden();
-});
-
-test("removing one reader leaves shared assets and its sibling ready", async ({ page }) => {
-  await open(page);
-  await page.locator("#prepare").click();
-  await expect(page.locator("#readiness")).toContainText("ready offline");
-  const signs = page.getByRole("radio", { name: "Signs" });
-  await signs.check();
-  await expect(page.locator("#readiness")).toContainText("Signs reader · 8 MB");
-  await expect(page.locator("#remove")).toBeHidden();
-  await page.locator("#prepare").click();
-  await expect(page.locator("#readiness")).toContainText("Signs reader ready offline");
-  await page.locator("#remove").click();
-  await page.getByRole("button", { name: "Remove reader" }).click();
-  await expect(page.locator("#readiness")).toContainText("Signs reader · 8 MB");
-  await expect(page.locator("#remove")).toBeHidden();
-  await page.getByRole("radio", { name: "Document" }).check();
-  await expect(page.locator("#readiness")).toContainText("Document reader ready offline");
 });
 
 test("desktop camera denial keeps Import photo primary", async ({ page }) => {

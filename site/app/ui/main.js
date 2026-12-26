@@ -55,12 +55,6 @@ function problem(message) {
   if (!settings.open) error.focus();
 }
 
-function updateMode() {
-  selectMode(reader);
-  el("reader").dataset.mode = reader;
-  show("page-type", reader === "document" && !!photo && !result);
-}
-
 function controls(moveFocus = false) {
   const start = !photo;
   const finished = result && !reviewing;
@@ -203,7 +197,9 @@ function changeReader() {
   reader = mode.querySelector(":checked").value;
   ready = false;
   status.textContent = error.textContent = "";
-  updateMode();
+  selectMode(reader);
+  el("reader").dataset.mode = reader;
+  controls();
   refreshPack();
 }
 
@@ -212,8 +208,6 @@ function report({ phase, loaded, total }) {
   const labels = {
     download: "Downloading reader…",
     accelerate: "Reader saved. Adding optional acceleration…",
-    verify: "Checking reader…",
-    prepare: "Preparing reader…",
     load: "Loading reader…",
     decode: "Reading Braille cells…",
     translate: "Translating…",
@@ -317,7 +311,7 @@ function newScan() {
   applyDefaults(!pendingReader);
   pendingReader = false;
   changeReader();
-  controls(true);
+  title.focus();
 }
 
 function openPhoto(file) {
@@ -329,10 +323,7 @@ function openPhoto(file) {
     async (signal) => {
       await preview(file, signal);
       if (signal.aborted) resetPreview();
-      else {
-        photo = file;
-        findEdges();
-      }
+      else photo = file;
     },
     (reason) =>
       reason instanceof Error ? reason.message : "Couldn’t open this photo. Try a JPEG or PNG.",
@@ -497,11 +488,14 @@ function setupInstall() {
   const dialog = el("instructions");
   const button = el("install");
   let native = false;
-  observeInstall(({ available, installed, ios, instructions }) => {
+  observeInstall(({ available, installed, mobile, instructions }) => {
     native = available;
+    if (!mobile && navigator.maxTouchPoints === 0) {
+      show("take", false);
+      el("import").className = "primary";
+    }
     button.hidden = installed;
     updateInstall = () => {
-      const mobile = ios || /Android/.test(navigator.userAgent);
       button.querySelector("span").textContent = t(mobile ? "Add to Home Screen" : "Install app");
       el("steps").textContent = t(instructions);
     };
@@ -525,7 +519,7 @@ function setupInstall() {
 document.addEventListener("photochange", invalidateResult);
 el("page-side").addEventListener("change", invalidateResult);
 mode.addEventListener("change", () => {
-  invalidateResult();
+  if (result) discardResult();
   dispose();
   changeReader();
 });
@@ -637,10 +631,6 @@ if (initial === "signs" || initial === "document") {
   history.replaceState(null, "", location.pathname + location.search);
   pendingReader = true;
 }
-if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.maxTouchPoints === 0) {
-  show("take", false);
-  el("import").className = "primary";
-}
 setupCamera(openPhoto, problem);
 setupInstall();
 document.querySelector(".brand").addEventListener("click", (event) => {
@@ -652,7 +642,6 @@ document.querySelector(".brand").addEventListener("click", (event) => {
 show("startup", false);
 el("reader").inert = false;
 changeReader();
-controls();
 for (const event of ["online", "offline", "pageshow"])
   window.addEventListener(event, (e) => {
     if (event === "pageshow" && !e.persisted) return;

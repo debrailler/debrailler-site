@@ -5,27 +5,25 @@ let defaults = {};
 let active;
 let idle;
 
-function stopIdle() {
+function releaseIdle() {
   if (!idle) return;
   document.removeEventListener("visibilitychange", stopIdle);
   globalThis.removeEventListener("pagehide", stopIdle);
-  idle.worker.terminate();
-  clearTimeout(idle.timer);
+  const { worker, timer } = idle;
+  clearTimeout(timer);
   idle = undefined;
+  return worker;
+}
+
+function stopIdle() {
+  releaseIdle()?.terminate();
 }
 
 // A new multithreaded worker can allocate a second WebAssembly shared heap
 // before the browser reclaims the old one. Briefly reuse the empty worker
 // on consecutive scans with the same installed reader.
 function takeWorker(key) {
-  if (key && idle?.key === key) {
-    document.removeEventListener("visibilitychange", stopIdle);
-    globalThis.removeEventListener("pagehide", stopIdle);
-    clearTimeout(idle.timer);
-    const worker = idle.worker;
-    idle = undefined;
-    return worker;
-  }
+  if (key && idle?.key === key) return releaseIdle();
   stopIdle();
   return new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 }
