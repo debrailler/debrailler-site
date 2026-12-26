@@ -495,8 +495,7 @@ test("motion settings, translations and storage remain usable at 320 px on touch
   await open(page);
   await expect(page.locator("#install")).toHaveText("Add to Home Screen");
   const checkHeader = async () => {
-    const brand = await page.locator(".brand").boundingBox();
-    expect(brand.height).toBeLessThanOrEqual(45);
+    await expect(page.locator("#preferences")).toBeInViewport({ ratio: 1 });
     expect(
       await page
         .locator("#install span")
@@ -506,7 +505,18 @@ test("motion settings, translations and storage remain usable at 320 px on touch
       true,
     );
   };
-  await checkHeader();
+  const checkTextSize = async () => {
+    const brand = await page.locator(".brand").boundingBox();
+    expect(brand.height).toBeLessThanOrEqual(45);
+    await checkHeader();
+    await page.evaluate(() => (globalThis.document.documentElement.style.fontSize = "200%"));
+    await checkHeader();
+    await page.setViewportSize({ width: 640, height: 700 });
+    await checkHeader();
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.evaluate(() => (globalThis.document.documentElement.style.fontSize = ""));
+  };
+  await checkTextSize();
   await page.locator("#preferences").click();
   await expect(page.locator("#settings")).toHaveCSS("animation-name", "none");
   await expect(page.locator("#language")).toHaveCSS("appearance", "none");
@@ -533,7 +543,7 @@ test("motion settings, translations and storage remain usable at 320 px on touch
     );
     await page.locator("#back").click();
     await expect(page.locator("#preferences")).toBeFocused();
-    await checkHeader();
+    await checkTextSize();
     await page.locator("#preferences").click();
   }
   await page.keyboard.press("Escape");

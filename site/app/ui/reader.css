@@ -29,6 +29,7 @@
   display: none !important;
 }
 body {
+  container-type: inline-size;
   width: min(100%, 70rem);
   margin: 0 auto;
   padding: env(safe-area-inset-top) max(5%, env(safe-area-inset-right)) env(safe-area-inset-bottom)
@@ -100,10 +101,11 @@ button {
   background: var(--fog);
 }
 #open-guide svg {
-  width: 1.43rem;
-  height: 1.43rem;
+  width: min(1.43rem, 30px);
+  height: min(1.43rem, 30px);
 }
 #preferences {
+  padding: 0;
   width: 44px;
   flex: none;
   color: var(--ink);
@@ -111,8 +113,8 @@ button {
   border-radius: 50%;
 }
 #preferences svg {
-  width: 1.45rem;
-  height: 1.45rem;
+  width: min(1.45rem, 30px);
+  height: min(1.45rem, 30px);
 }
 #preferences:hover {
   background: var(--panel);
@@ -1123,7 +1125,8 @@ video {
   font-weight: 700;
   color: var(--accent);
 }
-@media (max-width: 37rem) {
+/* Follow the reader's actual text scale, including text-only zoom. */
+@container (max-width: 33rem) {
   #open-guide {
     width: 44px;
     padding: 0;
@@ -1137,6 +1140,17 @@ video {
     width: 1px;
     overflow: hidden;
     white-space: nowrap;
+  }
+}
+@container (max-width: 17rem) {
+  header {
+    flex-wrap: wrap;
+  }
+  .brand {
+    flex-basis: 100%;
+  }
+  #install {
+    flex: 1;
   }
 }
 @media (max-width: 34rem) {
@@ -1232,11 +1246,16 @@ video {
     margin-top: 0.4rem;
   }
 }
-@media (max-width: 23rem) {
+@container (max-width: 21rem) {
   #install {
     font-size: 0.8rem;
     padding-inline: 0.3rem;
   }
+  #install svg {
+    display: none;
+  }
+}
+@media (max-width: 23rem) {
   header {
     gap: 0.2rem;
     margin-inline: -0.3rem;
