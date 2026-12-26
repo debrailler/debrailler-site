@@ -37,9 +37,11 @@ test("a shell update reuses the installed models on a cold offline restart", asy
     }
     const count = app.downloads.length;
     expect(app.downloads.filter((name) => name.endsWith(".onnx"))).toHaveLength(4);
-    // Existing manual defaults must survive the arrival of automatic selection.
+    // A previous Not set choice must survive the new Single-sided default.
     await page.locator("#preferences").click();
     await page.locator("#default-code").selectOption("german");
+    await page.locator("#default-side").selectOption("double");
+    await page.locator("#default-side").selectOption("unknown");
     await page.locator('#themes [value="dark"]').locator("..").click();
     await page.keyboard.press("Escape");
     await expect(page.locator("#settings")).toBeHidden();

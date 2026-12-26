@@ -246,6 +246,7 @@ export function selectMode(mode) {
 }
 
 function edit(open) {
+  hideLoupe();
   adjust.setAttribute("aria-expanded", String(open));
   panel.hidden = !open;
   byId("toolbar").hidden = open;
@@ -320,12 +321,110 @@ function move(i, x, y) {
 
 const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
+// The preview already has EXIF and user rotation applied. Sample a small
+// square around the accepted point (not the finger) in that same coordinate
+// system. A drag can send several updates between paints.
+const loupe = byId("loupe");
+let loupeFrame;
+let loupeTimer;
+function hideLoupe() {
+  clearTimeout(loupeTimer);
+  if (loupeFrame != null) cancelAnimationFrame(loupeFrame);
+  loupeFrame = null;
+  if (!loupe.hidden) {
+    loupe.hidden = true;
+    loupe.width = loupe.height = 1;
+  }
+}
+
+function showLoupe() {
+  if (loupeFrame != null) return;
+  loupeFrame = requestAnimationFrame(() => {
+    loupeFrame = null;
+    if (panel.hidden || document.hidden) return;
+    const rect = canvas.getBoundingClientRect();
+    const point = (corners || fullFrame)[selector.selectedIndex];
+    const x = rect.left + point.x * rect.width;
+    const y = rect.top + point.y * rect.height;
+    // During pinch zoom only part of the layout viewport may be visible.
+    const viewport = window.visualViewport;
+    const left = (viewport?.offsetLeft || 0) + 6;
+    const top = (viewport?.offsetTop || 0) + 6;
+    const right = left + (viewport?.width || innerWidth) - 12;
+    const bottom = top + (viewport?.height || innerHeight) - 12;
+    if (
+      !rect.width ||
+      !rect.height ||
+      rect.bottom < top ||
+      rect.top > bottom ||
+      rect.left > right ||
+      rect.right < left
+    )
+      return hideLoupe();
+    const size = Math.min(90, (right - left) * 0.42, (bottom - top) * 0.42);
+    // Prefer the opposite top corner, as on iOS. Use the other end of the
+    // sheet if the finger approaches, even on a very narrow portrait photo.
+    const clamp = (n, low, high) => Math.max(low, Math.min(n, high));
+    const atLeft = x > (Math.max(rect.left, left) + Math.min(rect.right, right)) / 2;
+    const nearX = atLeft ? rect.left + 6 : rect.right - size - 6;
+    let dx = clamp(nearX, left, right - size);
+    let dy = clamp(rect.top + 6, top, bottom - size);
+    const near = () => Math.hypot(x - dx - size / 2, y - dy - size / 2) < size / 2 + 48;
+    if (near()) dy = clamp(rect.bottom - size - 6, top, bottom - size);
+    if (near()) dx = clamp(atLeft ? x - size - 48 : x + 48, left, right - size);
+    loupe.style.left = ((dx - rect.left) / rect.width) * 100 + "%";
+    loupe.style.top = ((dy - rect.top) / rect.height) * 100 + "%";
+    loupe.style.width = (size / rect.width) * 100 + "%";
+
+    if (loupe.width === 1) loupe.width = loupe.height = 180;
+    const ctx = loupe.getContext("2d");
+    if (!ctx) return;
+    const scale = loupe.width / size;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    const w = (size * canvas.width) / (rect.width * 2.5);
+    const h = (size * canvas.height) / (rect.height * 2.5);
+    ctx.drawImage(
+      canvas,
+      point.x * canvas.width - w / 2,
+      point.y * canvas.height - h / 2,
+      w,
+      h,
+      0,
+      0,
+      size,
+      size,
+    );
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, 3, 0, Math.PI * 2);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = "#096569";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    loupe.hidden = false;
+  });
+}
+
+function repositionLoupe() {
+  if (!loupe.hidden) showLoupe();
+}
+window.addEventListener("scroll", repositionLoupe);
+window.addEventListener("resize", repositionLoupe);
+window.visualViewport?.addEventListener("resize", repositionLoupe);
+window.visualViewport?.addEventListener("scroll", repositionLoupe);
+document.addEventListener("visibilitychange", hideLoupe);
+
 function nudge(key, step = 0.01) {
   const [dx, dy] = direction[key];
   const index = selector.selectedIndex;
   const { x, y } = (corners || fullFrame)[index];
   move(index, x + dx * step, y + dy * step);
   if (precision.open) revealCorner();
+  clearTimeout(loupeTimer);
+  showLoupe();
+  loupeTimer = setTimeout(hideLoupe, 1000);
 }
 
 const marks = fullFrame.map(() => {
@@ -341,26 +440,43 @@ const handles = Array.from(selector.options, (option, i) => {
   let offset;
   handle.setAttribute("aria-describedby", "edge-status corner-help keys position");
   handle.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary) return;
+    if (!event.isPrimary || event.button !== 0) return;
+    clearTimeout(loupeTimer);
     selector.selectedIndex = i;
     const rect = handle.getBoundingClientRect();
     offset = {
+      id: event.pointerId,
       x: event.clientX - rect.x - rect.width / 2,
       y: event.clientY - rect.y - rect.height / 2,
     };
     handle.setPointerCapture(event.pointerId);
     paint();
+    showLoupe();
   });
   handle.addEventListener("pointermove", (event) => {
-    if (!handle.hasPointerCapture(event.pointerId)) return;
+    if (
+      offset?.id !== event.pointerId ||
+      panel.hidden ||
+      !handle.hasPointerCapture(event.pointerId)
+    )
+      return;
     const rect = canvas.getBoundingClientRect();
     move(
       i,
       (event.clientX - rect.x - offset.x) / rect.width,
       (event.clientY - rect.y - offset.y) / rect.height,
     );
+    showLoupe();
   });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    handle.addEventListener(type, (event) => {
+      if (event.pointerId !== offset?.id) return;
+      offset = null;
+      hideLoupe();
+    });
+  }
   handle.addEventListener("focus", () => {
+    if (selector.selectedIndex !== i) hideLoupe();
     selector.selectedIndex = i;
     paint();
   });
@@ -408,6 +524,7 @@ precision.addEventListener("toggle", fitControls);
 window.addEventListener("resize", fitControls);
 new ResizeObserver(fitControls).observe(precision);
 selector.addEventListener("change", () => {
+  hideLoupe();
   paint();
   revealCorner();
 });
@@ -421,6 +538,7 @@ previewOutline.addEventListener("click", () => {
   handles[selector.selectedIndex].focus();
 });
 byId("reset-corners").addEventListener("click", () => {
+  hideLoupe();
   draft = "original";
   corners = null;
   paint();

@@ -98,7 +98,7 @@ test("offline suggestions respect the saved code and reuse all cells without ano
     await online.locator("#preferences").click();
     await expect(online.locator("#default-code")).toHaveValue("englishUncontracted");
     await online.locator("#default-code").selectOption("german");
-    await expect(online.locator("#default-side")).toHaveValue("unknown");
+    await expect(online.locator("#default-side")).toHaveValue("single");
     await online.locator("#default-side").selectOption("double");
     for (const reader of ["document", "signs"]) {
       await online.locator('[data-pack="' + reader + '"] button').click();

@@ -41,6 +41,20 @@ const settings = el("settings");
 const brand = document.querySelector(".brand");
 const home = el("home");
 
+// Some browsers carry the last keyboard ring through a tap, file picker or
+// dialog autofocus. Limit the exception to reader focus handoffs. Keyboard
+// input and non-pointer activation (e.g. a switch) restore native indicators.
+const root = document.documentElement;
+document.addEventListener("pointerdown", () => root.setAttribute("data-pointer", ""), true);
+document.addEventListener("keydown", () => root.removeAttribute("data-pointer"), true);
+document.addEventListener(
+  "click",
+  (event) => {
+    if (event.isTrusted && event.detail === 0) root.removeAttribute("data-pointer");
+  },
+  true,
+);
+
 function show(element, visible) {
   el(element).hidden = !visible;
 }

@@ -121,6 +121,7 @@ for (const width of [320, 1280]) {
         mode: "document",
         language: "englishUncontracted",
         rotation: 90,
+        side: "single",
         corners: [
           { x: 0.05, y: 0.01 },
           { x: 1, y: 0 },
@@ -247,7 +248,7 @@ test("home leaves directly when idle and protects a photo, crop draft and result
   // Chrome can restore form controls after the reader has applied the saved defaults.
   await expect(page.locator("#mode input:checked")).toHaveValue("document");
   await expect(page.locator("#code")).toHaveValue("englishUncontracted");
-  await expect(page.locator("#page-side")).toHaveValue("unknown");
+  await expect(page.locator("#page-side")).toHaveValue("single");
   await expect(page.locator("#cells")).toBeEmpty();
   await expect(page.locator("#preview")).toHaveAttribute("width", "1");
 });
@@ -361,25 +362,257 @@ test("copy and share only selected text or raw cells, never photo files", async 
   expect(await page.evaluate(() => globalThis.shared)).toEqual([{ text: "ab" }, { text: "⠁⠃" }]);
 });
 
-test("capture stops the live track before recognition", async ({ page }) => {
-  await page.addInitScript(() => {
-    const canvas = globalThis.document.createElement("canvas");
-    const stream = canvas.captureStream(1);
-    globalThis.navigator.mediaDevices.getUserMedia = async () => stream;
-    const track = stream.getVideoTracks()[0];
-    const stop = track.stop.bind(track);
-    track.stop = () => {
-      globalThis.events.push("stop");
-      stop();
-    };
-    globalThis.ImageCapture = class {
-      takePhoto() {
-        return new Promise((resolve) => canvas.toBlob(resolve));
-      }
-    };
-    globalThis.HTMLVideoElement.prototype.play = async () => {};
+test("old page settings preserve every saved side, with single for missing or invalid values", async ({
+  page,
+}) => {
+  await open(page);
+  for (const [saved, expected] of [
+    [{ theme: "dark" }, "single"],
+    [{ side: "automatic" }, "single"],
+    [{ side: "single" }, "single"],
+    [{ side: "double" }, "double"],
+    [{ side: "unknown" }, "unknown"],
+  ]) {
+    await page.evaluate(
+      (prefs) => globalThis.localStorage.setItem("debrailler.reader", JSON.stringify(prefs)),
+      saved,
+    );
+    await page.reload();
+    await importPhoto(page);
+    await expect(page.locator("#page-side")).toHaveValue(expected);
+    await page.locator("#preferences").click();
+    const side = page.locator("#default-side");
+    await expect(side).toHaveValue(expected);
+    // A settings change while reviewing affects the next photo only.
+    await side.selectOption(expected === "unknown" ? "double" : "unknown");
+    await page.locator("#back").click();
+    await page.locator("#scan").click();
+    await expect(page.locator("#result")).toBeVisible();
+    expect(await page.evaluate(() => globalThis.scans[0].side)).toBe(expected);
+    await page.locator("#again").click();
+    await expect(page.locator("#page-side")).toHaveValue(
+      expected === "unknown" ? "double" : "unknown",
+    );
+  }
+});
+
+test("focus handoffs keep native keyboard rings and quiet pointer-initiated transitions", async ({
+  page,
+}) => {
+  // Model an engine which paints focus after scripted focus() even when
+  // a pointer started the action. Leave native :focus-visible rules intact.
+  await page.route("**/styles/base.css", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body: ":focus {outline: 2px solid red}\n" + (await response.text()),
+    });
   });
   await open(page);
+  const title = page.locator("#title");
+  const cancel = page.locator("#cancel");
+  await page.locator("#preferences").click();
+  await expect(page.locator("#back")).toBeFocused();
+  await expect(page.locator("#back")).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#preferences")).toBeFocused();
+  await expect(page.locator("#preferences")).toHaveCSS("outline-width", "3px");
+  const pick = page.waitForEvent("filechooser");
+  await page.locator("#import").click();
+  await (await pick).setFiles(photo);
+  await expect(title).toBeFocused();
+  await expect(title).toHaveCSS("outline-style", "none");
+  await page.evaluate(() => {
+    globalThis.wait = true;
+  });
+  await page.locator("#scan").click();
+  await expect(cancel).toBeFocused();
+  await expect(cancel).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Escape");
+  await expect(title).toBeFocused();
+  await expect(title).toHaveCSS("outline-width", "3px");
+  await page.locator("#scan").press("Enter");
+  await expect(cancel).toBeFocused();
+  await expect(cancel).toHaveCSS("outline-width", "3px");
+  await cancel.click();
+  await expect(title).toBeFocused();
+  await expect(title).toHaveCSS("outline-style", "none");
+  await page.evaluate(() => {
+    globalThis.wait = false;
+  });
+  await page.locator("#scan").click();
+  await expect(title).toHaveText("Translation");
+  await expect(title).toBeFocused();
+  await expect(title).toHaveCSS("outline-style", "none");
+});
+
+async function cameraStream(page) {
+  await page.addInitScript(() => {
+    globalThis.tracks = [];
+    globalThis.navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = globalThis.document.createElement("canvas");
+      const stream = canvas.captureStream(2);
+      const [track] = stream.getVideoTracks();
+      track.getCapabilities = () => ({ torch: true });
+      globalThis.tracks.push(track);
+      const stop = track.stop.bind(track);
+      track.stop = () => {
+        globalThis.events.push("stop");
+        stop();
+      };
+      if (globalThis.pending)
+        await new Promise((resolve) => {
+          globalThis.grant = resolve;
+        });
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#888";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      globalThis.frame = canvas;
+      return stream;
+    };
+    globalThis.ImageCapture = class {
+      async takePhoto() {
+        if (globalThis.failCapture) throw new Error("No still");
+        return new Promise((resolve) => globalThis.frame.toBlob(resolve));
+      }
+    };
+  });
+  await open(page);
+}
+
+test.describe("full-screen live camera", () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  test("touch, keyboard, viewport changes and real stream cleanup", async ({ page }) => {
+    await cameraStream(page);
+    const live = page.locator("#live");
+    const dialog = page.getByRole("dialog", { name: "Live camera" });
+    const close = dialog.getByRole("button", { name: "Cancel" });
+    const shutter = dialog.getByRole("button", { name: "Take photo" });
+    await live.tap();
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS("outline-style", "none");
+    await expect(shutter).toBeEnabled();
+    await expect(dialog.getByRole("button")).toHaveCount(2);
+    await expect(page.locator("#guidance")).toContainText("four corners");
+    await expect(dialog.locator("video")).toHaveCSS("object-fit", "contain");
+    await check(page);
+    const cdp = await page.context().newCDPSession(page);
+    for (const [width, height, insets] of [
+      [390, 844, { top: 47, bottom: 34 }],
+      [320, 568, {}],
+      [844, 390, { left: 47, right: 47, bottom: 21 }],
+      [568, 320, {}],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets });
+      for (const size of ["100%", "200%"]) {
+        await page.evaluate((font) => {
+          globalThis.document.documentElement.style.fontSize = font;
+        }, size);
+        expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, width, height });
+        const exit = await close.boundingBox();
+        const shot = await shutter.boundingBox();
+        expect(exit.x).toBeGreaterThanOrEqual(insets.left || 0);
+        expect(exit.y).toBeGreaterThanOrEqual(insets.top || 0);
+        expect(shot.x + shot.width).toBeLessThanOrEqual(width - (insets.right || 0));
+        expect(shot.y + shot.height).toBeLessThanOrEqual(height - (insets.bottom || 0));
+        for (const target of [close, shutter, page.locator("#guidance"), dialog.locator("video")]) {
+          await expect(target).toBeInViewport({ ratio: 1 });
+        }
+        expect(await dialog.evaluate((el) => [el.scrollWidth, el.scrollHeight])).toEqual([
+          width,
+          height,
+        ]);
+      }
+    }
+    await page.evaluate(() => {
+      globalThis.document.documentElement.style.fontSize = "";
+    });
+    await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+    for (const [width, height] of [
+      [320, 568],
+      [568, 320],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(async () =>
+          dialog.evaluate((el) => {
+            const vp = globalThis.visualViewport;
+            const rect = el.getBoundingClientRect();
+            return [vp.scale, rect.width - vp.width, rect.height - vp.height];
+          }),
+        )
+        .toEqual([2, 0, 0]);
+      for (const target of [close, shutter]) await expect(target).toBeInViewport({ ratio: 1 });
+    }
+    await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
+    await close.tap();
+    await expect(live).toBeFocused();
+    await expect(live).toHaveCSS("outline-style", "none");
+    await live.press("Enter");
+    await expect(shutter).toBeEnabled();
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Tab");
+    await expect(shutter).toBeFocused();
+    await expect(shutter).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Escape");
+    await expect(live).toBeFocused();
+    await expect(live).toHaveCSS("outline-style", "solid");
+    expect(await page.evaluate(() => globalThis.tracks.map((t) => t.readyState))).toEqual([
+      "ended",
+      "ended",
+    ]);
+  });
+});
+
+test("cancelling permission, a late stream, failed capture, retry and page exit", async ({
+  page,
+}) => {
+  await cameraStream(page);
+  const live = page.locator("#live");
+  const shutter = page.locator("#shutter");
+  const tracks = () => page.evaluate(() => globalThis.tracks.map((track) => track.readyState));
+  await page.evaluate(() => {
+    globalThis.pending = true;
+  });
+  await live.click();
+  await expect(page.locator("#guidance")).toContainText("Waiting");
+  await expect(shutter).toBeDisabled();
+  await page.locator("#close-camera").click();
+  await page.evaluate(() => {
+    globalThis.pending = false;
+    globalThis.failCapture = true;
+  });
+  await live.click();
+  await expect(shutter).toBeEnabled();
+  await page.evaluate(() => globalThis.grant());
+  await expect.poll(tracks).toEqual(["ended", "live"]);
+  await shutter.click();
+  await expect(page.locator("#error")).toBeFocused();
+  await expect.poll(tracks).toEqual(["ended", "ended"]);
+  await page.locator("#mode label").last().click();
+  await live.click();
+  await expect(shutter).toBeEnabled();
+  await expect(page.locator("#guidance")).toContainText("whole line");
+  await page.evaluate(() => globalThis.tracks.at(-1).dispatchEvent(new globalThis.Event("ended")));
+  await expect(page.locator("#error")).toBeFocused();
+  await live.click();
+  await expect(shutter).toBeEnabled();
+  await expect(page.locator("#error")).toBeEmpty();
+  await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event("pagehide")));
+  await expect(page.locator("#viewfinder")).toBeHidden();
+  await expect.poll(tracks).toEqual(["ended", "ended", "ended", "ended"]);
+  await expect(page.locator("#import")).toBeEnabled();
+});
+
+test("capture stops the live track before recognition", async ({ page }) => {
+  await cameraStream(page);
   await page.getByRole("button", { name: "Open live camera" }).click();
   const camera = page.getByRole("dialog", { name: "Live camera" });
   await camera.getByRole("button", { name: "Take photo" }).click();
@@ -422,6 +655,135 @@ test("desktop camera denial keeps Import photo primary", async ({ page }) => {
   await expect(page.locator("#import")).toHaveClass("primary");
   await importPhoto(page);
   await expect(page.getByRole("alert")).toBeEmpty();
+});
+
+test("the loupe samples the oriented photo through drag, rotation, pinch zoom and fine moves", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 320, height: 568 },
+    reducedMotion: "reduce",
+  });
+  try {
+    await open(page);
+    // Red encodes source X and green encodes Y. Insert EXIF Orientation 6
+    // (90° clockwise), then also rotate via the reader's own control.
+    const jpeg = Buffer.from(
+      await page.evaluate(() => {
+        const canvas = globalThis.document.createElement("canvas");
+        canvas.width = 480;
+        canvas.height = 320;
+        const ctx = canvas.getContext("2d");
+        const image = ctx.createImageData(480, 320);
+        for (let y = 0; y < 320; y++)
+          for (let x = 0; x < 480; x++) {
+            image.data.set([(x * 255) / 480, (y * 255) / 320, 0, 255], (y * 480 + x) * 4);
+          }
+        ctx.putImageData(image, 0, 0);
+        return canvas.toDataURL("image/jpeg", 1).split(",")[1];
+      }),
+      "base64",
+    );
+    const orientation = Buffer.from(
+      "ffe100224578696600004d4d002a00000008000101120003000000010006000000000000",
+      "hex",
+    );
+    await page.locator("#file").setInputFiles({
+      name: "oriented.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.concat([jpeg.subarray(0, 2), orientation, jpeg.subarray(2)]),
+    });
+    const loupe = page.locator("#loupe");
+    const preview = page.locator("#preview");
+    await page.locator("#adjust").click();
+    await page.locator("#reset-corners").click();
+    await expect(preview).toHaveAttribute("width", "320");
+    await expect(loupe).toBeHidden();
+    await preview.scrollIntoViewIfNeeded();
+    const rect = await preview.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints:
+          type === "touchEnd"
+            ? []
+            : [{ x: rect.x + x * rect.width + 10, y: rect.y + y * rect.height + 7 }],
+      });
+    const sample = async (rotated) => {
+      await expect(loupe).toBeVisible();
+      await expect(loupe).toHaveAttribute("aria-hidden", "true");
+      await expect(loupe).toHaveCSS("pointer-events", "none");
+      await expect
+        .poll(() =>
+          loupe.evaluate((lens, turned) => {
+            const doc = globalThis.document;
+            const vp = globalThis.visualViewport;
+            const box = lens.getBoundingClientRect();
+            const view = doc.querySelector("#preview").getBoundingClientRect();
+            const handle = doc
+              .querySelector('#outline [aria-pressed="true"]')
+              .getBoundingClientRect();
+            const cx = handle.left + handle.width / 2,
+              cy = handle.top + handle.height / 2;
+            if (
+              box.left < vp.offsetLeft ||
+              box.top < vp.offsetTop ||
+              box.right > vp.offsetLeft + vp.width ||
+              box.bottom > vp.offsetTop + vp.height
+            )
+              return "outside";
+            if (
+              Math.hypot(box.left + box.width / 2 - cx, box.top + box.height / 2 - cy) <
+              box.width / 2 + 30
+            )
+              return "obstructed";
+            // Sample away from the reticle. The expected source position is
+            // derived independently from the displayed handle and 2.5x scale.
+            const x = (cx - view.left + (box.width * 0.25) / 2.5) / view.width;
+            const y = (cy - view.top + (box.height * 0.15) / 2.5) / view.height;
+            const [r, g] = lens
+              .getContext("2d")
+              .getImageData(lens.width * 0.75, lens.height * 0.65, 1, 1).data;
+            const [u, v] = turned ? [1 - x, 1 - y] : [y, 1 - x];
+            return Math.max(Math.abs(r - u * 255), Math.abs(g - v * 255));
+          }, rotated),
+        )
+        .toBeLessThan(5);
+    };
+    await touch("touchStart", 0, 0);
+    await touch("touchMove", 0.24, 0.26);
+    await sample(false);
+    await touch("touchEnd");
+    await expect(loupe).toBeHidden();
+    await page.locator("#done").click();
+    await page.locator("#rotate").click();
+    await page.locator("#adjust").click();
+    const handle = page.getByRole("button", { name: "Top right corner" });
+    await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+    await handle.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
+    await handle.press("Shift+ArrowLeft");
+    await sample(true);
+    await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
+    await page.evaluate(() => {
+      globalThis.document.documentElement.style.fontSize = "200%";
+    });
+    await page.locator("#precision summary").click();
+    await page.getByRole("button", { name: "Move down" }).click();
+    await sample(true);
+    await expect(loupe).toBeHidden();
+    await expect(loupe).toHaveAttribute("width", "1");
+    await page.locator("#done").click();
+    await page.locator("#scan").click();
+    await expect(page.locator("#result")).toBeVisible();
+    const corner = await page.evaluate(() => globalThis.scans[0].corners[1]);
+    expect(corner.x).toBeCloseTo(0.69, 2);
+    expect(corner.y).toBeCloseTo(0.25, 2);
+  } finally {
+    await page.context().close();
+  }
 });
 
 test("a dragged page corner follows rotation and page exit clears image and result", async ({
@@ -851,7 +1213,7 @@ test("page type follows the document default and per-scan override, never Signs"
   await open(page);
   await page.locator("#preferences").click();
   const side = page.getByRole("combobox", { name: "Document page type" });
-  await expect(side).toHaveValue("unknown");
+  await expect(side).toHaveValue("single");
   await side.selectOption("double");
   await page.locator("#default-code").selectOption("russian");
   await expect(page.locator("#default-code")).toHaveValue("russian");

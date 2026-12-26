@@ -105,9 +105,15 @@ The first integrated reader used release `724a77dae723aee60a84ed22fef9a38aff0b6c
 
 In a separate offline desktop check, the user-adjusted page outline survived a German interface change and browser Back. The eight-line Russian text and raw cells remained identical when switching the result view between German, Russian, simplified Chinese and English. The interface language and chosen Braille code are independent.
 
+### Camera and corner adjustment
+
+The [reader UI tests](../tests/browser/reader-ui.spec.js) use a canvas stream in Chromium without accessing a physical camera. They check permission cancellation, denial and retry, stream cleanup, keyboard focus and the native file picker fallback. The full-screen view keeps the entire feed visible and uses the visual viewport during pinch zoom. Tests cover 320 and 390 CSS pixels in both orientations, simulated safe areas, 200% text and 2× pinch zoom.
+
+The 2.5× loupe samples the oriented preview into a temporary 180 × 180 canvas, cleared on dismissal. A synthetic JPEG encodes source coordinates in its red and green channels. The test checks a magnified pixel after EXIF orientation, an off-center drag, a manual quarter turn and fine adjustments. Check the real permission prompt, camera framing, VoiceOver and focus appearance separately on iOS.
+
 ### Page type and language selection
 
-The Settings option **Document page type** and the review selector **Page type** pass the same option to Core. `unknown`, `single` and `double` map to `DB_SIDE_UNKNOWN = 0`, `DB_SIDE_SINGLE = 1` and `DB_SIDE_DOUBLE = 2`. These match the pinned iOS recognizer. They affect how Core estimates dot spacing and separates dots from impressions on the back. Photograph each face of a double-sided sheet separately. Signs always uses unknown mode. Changing the default during a review leaves that scan intact.
+New Document scans default to **Single-sided** when no valid page type is saved. Earlier versions also stored **Not set** when other preferences changed. Those records are indistinguishable from an explicit **Not set**, so all three valid saved values are retained. The Settings option **Document page type** and the review selector **Page type** pass the same option to Core. `unknown`, `single` and `double` map to `DB_SIDE_UNKNOWN = 0`, `DB_SIDE_SINGLE = 1` and `DB_SIDE_DOUBLE = 2`. These match the pinned iOS recognizer. They affect how Core estimates dot spacing and separates dots from impressions on the back. Photograph each face of a double-sided sheet separately. Signs always uses unknown mode. Changing the default during a review leaves that scan intact.
 
 The paired test uses the real page-type selector, records the Document worker’s side and call count and compares the full reading to native Linux Core on identical pixels. All three modes produced the same text on this exercise. Unknown and Single-sided each used 38 model calls. Double-sided used 28. The test checks orientation, retry, raw cells and Russian print independently. This photo alone cannot establish general double-sided accuracy.
 

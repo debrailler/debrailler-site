@@ -155,11 +155,16 @@ const translations = {
       "Wähle „Dokument“ und halte das Handy parallel zum Blatt. Nimm ein Foto auf oder wähle eines aus. Drehe es richtig herum und korrigiere schräge Kanten mit „Ecken anpassen“.",
       "选择“文档”，让手机与纸面平行。拍照或导入照片，旋转到正向。若纸张边缘倾斜，可用“调整四角”校正。",
     ],
-  "For dots on both sides of a sheet, choose Double-sided. Only the side facing the camera is read. If you’re unsure, leave the page type unset.":
+  "Drag a corner to see a magnified view. For smaller steps, open Fine adjustments.": [
+    "Потяните за угол, чтобы рассмотреть его под увеличением. Для небольших перемещений откройте «Точная настройка».",
+    "Ziehe an einer Ecke, um sie vergrößert zu sehen. Für kleinere Schritte öffne „Feineinstellung“.",
+    "拖动角点可查看放大图。要小幅移动，请打开“微调”。",
+  ],
+  "Document starts with Single-sided unless you’ve saved a different page type in Settings. For dots on both sides, choose Double-sided and photograph each side separately. If you’re unsure, choose Not set.":
     [
-      "Если точки есть с обеих сторон листа, выберите «Двусторонняя». Считывается только сторона, обращённая к камере. Если сомневаетесь, оставьте тип страницы без выбора.",
-      "Wähle „Doppelseitig“, wenn das Blatt auf beiden Seiten geprägt ist. Nur die Seite vor der Kamera wird gelesen. Wenn du unsicher bist, lass den Seitentyp offen.",
-      "若纸的两面都有凸点，请选“双面”。只读取朝向相机的一面。不确定时，页面类型可保持“未设置”。",
+      "По умолчанию тип страницы в режиме «Документ» — «Односторонняя», если в настройках не выбран другой тип. Если точки есть с обеих сторон, выберите «Двусторонняя» и сфотографируйте каждую сторону отдельно. Если не уверены, выберите «Не задан».",
+      "Im Modus „Dokument“ ist „Einseitig“ voreingestellt, sofern du in den Einstellungen keinen anderen Seitentyp gespeichert hast. Bei beidseitiger Prägung wähle „Doppelseitig“ und fotografiere jede Seite einzeln. Wenn du unsicher bist, wähle „Nicht festgelegt“.",
+      "“文档”默认使用“单面”，除非你在设置中保存了其他页面类型。如果纸张两面都有凸点，请选择“双面”，分别拍摄每一面。不确定时，请选择“未设置”。",
     ],
   "Scan a sign or package": [
     "Снимите вывеску или упаковку",
@@ -194,15 +199,10 @@ const translations = {
     "Erfasse das ganze Blatt. Beleuchte es von der Oberkante her und lass den Blitz aus.",
     "拍全整页。让灯光从纸张上沿照过来，并关闭闪光灯。",
   ],
-  "It’s dark. Add light from the top edge and keep the flash off.": [
-    "Темно. Направьте свет от верхнего края и отключите вспышку.",
-    "Zu dunkel. Beleuchte von der Oberkante her und lass den Blitz aus.",
-    "光线较暗。请从上沿补光，并关闭闪光灯。",
-  ],
-  "Flashlight unavailable. Use a lamp at the top edge instead.": [
-    "Фонарик недоступен. Поставьте лампу у верхнего края.",
-    "Taschenlampe nicht verfügbar. Stelle eine Lampe an die Oberkante.",
-    "手电筒不可用。请从上沿用灯补光。",
+  "It’s dark. Aim a lamp from the top edge.": [
+    "Темно. Направьте свет от верхнего края.",
+    "Zu dunkel. Beleuchte das Blatt von oben.",
+    "光线较暗。请从上沿补光。",
   ],
   "Dismiss suggestion": ["Скрыть подсказку", "Vorschlag ausblenden", "忽略建议"],
   "Switch to {code}": ["Перейти на «{code}»", "Zu „{code}“ wechseln", "切换到“{code}”"],
@@ -414,11 +414,15 @@ const translations = {
   ],
   "Live camera": ["Камера", "Kamera", "实时相机"],
   "Camera preview": ["Предпросмотр камеры", "Kameravorschau", "相机预览"],
-  Flashlight: ["Фонарик", "Taschenlampe", "手电筒"],
-  "Keep the dots in focus and hold the camera parallel to the surface.": [
-    "Сфокусируйтесь на точках и держите камеру параллельно поверхности.",
-    "Stelle die Punkte scharf und halte die Kamera parallel zur Oberfläche.",
-    "对焦盲点，保持相机与表面平行。",
+  "Hold the camera parallel. Frame all four corners.": [
+    "Держите камеру ровно. Снимите все углы.",
+    "Kamera parallel halten. Alle vier Ecken erfassen.",
+    "保持相机与纸张平行，拍全四个角。",
+  ],
+  "Move closer. Keep the whole line of dots in focus.": [
+    "Подойдите ближе. Вся строка в фокусе.",
+    "Geh näher heran. Stelle die ganze Punktzeile scharf.",
+    "靠近一些，让整行盲文点都清晰对焦。",
   ],
   "Try moving the light to reduce glare.": [
     "Переместите источник света, чтобы убрать блики.",

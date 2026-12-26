@@ -24,7 +24,9 @@ const defaults = {
   reader: saved.reader === "signs" ? "signs" : "document",
   // A legacy Auto preference starts with its previous browser-language fallback.
   code: languages.some(({ id }) => id === saved.code) ? saved.code : browserCode.id,
-  side: ["single", "double"].includes(saved.side) ? saved.side : "unknown",
+  // Older saves record "unknown" for both an untouched field and an explicit
+  // Not set. Respect either because changing the side changes recognition.
+  side: ["single", "double", "unknown"].includes(saved.side) ? saved.side : "single",
   theme: root.dataset.theme || "system",
   reduce: root.classList.contains("reduce-motion"),
   language: ["en", "de", "ru", "zh"].includes(saved.language) ? saved.language : "system",

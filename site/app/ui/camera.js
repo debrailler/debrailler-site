@@ -6,7 +6,6 @@ export function setupCamera(onPhoto, onFailure) {
   const dialog = document.querySelector("#viewfinder");
   const video = dialog.querySelector("video");
   const shutter = document.querySelector("#shutter");
-  const light = document.querySelector("#light");
   const guidance = document.querySelector("#guidance");
   if (!navigator.mediaDevices?.getUserMedia || !globalThis.ImageCapture?.prototype?.takePhoto)
     return;
@@ -23,7 +22,11 @@ export function setupCamera(onPhoto, onFailure) {
     sample.width = 24;
     sample.height = 18;
     const context = sample.getContext("2d", { willReadFrequently: true });
-    const tip = t("Keep the dots in focus and hold the camera parallel to the surface.");
+    const tip = t(
+      document.querySelector("#reader").dataset.mode === "signs"
+        ? "Move closer. Keep the whole line of dots in focus."
+        : "Hold the camera parallel. Frame all four corners.",
+    );
     guidance.textContent = tip;
     if (!context) return;
     lighting = setInterval(() => {
@@ -34,10 +37,21 @@ export function setupCamera(onPhoto, onFailure) {
       for (let i = 0; i < pixels.length; i += 4) total += pixels[i] + pixels[i + 1] + pixels[i + 2];
       const level = total / (3 * sample.width * sample.height);
       let message = tip;
-      if (level < 36) message = t("It’s dark. Add light from the top edge and keep the flash off.");
+      if (level < 36) message = t("It’s dark. Aim a lamp from the top edge.");
       if (level > 247) message = t("Try moving the light to reduce glare.");
       if (guidance.textContent !== message) guidance.textContent = message;
     }, 1200);
+  }
+
+  // Pinch zoom and panning change the visible area without resizing the
+  // layout viewport. Keep both controls reachable at the user's zoom level.
+  const viewport = window.visualViewport;
+  function fit() {
+    const zoomed = viewport?.scale > 1;
+    dialog.style.left = zoomed ? viewport.offsetLeft + "px" : "";
+    dialog.style.top = zoomed ? viewport.offsetTop + "px" : "";
+    dialog.style.width = zoomed ? viewport.width + "px" : "";
+    dialog.style.height = zoomed ? viewport.height + "px" : "";
   }
 
   function stop() {
@@ -46,6 +60,8 @@ export function setupCamera(onPhoto, onFailure) {
     clearInterval(lighting);
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
+    viewport?.removeEventListener("resize", fit);
+    viewport?.removeEventListener("scroll", fit);
     video.srcObject = null;
     dialog.close();
   }
@@ -58,9 +74,15 @@ export function setupCamera(onPhoto, onFailure) {
   button.hidden = false;
   button.addEventListener("click", async () => {
     const id = ++attempt;
+    document.querySelector("#error").textContent = "";
     guidance.textContent = t("Waiting for camera access…");
     shutter.disabled = true;
-    light.hidden = true;
+    // Safari doesn't always focus a tapped button. Give the native dialog
+    // a reliable return target, including when a permission prompt is cancelled.
+    button.focus({ preventScroll: true });
+    fit();
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
     dialog.showModal();
     try {
       const next = await navigator.mediaDevices.getUserMedia({
@@ -72,7 +94,11 @@ export function setupCamera(onPhoto, onFailure) {
         return;
       }
       stream = next;
+      // The permission prompt can stay open indefinitely. Once granted,
+      // release a stream that never starts producing a preview.
+      timer = setTimeout(fail, 15000);
       const [track] = stream.getVideoTracks();
+      if (!track || track.readyState === "ended") return fail();
       track.addEventListener("ended", () => {
         if (id === attempt) fail();
       });
@@ -81,27 +107,14 @@ export function setupCamera(onPhoto, onFailure) {
         await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
         if (id !== attempt) return;
       }
-      light.hidden = !capabilities?.torch;
-      light.setAttribute("aria-pressed", "false");
       video.srcObject = stream;
       await video.play();
       if (id !== attempt) return;
+      clearTimeout(timer);
       checkLight();
       shutter.disabled = false;
     } catch {
       if (id === attempt) fail();
-    }
-  });
-
-  light.addEventListener("click", async () => {
-    const id = attempt;
-    const torch = light.getAttribute("aria-pressed") !== "true";
-    try {
-      await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch }] });
-      if (id === attempt) light.setAttribute("aria-pressed", String(torch));
-    } catch {
-      if (id === attempt)
-        guidance.textContent = t("Flashlight unavailable. Use a lamp at the top edge instead.");
     }
   });
 
@@ -127,7 +140,10 @@ export function setupCamera(onPhoto, onFailure) {
   });
 
   document.querySelector("#close-camera").addEventListener("click", stop);
-  dialog.addEventListener("cancel", stop);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    stop();
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && dialog.open) stop();
   });

@@ -86,6 +86,7 @@
                   <polygon vector-effect="non-scaling-stroke" />
                 </svg>
               </div>
+              <canvas id="loupe" width="1" height="1" aria-hidden="true" hidden></canvas>
             </div>
             <div id="toolbar" class="row">
               <button id="rotate">
@@ -173,7 +174,7 @@
               </svg>
               Import photo
             </button>
-            <button id="live" hidden>Open live camera</button>
+            <button id="live" aria-haspopup="dialog" aria-controls="viewfinder" hidden>Open live camera</button>
           </div>
           <div id="translation" hidden>
             <div id="page-type" hidden>
@@ -181,7 +182,7 @@
               <span class="picker"
                 ><select id="page-side" autocomplete="off">
                   <option value="unknown">Not set</option>
-                  <option value="single">Single-sided</option>
+                  <option value="single" selected>Single-sided</option>
                   <option value="double">Double-sided</option>
                 </select></span
               >
@@ -291,9 +292,10 @@
             the edges. Choose Apply to use the outline or Keep original to read the full photo.
           </p>
           <p>If no outline appears, set the corners manually or retake the photo with all four corners in view.</p>
+          <p>Drag a corner to see a magnified view. For smaller steps, open Fine adjustments.</p>
           <p>
-            For dots on both sides of a sheet, choose Double-sided. Only the side facing the camera is read. If you’re unsure,
-            leave the page type unset.
+            Document starts with Single-sided unless you’ve saved a different page type in Settings. For dots on both sides,
+            choose Double-sided and photograph each side separately. If you’re unsure, choose Not set.
           </p>
         </li>
         <li>
@@ -336,7 +338,7 @@
         <span class="picker"
           ><select id="default-side">
             <option value="unknown">Not set</option>
-            <option value="single">Single-sided</option>
+            <option value="single" selected>Single-sided</option>
             <option value="double">Double-sided</option>
           </select></span
         >
@@ -429,13 +431,16 @@
       <button id="close-install" class="primary" autofocus>Got it</button>
     </dialog>
     <dialog id="viewfinder" aria-labelledby="camera-title">
-      <h2 id="camera-title">Live camera</h2>
+      <div class="camera-bar">
+        <button id="close-camera" aria-label="Cancel" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
+        </button>
+        <h2 id="camera-title">Live camera</h2>
+      </div>
       <video muted playsinline aria-label="Camera preview"></video>
-      <p role="status" id="guidance"></p>
-      <div class="row">
-        <button id="close-camera" autofocus>Cancel</button>
-        <button id="light" aria-pressed="false" hidden>Flashlight</button>
-        <button class="primary" id="shutter">Take photo</button>
+      <div class="camera-controls">
+        <p role="status" aria-atomic="true" id="guidance"></p>
+        <button id="shutter" aria-label="Take photo" aria-describedby="guidance" disabled></button>
       </div>
     </dialog>
   </body>
