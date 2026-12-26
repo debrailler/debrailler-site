@@ -47,6 +47,8 @@ The app accepts up to 32 MiB of encoded data, 50 million image pixels and a long
 
 ## Exact payload
 
+For the current release, pack, decoder source kit, installation sizes and memory measurements, see the [integrated runtime checks](pwa-runtime-validation.md#integrated-runtime-checks). The release table and browser results below document the earlier Asyncify build.
+
 The reviewed build started at site `e863e2faf80689c4b9c417de83ab12b63afb675f`. The [inference record](pwa-inference.md#model-provenance-and-staging) pins the Core and Research revisions, four model hashes and export tools. The [decoder record](../tools/wasm/README.md#build) pins Core, iOS, Swift, OpenCV, Rust, Emscripten and Liblouis. The local Core `v0.2.0-rc.2` checksum list had SHA-256 `563482c851c2efb22aa93e84a1da997b7df5fafe42107b09f7e18d7356d08a0e`. The [native comparison](../tests/pwa/native.py) checks the source, Linux decoder and Document ONNX archives individually before compiling them in temporary storage.
 
 Two successive builds with Node 24.14.1 and npm 11.11.0 produced the same identifiers. All 15 pack files and their manifest passed `sha256sum --check`.
@@ -70,7 +72,7 @@ The 49 files listed in the shell index totaled 3,591,984 bytes, including notice
 
 The release input is a private directory of four verified exports. The [static build](../tools/pwa/build.mjs) stages exactly one copy of each in `node_modules/.pwa-preview/app/generated/offline/packs/<version>/`. At runtime the app requests the matching same-origin `/app/generated/offline/packs/<version>/<file>` after **Download** or **Download & translate**. Document requests `printed.onnx`. Signs requests `stage1.onnx`, `factorized.onnx` and `hybrid.onnx`. In either installation order the shared runtime and decoder objects are reused. The [offline guide](offline.md) describes the 1 MiB block checks, atomic receipt, cancellation, retry, quota, version changes and eviction.
 
-CPU requests only `ort.wasm.min.mjs` and the plain `ort-wasm-simd-threaded.mjs` and `.wasm` pair from ORT Web 1.31.1. GPU adds `ort.webgpu.min.mjs` and the matching Asyncify pair. The browser test checks the actual requested filenames. No CDN, general-purpose JSEP runtime, unversioned copies of the models or second reader downloads are required to scan one photo.
+CPU requests only `ort.wasm.min.mjs` and the plain `ort-wasm-simd-threaded.mjs` and `.wasm` pair from ORT Web 1.31.1. The earlier GPU build added `ort.webgpu.min.mjs` and the matching Asyncify pair. New installations on compatible hardware use `ort.jspi.min.mjs` and its matching JSPI pair. The browser test checks the actual requested filenames. No CDN, general-purpose JSEP runtime, unversioned copies of the models or second reader downloads are required to scan one photo.
 
 ## Browser results
 

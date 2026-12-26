@@ -10,7 +10,7 @@ Each verified ONNX export doubles as its own external-data file. The field walke
 
 ## Private build and verification
 
-Follow [the inference setup](pwa-inference.md) and [decoder instructions](../tools/wasm/README.md) first. Preserve a private preview built from `1a8138578b9cc31ca533e501b85b253a463be6aa` for the changed-pack tests. Set `DEBRAILLER_MODELS_DIR` to the four approved exports. Use Python with ONNX 1.24.0 for the independent graph check.
+Follow [the inference setup](pwa-inference.md) and [decoder instructions](../tools/wasm/README.md) first. Keep the previous private preview at `24d4607bc8fa296f9c858e7da2f489769cacda68` in `node_modules/.pwa-preview/` to exercise the change of pack. The earlier standalone runtime comparison used `1a8138578b9cc31ca533e501b85b253a463be6aa`. Set `DEBRAILLER_MODELS_DIR` to the four approved exports. Use Python with ONNX 1.24.0 for the independent graph check.
 
 ```sh
 export PWA_CANDIDATE=1
@@ -34,7 +34,7 @@ node tools/inference/parity.mjs --gpu --isolated --recovery
 
 The GPU cases require a genuine hardware adapter. Use the Linux GPU and RC2 reference configuration in [the validation guide](pwa-validation.md). The local tests use an isolated temporary Chromium profile and a stopped loopback server for cold offline launches. They check for unexpected origins, methods and request bodies. Profile sign and document reads serially.
 
-The independent checker resolved 674 ranges and compared each reconstructed model with the original parsed by ONNX. Printed used 164 ranges, stage 1 and factorized used 173 each, and hybrid used 164. Repackaging the pinned Liblouis sources and the decoder adapter reproduced the 56-entry `source.tar.gz` with SHA-256 `11a9aad0f8a71d0ec3ebb3c1f6efb2582ce25e331daa9ae6b6c59d816a060d68`. The separate [ORT notice](../site/app/notices/inference.txt) and third-party notices are included in the offline shell.
+The independent checker resolved 674 ranges and compared each reconstructed model with the original parsed by ONNX. Printed used 164 ranges, stage 1 and factorized used 173 each, and hybrid used 164. In the initial runtime experiment, repackaging the pinned Liblouis sources and the decoder adapter reproduced the 56-entry `source.tar.gz` with SHA-256 `11a9aad0f8a71d0ec3ebb3c1f6efb2582ce25e331daa9ae6b6c59d816a060d68`. The separate [ORT notice](../site/app/notices/inference.txt) and third-party notices are included in the offline shell.
 
 Pack `aef7e52e430fd2f82abaa851686a8907b945b849a177ebec877aea9c2cec3baf` contains four original ONNX files. The table gives unique asset bytes for a clean installation. Shell assets, storage overhead and any retained objects from earlier receipts are separate.
 
@@ -48,9 +48,63 @@ Direct comparison against native inputs and ONNX outputs used six tensors on eac
 
 The previous pack `795a8e56b8ea1fcf6918e2aba289d2279289dfb70a970115b3cc26d47654e6c6` shares the CPU, Asyncify and model hashes. Both old reader types work offline with the new shell. On compatible hardware, Settings offers **Update acceleration**. A legacy Asyncify install needs 18,042,884 additional bytes for JSPI, shared across both readers. Its receipt changes only after the new worker check succeeds. A missing optional GPU object leaves a complete CPU install usable. Each scan resolves fresh URLs so another tab can upgrade without invalidating the open tab.
 
-## Paired readings
+## Integrated runtime checks
 
-The reference was the private revision above. Five route comparisons used the runtime from private shell `850ccba45b96c45f4098fd3e3ddabe2d5ece36e4de91284e4288216361388ca4`. The final shell `faaaa0f069130d2b965b19328b88acaf9cbb780a54823d43c20ac5d9bd8577f9` was built twice with identical release and pack IDs. The measured runtime build used the same models, input sizes, decoder, translation, browser settings and UI actions. Subsequent Settings and rollback changes affect explicit upgrades. Each row used a fresh profile, both reader installations, a process restart with the server off, then the same ordered reads. Time sums Translate clicks to visible results, excluding installation and preview. Values show baseline → candidate.
+The integration applied the memory changes at `5a7a687e638a6c179c6f287a2d3d86bdb5419cc4` to the reader with language suggestions at `24d4607bc8fa296f9c858e7da2f489769cacda68`. Two builds gave identical bytes for all 123 files. The checked shell lists 54 resources totaling 3,626,265 bytes. The pack contains the same 15 payload files as the previous version plus three JSPI files. Each original ONNX export appears once.
+
+| Resource                                     | SHA-256                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| App release                                  | `41e1ae96c089a3e848b09a89265590d869adf465929f55f679f40184f5c771bd` |
+| Pack                                         | `aef7e52e430fd2f82abaa851686a8907b945b849a177ebec877aea9c2cec3baf` |
+| Pack manifest                                | `dd5d862ba8346b0c4e985753945431d8f61bb7dc0c23387d399964918123c0b4` |
+| Decoder source kit with language suggestions | `9f8a5bfadfca233e14841bd72eec372f5d6481dc2b26ed55b74e42418fbc430f` |
+| Decoder notices                              | `795f6c47ab256f7db66740e6711bc6cedab8aacff9aae6bf99ef6e0d914577fd` |
+| ORT runtime notice                           | `c897870d37447a23e318683813f3008a92c1a88fc68104bc01c1704050369134` |
+| ORT third-party notices                      | `143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3` |
+
+### Asyncify and WebKit
+
+The hardware path without JSPI uses these exact files from `onnxruntime-web` 1.31.1. The plain WASM fallback remains installed separately.
+
+| File                                   |      Bytes | SHA-256                                                            |
+| -------------------------------------- | ---------: | ------------------------------------------------------------------ |
+| `ort.webgpu.min.mjs`                   |     70,742 | `329cd956772397a1aedd668e911195d39afefb182f6fc14aafa4f08ac8d8f379` |
+| `ort-wasm-simd-threaded.asyncify.mjs`  |     53,457 | `59cf781530e1a16df2a291d78798e3ec1152467edaec402d6f9599d85047c302` |
+| `ort-wasm-simd-threaded.asyncify.wasm` | 28,747,738 | `ca319e9539cd0f1e291cf56074760121eaf39650f5dbf84b6e52c07f4b2944ec` |
+
+The WebKit memory mitigation in [ONNX Runtime #33563](https://github.com/microsoft/onnxruntime/issues/33563) applies to Asyncify. This pin predates the change in 1.32.0. The upstream report alone does not establish a failure in this app. Prioritize Signs on a physical Safari device without JSPI, including repeated large photos and cold offline startup in installed mode.
+
+### Updating an installed reader
+
+1. Connect to the same origin, finish any scans, close other app tabs and reload the reader online. On Chromium, Ctrl+Shift+R requests the latest shell. Wait for **Ready offline**. Keep the installed readers and saved site data.
+2. Open **Settings** and scroll to **Offline readers**. When offered, choose **Update acceleration** on each reader. An existing Asyncify installation on JSPI hardware shows **19 MB** for the first reader. The next reader can activate the same verified files with **0 MB** left to download. Each reader keeps its own installation record.
+3. If the update is interrupted, retry in Settings. Verified files are reused. The old reader remains usable until the new one is verified. The update is optional. Open the app normally when offline. A forced reload bypasses the service worker.
+
+The upgrade test installed the previous pack through the homepage, replaced the shell, canceled a partial transfer and then served a corrupt JSPI binary to the test profile. Both attempts retained the old receipts. The Signs reader still worked after closing Chromium and stopping the server. A retry downloaded only the remaining 17,920,659-byte binary. The second reader reused the verified files. Two further cold offline launches read a clipped English page, a Russian worksheet and a short sign. Each page initially used an intentionally incorrect saved code. Accepting a suggestion, changing the code manually or dismissing the suggestion preserved the raw cells and saved preference. Each photo required one recognition call.
+
+### Integrated paired scans
+
+Each row compares the previous preview with the integrated reader. Timing spans the Translate action to the visible result. Peak memory includes installation, preview, recognition and cleanup. The profile used fresh installs followed by browser process restarts with the local server stopped. The test computer and sampling method are described below.
+
+| Runtime            | Scans | Model calls per build | Peak renderer RSS, MiB | Peak Chromium PSS, MiB |     Total seconds |
+| ------------------ | ----: | --------------------: | ---------------------: | ---------------------: | ----------------: |
+| WebGPU             |     9 |                   621 |        1,003.8 → 738.7 |        1,188.4 → 915.7 |   25.479 → 21.212 |
+| WASM, one thread   |     4 |                   172 |          754.1 → 650.4 |          865.7 → 742.8 | 104.917 → 105.086 |
+| WASM, four threads |     3 |                    38 |        1,096.4 → 971.8 |      1,207.5 → 1,085.5 |   19.543 → 19.593 |
+
+The GPU sequence used the five mixed sign scans described below, then the site worksheet, a full 12 MP page, its confirmed outline and a second clipped page kept whole. The one-thread run used Canberra, Austin, the clipped page and Canberra. Four threads used the same sequence without Austin. All 16 image digests, raster sizes, calls, raw cell strings and translations matched in pairs. No reader worker remained after idle. The clipped page took 2.35 → 2.01 seconds with WebGPU and 54.57 → 54.09 seconds on one CPU thread. One-thread session setup increased from 1.24 to 1.90 seconds across four scans. The total CPU times changed by less than 0.3% in these single runs.
+
+Renderer RSS sums all renderers. The highest single renderer with WebGPU fell from 932.3 to 668.8 MiB. Installation alone peaked at 391.7 → 427.1 MiB on WebGPU, including the new verification step. At the end of each integrated route, renderer RSS was 411.1, 227.6 and 241.4 MiB respectively. Median RSS and PSS sampling intervals were 24 and 121–122 ms. Peak GPU device memory stayed at 673.5 MiB. The desktop thread pool can still approach 1 GiB on a reader change. These Linux measurements cannot predict physical Safari memory limits.
+
+### Repeatability and stress
+
+One initial WebGPU offline replay of the complete worksheet returned 99 characters where the online read had returned 101. A diagnostic cold launch reproduced the difference. A one-cell row and its newline were absent even though the input pixel digest, orientation, page side, lack of crop and 38 model calls agreed. The source of this intermittent difference remains unresolved. The original exact comparison was retained. Four more independent install and restart tests per build passed. In 40 further instrumented runs across both builds the full result matched. Of these, 22 compared all 38 input and output tile digests and 18 compared sampled words per tile. All three integrated page modes matched the Linux reference. These checks do not guarantee that every GPU replay is deterministic.
+
+A separate 23-scan WebGPU stress run created and closed 23 reader workers, with at most one active. Aggregate renderer RSS sampled every 100 ms reached 635 MiB and finished at 335 MiB. This test used the smaller site images. The one-thread cancellation test closed both the reader and detector before retrying offline.
+
+## Earlier paired readings
+
+The reference was the private revision `1a8138578b9cc31ca533e501b85b253a463be6aa`. Five route comparisons used the runtime from private shell `850ccba45b96c45f4098fd3e3ddabe2d5ece36e4de91284e4288216361388ca4`. The standalone runtime shell `faaaa0f069130d2b965b19328b88acaf9cbb780a54823d43c20ac5d9bd8577f9` was built twice with identical release and pack IDs. The measured runtime build used the same models, input sizes, decoder, translation, browser settings and UI actions. Subsequent Settings and rollback changes affect explicit upgrades. Each row used a fresh profile, both reader installations, a process restart with the server off, then the same ordered reads. Time sums Translate clicks to visible results, excluding installation and preview. Values show baseline → candidate.
 
 | Route                       | Reads | Model calls per build |  Renderer RSS MiB |   Browser PSS MiB |           Seconds |
 | --------------------------- | ----: | --------------------: | ----------------: | ----------------: | ----------------: |
