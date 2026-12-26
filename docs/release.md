@@ -14,6 +14,18 @@ The homepage, privacy and support pages have canonical URLs under `https://debra
 
 The homepage identifies the site with [WebSite structured data](https://developers.google.com/search/docs/appearance/site-names). Keep the title, description and sharing tags in sync with the visible product information. The [discovery checks](../tests/browser/discovery.spec.js) read the pages with JavaScript off.
 
+## Check a local update
+
+To test a shell change while the existing loopback preview stays open, keep the current build in place and use the same verified model and decoder inputs. The candidate uses `node_modules/.pwa-candidate/`. The upgrade test expects different app releases with the same model version. It runs on its own temporary port, installs both readers from the old build, waits for the new worker, stops the test server and reopens both readers offline.
+
+```sh
+PWA_CANDIDATE=1 npm run build:pwa
+(cd node_modules/.pwa-candidate/app/generated/offline/packs/* && sha256sum --check SHA256SUMS)
+PWA_CANDIDATE=1 PWA_UPDATE=1 npm run test:pwa
+```
+
+After verifying the candidate, a local Linux preview can switch the two directories atomically with `mv --exchange --no-copy -T node_modules/.pwa-candidate node_modules/.pwa-preview` on a supporting filesystem. The same command swaps them back. This leaves the prior preview intact until another candidate build. If a browser still shows the previous reader, let it check for updates online, finish any current scan, close all open reader tabs and reopen the app. The update keeps compatible downloaded readers.
+
 ## Before publishing
 
 - Run [the checks](../README.md#checks) and [manual review](demo.md#manual-review) at the root and under the intended hosting path.

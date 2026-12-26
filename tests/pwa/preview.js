@@ -1,4 +1,4 @@
-import { chromium, expect } from "@playwright/test";
+import { chromium, devices, expect } from "@playwright/test";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -27,17 +27,29 @@ export const fixtures = {
   signs: "site/assets/images/field-canberra.webp",
 };
 
-export async function preview() {
+export async function preview({
+  candidate = process.env.PWA_CANDIDATE === "1",
+  viewport = { width: 390, height: 844 },
+  deviceScaleFactor = 1,
+  mobile = false,
+} = {}) {
   const profile = await mkdtemp(resolve("node_modules", ".pwa-test-"));
-  const args = ["tools/pwa/preview.py", "--port", "0"];
-  if (process.env.PWA_NO_ISOLATION === "1") args.push("--portable");
-  const server = spawn("python3", args, { stdio: ["ignore", "pipe", "inherit"] });
-  const reader = createInterface({ input: server.stdout });
-  const baseURL = await new Promise((resolve, reject) => {
-    reader.once("line", (message) => resolve(new URL(message.slice(5)).origin));
-    server.once("error", reject);
-    server.once("exit", () => reject(new Error("Start failed. Run npm run build:pwa first.")));
-  });
+  let server;
+  async function start(useCandidate, port = "0") {
+    const args = ["tools/pwa/preview.py", "--port", port];
+    if (process.env.PWA_NO_ISOLATION === "1") args.push("--portable");
+    server = spawn("python3", args, {
+      stdio: ["ignore", "pipe", "inherit"],
+      env: { ...process.env, PWA_CANDIDATE: useCandidate ? "1" : "0" },
+    });
+    const reader = createInterface({ input: server.stdout });
+    return new Promise((resolve, reject) => {
+      reader.once("line", (message) => resolve(new URL(message.slice(5)).origin));
+      server.once("error", reject);
+      server.once("exit", () => reject(new Error("Start failed. Run npm run build:pwa first.")));
+    });
+  }
+  const baseURL = await start(candidate);
   let context;
   const unsafeRequests = [];
   const downloads = [];
@@ -56,6 +68,10 @@ export async function preview() {
     runtime,
     failures,
     baseURL,
+    async upgrade() {
+      await stop();
+      expect(await start(true, new URL(baseURL).port)).toBe(baseURL);
+    },
     async open(offline = false) {
       // Reopen the same profile in a new browser process. The origin is
       // physically stopped before offline startup, including for SW fetches.
@@ -65,7 +81,11 @@ export async function preview() {
         ...launchOptions,
         baseURL,
         offline,
-        viewport: { width: 390, height: 844 },
+        viewport,
+        deviceScaleFactor,
+        ...(mobile
+          ? { isMobile: true, hasTouch: true, userAgent: devices["Pixel 7"].userAgent }
+          : {}),
       });
       context.on("request", (request) => {
         const { origin, protocol, pathname, search } = new URL(request.url());
@@ -91,7 +111,9 @@ export async function preview() {
         expect(response.fromServiceWorker()).toBe(true);
       }
       await expect(page.locator("#reader")).toBeVisible();
-      await expect(page.locator("#readiness")).toHaveText(/· |ready offline/i);
+      await expect(page.locator("#readiness")).toHaveText(
+        offline ? /ready offline|needs a connection/i : /· |ready offline/i,
+      );
       const info = await page.evaluate(async (hardware) => {
         const startup = performance.now();
         let a = await navigator.gpu?.requestAdapter();
@@ -135,7 +157,7 @@ export async function choose(page, reader) {
   );
 }
 
-export async function scan(page, reader, crop = false) {
+export async function importPhoto(page, reader) {
   await choose(page, reader);
   const picker = page.waitForEvent("filechooser");
   await page.locator("#import").click();
@@ -143,6 +165,10 @@ export async function scan(page, reader, crop = false) {
   await page
     .locator("#code")
     .selectOption(reader === "document" ? "russian" : "englishUncontracted");
+}
+
+export async function scan(page, reader, crop = false) {
+  await importPhoto(page, reader);
   if (crop) {
     await page.locator("#adjust").click();
     for (const name of ["Bottom left corner", "Bottom right corner"]) {

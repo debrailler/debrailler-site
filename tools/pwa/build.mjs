@@ -8,7 +8,9 @@ import { buildOffline } from "../offline/build.mjs";
 // The local site/ tree includes unversioned staging inputs. Publish only one
 // immutable pack and the complete tracked site. Never copy a checkout wholesale.
 const { manifest, manifestPath, release, shell } = await buildOffline();
-const output = "node_modules/.pwa-preview";
+// Assemble and exercise a candidate without disturbing an open loopback preview.
+const output =
+  process.env.PWA_CANDIDATE === "1" ? "node_modules/.pwa-candidate" : "node_modules/.pwa-preview";
 const files = new Set(
   execFileSync("git", ["ls-files", "-z", "--", "site/"], { encoding: "utf8" })
     .split("\0")

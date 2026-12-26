@@ -1,0 +1,82 @@
+import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { preview, scan } from "./preview.js";
+
+async function build(directory) {
+  const index = await readFile(
+    "node_modules/" + directory + "/app/generated/offline/index.js",
+    "utf8",
+  );
+  return JSON.parse(index.trim().slice("self.DEBRAILLER = ".length, -1));
+}
+
+test("a shell update reuses the installed models on a cold offline restart", async () => {
+  test.skip(process.env.PWA_UPDATE !== "1", "Build a different shell with PWA_CANDIDATE=1 first.");
+  const current = await build(".pwa-preview");
+  const next = await build(".pwa-candidate");
+  expect(next.release).not.toBe(current.release);
+  expect(next.manifest.version).toBe(current.manifest.version);
+  const app = await preview({ candidate: false });
+  try {
+    const page = await app.open();
+    for (const reader of ["document", "signs"]) {
+      await page
+        .locator('input[name=reader][value="' + reader + '"]')
+        .locator("..")
+        .click();
+      await expect(page.locator("#readiness")).toHaveText(new RegExp(reader + " reader .*MB", "i"));
+      await page.locator("#prepare").click();
+      await expect(page.locator("#readiness")).toContainText("ready offline");
+    }
+    const count = app.downloads.length;
+    expect(app.downloads.filter((name) => name.endsWith(".onnx"))).toHaveLength(4);
+    // Replace only this test's temporary HTTP server. Keep the same origin.
+    await app.upgrade();
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.update();
+    });
+    await expect
+      .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.ready).waiting))
+      .toBe(true);
+    await page.goto("/");
+    const updatedCache = "debrailler:/app/:shell:" + next.release;
+    await expect
+      .poll(() =>
+        page.evaluate(async () =>
+          (await globalThis.caches.keys()).filter((name) =>
+            name.startsWith("debrailler:/app/:shell:"),
+          ),
+        ),
+      )
+      .toEqual([updatedCache]);
+    const offline = await app.open(true);
+    await expect(offline.locator("#readiness")).toContainText("ready offline");
+    const missing = await offline.evaluate(
+      async (files) => {
+        const result = [];
+        for (const path of files) {
+          const response = await fetch(path, { cache: "no-store" });
+          if (!response.ok) result.push(path);
+        }
+        return result;
+      },
+      Object.keys(next.shell).filter((key) => next.shell[key] !== current.shell[key]),
+    );
+    expect(missing).toEqual([]);
+    for (const reader of ["signs", "document"]) {
+      const output = await scan(offline, reader, reader === "document");
+      if (reader === "signs") {
+        expect(output.text.toLowerCase()).toBe("mate");
+        expect(output.cells).toBe("⠍⠁⠞⠑");
+      } else {
+        expect(output.text.toLowerCase()).toContain("алфавит");
+        expect(output.cells.split("\n")).toHaveLength(8);
+      }
+      await offline.locator("#again").click();
+    }
+    expect(app.downloads.length).toBe(count);
+  } finally {
+    await app.close();
+  }
+});

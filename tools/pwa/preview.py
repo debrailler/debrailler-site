@@ -1,12 +1,14 @@
 """Loopback-only preview of the isolated, fully staged reader."""
 import argparse
+import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
 
-ROOT = Path(__file__).resolve().parents[2] / "node_modules/.pwa-preview"
+BUILD = ".pwa-candidate" if os.environ.get("PWA_CANDIDATE") == "1" else ".pwa-preview"
+ROOT = Path(__file__).resolve().parents[2] / "node_modules" / BUILD
 
 
 class Preview(SimpleHTTPRequestHandler):
