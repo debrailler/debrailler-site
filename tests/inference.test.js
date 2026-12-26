@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { documentTensor } from "../site/app/inference/tensor.js";
 import { sceneTensor } from "../site/app/inference/scene.js";
-import { outputShape } from "../site/app/inference/models.js";
+import { cpuThreads, outputShape } from "../site/app/inference/models.js";
 
 test("Document uses normalized planar RGB on a 1024 tile", () => {
   const size = 1024 ** 2;
@@ -100,4 +100,31 @@ test("Perspective correction validates winding and preserves the full frame", ()
   assert.deepEqual([...cropped.data.slice(0, 4)], [20, 6, 0, 255]);
   assert.deepEqual([...cropped.data.slice(-4)], [89, 53, 0, 255]);
   assert.ok(cropped.width * cropped.height <= 6000);
+});
+
+test("Only a known, roomy isolated desktop may accelerate CPU inference", () => {
+  const desktop = {
+    deviceMemory: 8,
+    hardwareConcurrency: 16,
+    platform: "Linux x86_64",
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64)",
+  };
+  assert.equal(cpuThreads(desktop, true), 4);
+  assert.equal(cpuThreads({ ...desktop, hardwareConcurrency: 5 }, true), 2);
+  assert.equal(cpuThreads(desktop, false), 1);
+  for (const override of [
+    { deviceMemory: undefined },
+    { deviceMemory: 4 },
+    { deviceMemory: null },
+    { hardwareConcurrency: undefined },
+    { userAgentData: { mobile: true } },
+    { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)" },
+    { userAgent: "Mozilla/5.0 (Linux; Android 15)" },
+    {
+      platform: "MacIntel",
+      userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X)",
+      maxTouchPoints: 5,
+    },
+  ])
+    assert.equal(cpuThreads({ ...desktop, ...override }, true), 1);
 });

@@ -1,5 +1,5 @@
 import { inspect } from "./image.js";
-import { runtimeFiles } from "./models.js";
+import { cpuThreads, runtimeFiles } from "./models.js";
 
 let defaults = {};
 let active;
@@ -8,6 +8,7 @@ let idle;
 function stopIdle() {
   if (!idle) return;
   document.removeEventListener("visibilitychange", stopIdle);
+  globalThis.removeEventListener("pagehide", stopIdle);
   idle.worker.terminate();
   clearTimeout(idle.timer);
   idle = undefined;
@@ -19,6 +20,7 @@ function stopIdle() {
 function takeWorker(key) {
   if (key && idle?.key === key) {
     document.removeEventListener("visibilitychange", stopIdle);
+    globalThis.removeEventListener("pagehide", stopIdle);
     clearTimeout(idle.timer);
     const worker = idle.worker;
     idle = undefined;
@@ -89,6 +91,7 @@ async function attempt(payload, signal, onProgress) {
       worker.onmessage = worker.onerror = worker.onmessageerror = null;
       idle = { key, worker, timer: setTimeout(stopIdle, 8000) };
       document.addEventListener("visibilitychange", stopIdle, { once: true });
+      globalThis.addEventListener("pagehide", stopIdle, { once: true });
     } else worker.terminate();
   }
 }
@@ -121,11 +124,10 @@ export async function recognize(reader, image, options = {}) {
       backend !== "wasm" && navigator.gpu && runtimeFiles("webgpu").every((key) => urls[key]);
     // Isolated origins can use SIMD with a bounded thread pool. On any failure
     // the recovery path always gets a fresh, single-thread, WASM-only worker.
-    const lowMemory = navigator.deviceMemory && navigator.deviceMemory <= 4;
-    const threads =
-      !lowMemory && globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined"
-        ? Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)))
-        : 1;
+    const threads = cpuThreads(
+      navigator,
+      globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined",
+    );
     if (gpu || threads > 1) {
       const accelerated = gpu ? { backend: "webgpu", threads: 1 } : { backend: "wasm", threads };
       try {

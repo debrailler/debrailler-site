@@ -20,3 +20,22 @@ export function outputShape(model, width, height) {
   }
   throw new Error("Invalid reader input shape");
 }
+
+// deviceMemory can be missing on mobile Safari. Treat unknown memory and
+// desktop-style iPad identifiers conservatively even on isolated origins.
+export function cpuThreads(device, isolated) {
+  const { deviceMemory, hardwareConcurrency, maxTouchPoints, userAgentData } = device;
+  if (
+    !isolated ||
+    !Number.isFinite(deviceMemory) ||
+    deviceMemory <= 4 ||
+    !Number.isInteger(hardwareConcurrency) ||
+    hardwareConcurrency < 4
+  )
+    return 1;
+  const agent = device.userAgent || "";
+  const mobile = userAgentData?.mobile || /android|mobile|iphone|ipad|ipod/i.test(agent);
+  const macTouch = maxTouchPoints > 1 && /mac/i.test(device.platform || agent);
+  if (mobile || macTouch) return 1;
+  return Math.min(4, Math.floor(hardwareConcurrency / 2));
+}
