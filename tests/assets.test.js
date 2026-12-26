@@ -23,12 +23,12 @@ test("the share card matches the reviewed browser illustration", () => {
 });
 
 const screens = {
-  "sign-start.webp": "334df8e7c071aedbed70821696a83e6a65ed0a40ca626d5ba1af997e711d8132",
-  "sign-review.webp": "90e82795de2aede4ccdd5d9bd4488981e970bc5468b4a493a300799e53efb322",
-  "sign-result.webp": "1c81d0d542fd85decbb07333bdf44bed21da3e3998be69a14e3bbe3be8617cc1",
-  "document-start.webp": "1ff46234002c943214abcf7ae9bd33c56a59a3a025c43a0ee738e42df6052ad2",
-  "document-review.webp": "02b1fb284ddb38b52037fe793239656be0dfb5ddec63649a495852b2e2ee8910",
-  "document-result.webp": "03215a1465d705eecacd34b095411bc5971222dc833b984c37d0ca8644bb87f9",
+  "sign-start.webp": "17796177624a23887411e05d388f06535b6709d0461317f918daecef79618b2b",
+  "sign-review.webp": "92cb5b4423c95b9036aed1922d376f4cb12873c413987004de85cc613d53991d",
+  "sign-result.webp": "22c555b9090693897d7d311d00f617c3ba13cd065c8dba0703ccca7d9c5b3394",
+  "document-start.webp": "b5ed3da813af521a0d399991b385d6d2a5f882a0b5e44e4508c9fb7dc1076ca1",
+  "document-review.webp": "224f9d39008ddba7c90324a1168b6b7f8b7e24a401dc6a1b041614ed6e88678a",
+  "document-result.webp": "abc1075098882062dab6c59aba7b33fe2dec7357ba876ceefa010bdc84247f0b",
 };
 
 for (const [file, hash] of Object.entries(screens)) {

@@ -6,7 +6,7 @@ import { choose, importPhoto, preview } from "./preview.js";
 const destination = "node_modules/.pwa-screens";
 // Fit both page and code controls plus the footer in the Document review.
 // Retain the existing walkthrough dimensions on the homepage.
-const viewport = { width: 514, height: 1151 };
+const viewport = { width: 544, height: 1218 };
 
 async function capture(page, cdp, filename) {
   await page.mouse.move(0, 0);
