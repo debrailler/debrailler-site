@@ -18,16 +18,22 @@ let documentMode = true;
 
 // Read browser-oriented dimensions before requesting a downscaled bitmap.
 // Only the compressed File and this small canvas survive photo review.
-export async function preview(photo) {
-  if (!photo.size || photo.size > 32 * 1024 * 1024 || !/^image\/(?!svg)/i.test(photo.type)) {
+export async function preview(photo, signal) {
+  if (
+    !photo.size ||
+    photo.size > 32 * 1024 * 1024 ||
+    (photo.type && !/^image\/(jpeg|png|webp|heic|heif|avif|bmp|gif|tiff)$/i.test(photo.type))
+  ) {
     throw new Error("Choose a photo under 32 MB, such as a JPEG or PNG.");
   }
   const image = new Image();
   image.decoding = "async";
   const url = URL.createObjectURL(photo);
-  let thumbnail;
+  let thumbnail, cancel;
   try {
     await new Promise((resolve, reject) => {
+      cancel = () => reject(signal.reason);
+      signal.addEventListener("abort", cancel, { once: true });
       image.onload = resolve;
       image.onerror = reject;
       image.src = url;
@@ -49,9 +55,11 @@ export async function preview(photo) {
     }
     if (!thumbnail && w * h > 16000000)
       throw new Error("Try a smaller photo of up to 16 megapixels.");
+    signal.throwIfAborted();
     canvas.getContext("2d").drawImage(thumbnail || image, 0, 0, canvas.width, canvas.height);
     paint();
   } finally {
+    signal.removeEventListener("abort", cancel);
     thumbnail?.close();
     image.removeAttribute("src");
     URL.revokeObjectURL(url);

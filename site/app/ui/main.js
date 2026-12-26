@@ -100,13 +100,15 @@ function setPack(info) {
   const amount = bytes > 0 ? " · " + size(bytes) : "";
   let message = readerName() + " reader";
   if (ready) message += " ready offline";
+  else if (!window.isSecureContext || !navigator.serviceWorker || !window.caches)
+    message += " needs a secure connection and browser storage.";
   else if (!info) message += " unavailable. Reconnect and retry.";
   else if (!navigator.onLine) message += " needs a connection to download.";
   else message += amount;
   el("readiness").textContent = message;
   el("prepare").textContent = info ? "Download" : "Retry";
   show("prepare", !ready && !photo);
-  show("remove", !photo && (ready || info?.cachedBytes > 0));
+  show("remove", !photo && (ready || info?.removable));
   scan.textContent = ready ? "Translate page" : "Download & translate";
   if (ready && reader === "signs") scan.textContent = "Translate sign";
 }
@@ -142,7 +144,7 @@ function report({ phase, loaded, total }) {
     inference: "Finding raised dots…",
   };
   announce(labels[phase] || "Reading photo…");
-  if (total > 0 && Number.isFinite(loaded)) {
+  if (total > 0 && loaded > 0) {
     progress.max = total;
     progress.value = loaded;
   } else progress.removeAttribute("value");
@@ -160,6 +162,7 @@ async function run(message, operation, fallback, cancellable = true) {
   show("cancel", cancellable);
   ["mode", "hint", "visual", "actions", "result"].forEach((id) => show(id, false));
   if (cancellable) el("cancel").focus();
+  const patience = setTimeout(() => show("patience", true), 10000);
   let failure;
   try {
     await operation(current.signal);
@@ -172,6 +175,8 @@ async function run(message, operation, fallback, cancellable = true) {
           : fallback(reason);
     }
   } finally {
+    clearTimeout(patience);
+    show("patience", false);
     if (task === current) {
       task = null;
       show("busy", false);
@@ -189,13 +194,17 @@ function cancel() {
   announce("Cancelling…");
 }
 
-function newScan() {
+function discardPhoto() {
   ++translation;
   result = photo = null;
   resetPreview();
   el("text").textContent = el("cells").textContent = "";
   el("raw").open = false;
   status.textContent = error.textContent = el("feedback").textContent = "";
+}
+
+function newScan() {
+  discardPhoto();
   controls(true);
   refreshPack();
 }
@@ -205,7 +214,7 @@ function openPhoto(file) {
   run(
     "Opening photo…",
     async (signal) => {
-      await preview(file);
+      await preview(file, signal);
       if (signal.aborted) resetPreview();
       else photo = file;
     },
@@ -353,9 +362,7 @@ el("delete").addEventListener("click", () => {
   el("confirm").close();
   run(
     "Removing reader…",
-    async () => {
-      await clear(reader);
-    },
+    () => clear(reader),
     () => "Couldn’t remove the reader. Try again.",
     false,
   );
@@ -399,4 +406,7 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", () => {
   task?.abort();
   dispose();
+  // Back/forward cache can keep the document alive after navigation.
+  discardPhoto();
+  controls();
 });

@@ -15,7 +15,7 @@ const reader = `
   window.scans = [];
   window.events = [];
   export async function getStatus(mode) {
-    return {ready:packs.has(mode),bytes:9000000,cachedBytes:0};
+    return {ready:packs.has(mode),removable:packs.has(mode),bytes:9000000,cachedBytes:packs.size?1000000:0};
   }
   export async function prepare(mode,{signal,onProgress}) {
     window.events.push("prepare");
@@ -292,4 +292,66 @@ test("the browser install prompt only opens on request", async ({ page }) => {
   expect(await page.evaluate(() => globalThis.prompts)).toBe(1);
   await expect(page.locator("#install")).toBeHidden();
   await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("removing one reader leaves shared assets and its sibling ready", async ({ page }) => {
+  await open(page);
+  await page.locator("#prepare").click();
+  await expect(page.locator("#readiness")).toContainText("ready offline");
+  const signs = page.getByRole("radio", { name: "Signs" });
+  await signs.check();
+  await expect(page.locator("#readiness")).toContainText("Signs reader · 8 MB");
+  await expect(page.locator("#remove")).toBeHidden();
+  await page.locator("#prepare").click();
+  await expect(page.locator("#readiness")).toContainText("Signs reader ready offline");
+  await page.locator("#remove").click();
+  await page.getByRole("button", { name: "Remove reader" }).click();
+  await expect(page.locator("#readiness")).toContainText("Signs reader · 8 MB");
+  await expect(page.locator("#remove")).toBeHidden();
+  await page.getByRole("radio", { name: "Document" }).check();
+  await expect(page.locator("#readiness")).toContainText("Document reader ready offline");
+});
+
+test("camera denial returns to the native picker and import controls", async ({ page }) => {
+  await page.addInitScript(() => {
+    globalThis.ImageCapture = class {
+      takePhoto() {}
+    };
+    globalThis.navigator.mediaDevices.getUserMedia = async () => {
+      throw new globalThis.DOMException("Denied", "NotAllowedError");
+    };
+  });
+  await open(page);
+  await page.getByRole("button", { name: "Open live camera" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByRole("alert")).toBeFocused();
+  await expect(page.getByRole("button", { name: "Take photo" })).toBeVisible();
+  await importPhoto(page);
+  await expect(page.getByRole("alert")).toBeEmpty();
+});
+
+test("a dragged page corner follows rotation and page exit clears image and result", async ({
+  page,
+}) => {
+  await open(page);
+  await importPhoto(page);
+  await page.locator("#adjust").click();
+  const bounds = await page.locator("#preview").boundingBox();
+  await page.mouse.move(bounds.x, bounds.y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width * 0.1, bounds.y + bounds.height * 0.2, {
+    steps: 5,
+  });
+  await page.mouse.up();
+  await page.locator("#done").click();
+  await page.locator("#rotate").click();
+  await page.locator("#scan").click();
+  await expect(page.locator("#text")).toHaveText("ab");
+  const topRight = await page.evaluate(() => globalThis.scans[0].corners[1]);
+  expect(topRight.x).toBeCloseTo(0.8, 1);
+  expect(topRight.y).toBeCloseTo(0.1, 1);
+  await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event("pagehide")));
+  await expect(page.locator("#preview")).toHaveAttribute("height", "1");
+  await expect(page.locator("#cells")).toBeEmpty();
+  await expect(page.locator("#text")).toBeEmpty();
 });

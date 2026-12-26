@@ -7,15 +7,42 @@ export function setupCamera(onPhoto, onFailure) {
   const shutter = document.querySelector("#shutter");
   const light = document.querySelector("#light");
   const guidance = document.querySelector("#guidance");
-  if (!navigator.mediaDevices?.getUserMedia || !globalThis.ImageCapture) return;
+  if (!navigator.mediaDevices?.getUserMedia || !globalThis.ImageCapture?.prototype?.takePhoto)
+    return;
 
   let stream;
   let attempt = 0;
   let timer;
+  let lighting;
+
+  // Sample only a tiny frame once per second while the viewfinder is open.
+  // Never run the reader or keep the camera alive during a scan.
+  function checkLight() {
+    const sample = document.createElement("canvas");
+    sample.width = 24;
+    sample.height = 18;
+    const context = sample.getContext("2d", { willReadFrequently: true });
+    const tip = "Keep the dots in focus and hold the camera parallel to the surface.";
+    guidance.textContent = tip;
+    if (!context) return;
+    lighting = setInterval(() => {
+      if (!video.videoWidth || video.readyState < 2) return;
+      context.drawImage(video, 0, 0, sample.width, sample.height);
+      const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+      let total = 0;
+      for (let i = 0; i < pixels.length; i += 4) total += pixels[i] + pixels[i + 1] + pixels[i + 2];
+      const level = total / (3 * sample.width * sample.height);
+      let message = tip;
+      if (level < 36) message = "It’s dark. Add light from one side.";
+      if (level > 247) message = "Try moving the light to reduce glare.";
+      if (guidance.textContent !== message) guidance.textContent = message;
+    }, 1200);
+  }
 
   function stop() {
     ++attempt;
     clearTimeout(timer);
+    clearInterval(lighting);
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
     video.srcObject = null;
@@ -58,7 +85,7 @@ export function setupCamera(onPhoto, onFailure) {
       video.srcObject = stream;
       await video.play();
       if (id !== attempt) return;
-      guidance.textContent = "Keep the dots in focus and hold the camera parallel to the surface.";
+      checkLight();
       shutter.disabled = false;
     } catch {
       if (id === attempt) fail();
@@ -80,6 +107,7 @@ export function setupCamera(onPhoto, onFailure) {
   shutter.addEventListener("click", async () => {
     const id = attempt;
     shutter.disabled = true;
+    clearInterval(lighting);
     guidance.textContent = "Taking photo…";
     timer = setTimeout(fail, 15000);
     try {

@@ -156,7 +156,8 @@
         </div>
         <div id="busy" hidden>
           <progress aria-label="Reader progress" aria-describedby="status"></progress>
-          <button id="cancel">Cancel</button>
+          <p id="patience" hidden>Keep this tab open. Large pages can take a few minutes.</p>
+          <button id="cancel" aria-describedby="status">Cancel</button>
         </div>
       </div>
       <p id="status" role="status" aria-atomic="true"></p>
