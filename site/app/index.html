@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self'; worker-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Braille reader · Debrailler</title>
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="../assets/icons/BrailleD.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="../styles/base.css" />
+    <link rel="stylesheet" href="./ui/reader.css" />
+    <script type="module" src="./ui/main.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#title">Skip to reader</a>
+    <header>
+      <a class="brand" href="../" aria-label="Debrailler home"
+        ><img src="../assets/icons/BrailleD.png" alt="" width="40" height="40" />Debrailler</a
+      >
+      <button id="install" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <path d="M7.5 12h9M12 7.5v9" />
+        </svg>
+        <span>Add to Home Screen</span>
+      </button>
+    </header>
+    <main>
+      <h1 id="title" tabindex="-1">Read Braille</h1>
+      <p id="startup">Opening the reader… If it doesn’t open, enable JavaScript and reload with an internet connection.</p>
+      <div id="reader" hidden>
+        <fieldset id="mode">
+          <legend class="sr">Choose a reader</legend>
+          <label
+            ><input type="radio" name="reader" value="document" checked />
+            <span
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h5" /></svg
+              >Document</span
+            >
+          </label>
+          <label
+            ><input type="radio" name="reader" value="signs" />
+            <span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <path d="M6 10h12M6 14h.3M10 14h.3M16 14h.3" /></svg
+              >Signs</span
+            >
+          </label>
+        </fieldset>
+        <div id="visual">
+          <div id="art" aria-hidden="true">
+            <div class="paper"><div id="dots"></div></div>
+          </div>
+          <div id="review" hidden>
+            <div id="surface">
+              <canvas id="preview" width="1" height="1" role="img" aria-label="Photo preview"></canvas>
+              <div id="outline" hidden>
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <polygon vector-effect="non-scaling-stroke" />
+                </svg>
+              </div>
+            </div>
+            <div id="toolbar" class="row">
+              <button id="rotate">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5v6h-6M21 11a9 9 0 1 0-3 8" /></svg>Rotate
+              </button>
+              <button id="adjust" aria-expanded="false" aria-controls="corners">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16M2 6h16v16" /></svg>Adjust corners
+              </button>
+            </div>
+            <div id="corners" hidden>
+              <p id="corner-help">Drag a corner to the page edge, or select it and use the arrow keys or buttons.</p>
+              <div class="row">
+                <select id="corner" aria-label="Page corner">
+                  <option>Top left</option>
+                  <option>Top right</option>
+                  <option>Bottom right</option>
+                  <option>Bottom left</option>
+                </select>
+                <button id="reset-corners">Reset</button>
+                <button id="done">Done</button>
+              </div>
+              <div class="row" id="moves">
+                <button aria-label="Move left" data-key="ArrowLeft">←</button>
+                <button aria-label="Move up" data-key="ArrowUp">↑</button>
+                <button aria-label="Move down" data-key="ArrowDown">↓</button>
+                <button aria-label="Move right" data-key="ArrowRight">→</button>
+              </div>
+              <p role="status" id="position"></p>
+            </div>
+          </div>
+        </div>
+        <p id="hint"></p>
+        <div id="actions">
+          <div id="capture">
+            <input type="file" id="camera" accept="image/*" capture="environment" hidden />
+            <input type="file" id="file" accept="image/*" hidden />
+            <button class="primary" id="take">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 8q0-2 2-2h3l2-3h6l2 3h3q2 0 2 2v11q0 2-2 2H4q-2 0-2-2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              Take photo
+            </button>
+            <button class="secondary" id="import">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="18" rx="3" />
+                <circle cx="8" cy="9" r="2" />
+                <path d="m3 18 5-4 3 2 5-6 6 6" />
+              </svg>
+              Import photo
+            </button>
+            <button id="live" hidden>Open live camera</button>
+          </div>
+          <div id="translation" hidden>
+            <label for="code">Braille code</label>
+            <select id="code"></select>
+            <button class="primary" id="scan" aria-describedby="readiness">Translate page</button>
+          </div>
+          <button id="suggest" hidden></button>
+          <div id="pack">
+            <p id="readiness" role="status" aria-atomic="true"></p>
+            <button id="prepare" aria-describedby="readiness" hidden>Download</button>
+            <button id="remove" aria-describedby="readiness" hidden>Remove</button>
+          </div>
+          <button id="retake" hidden>Retake or import another photo</button>
+        </div>
+        <div id="result" hidden>
+          <div id="print">
+            <p id="text" dir="auto"></p>
+            <div class="row">
+              <button data-copy="text">Copy text</button><button data-share="text" hidden>Share text</button>
+            </div>
+          </div>
+          <details id="raw">
+            <summary>Raw Braille</summary>
+            <p id="cells" dir="ltr"></p>
+            <div class="row">
+              <button data-copy="cells">Copy Braille</button><button data-share="cells" hidden>Share Braille</button>
+            </div>
+          </details>
+          <p id="feedback" role="status"></p>
+        </div>
+        <div id="next" hidden>
+          <button id="edit">Review photo</button>
+          <button id="again" class="primary">New scan</button>
+        </div>
+        <div id="busy" hidden>
+          <progress aria-label="Reader progress" aria-describedby="status"></progress>
+          <button id="cancel">Cancel</button>
+        </div>
+      </div>
+      <p id="status" role="status" aria-atomic="true"></p>
+      <p id="error" role="alert" tabindex="-1"></p>
+    </main>
+    <footer>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="5" y="10" width="14" height="11" rx="2" />
+        <path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3" />
+      </svg>
+      <p>Photos stay on this device. No account needed.</p>
+      <a href="./notices/">Licenses</a>
+    </footer>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Remove offline reader?</h2>
+      <p>You’ll need to download this reader again before using it offline.</p>
+      <div class="row"><button id="keep" autofocus>Keep reader</button><button id="delete">Remove reader</button></div>
+    </dialog>
+    <dialog id="instructions" aria-labelledby="install-title">
+      <h2 id="install-title">Add Debrailler to your Home Screen</h2>
+      <p id="steps"></p>
+      <p>Open Debrailler from its new icon and check that your reader is ready before going offline.</p>
+      <button id="close-install" class="primary" autofocus>Got it</button>
+    </dialog>
+    <dialog id="viewfinder" aria-labelledby="camera-title">
+      <h2 id="camera-title">Live camera</h2>
+      <video muted playsinline aria-label="Camera preview"></video>
+      <p role="status" id="guidance"></p>
+      <div class="row">
+        <button id="close-camera" autofocus>Cancel</button>
+        <button id="light" aria-pressed="false" hidden>Light</button>
+        <button class="primary" id="shutter">Take photo</button>
+      </div>
+    </dialog>
+  </body>
+</html>
