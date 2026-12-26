@@ -26,8 +26,8 @@ const screens = {
   "sign-start.webp": "17796177624a23887411e05d388f06535b6709d0461317f918daecef79618b2b",
   "sign-review.webp": "92cb5b4423c95b9036aed1922d376f4cb12873c413987004de85cc613d53991d",
   "sign-result.webp": "22c555b9090693897d7d311d00f617c3ba13cd065c8dba0703ccca7d9c5b3394",
-  "document-start.webp": "b5ed3da813af521a0d399991b385d6d2a5f882a0b5e44e4508c9fb7dc1076ca1",
-  "document-review.webp": "224f9d39008ddba7c90324a1168b6b7f8b7e24a401dc6a1b041614ed6e88678a",
+  "document-start.webp": "627ae8919bc94aab6157fa0ffbe4dfa0d35a8b74de4bb1d9293f9de61f105458",
+  "document-review.webp": "d49091f65c3ba1fd912d8ccfc7d1e8a96bd63c230f18fc246721a06628800f54",
   "document-result.webp": "abc1075098882062dab6c59aba7b33fe2dec7357ba876ceefa010bdc84247f0b",
 };
 
