@@ -94,6 +94,7 @@ for (const width of [320, 1280]) {
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("radio", { name: "Signs" })).toBeChecked();
     await page.keyboard.press("ArrowLeft");
+    const origin = new URL(page.url()).origin;
     const through = requests.length;
     await importPhoto(page);
     expect(await page.evaluate(() => globalThis.events)).toEqual([]);
@@ -143,7 +144,17 @@ for (const width of [320, 1280]) {
     expect(
       requests
         .slice(through)
-        .filter(([, url]) => !url.startsWith("blob:") && !url.includes("/assets/fonts/")),
+        .filter(
+          ([method, url]) =>
+            !(
+              method === "GET" &&
+              [origin + "/app/geometry/worker.js", origin + "/app/geometry/detector.js"].includes(
+                url,
+              )
+            ) &&
+            !url.startsWith("blob:") &&
+            !url.includes("/assets/fonts/"),
+        ),
     ).toEqual([]);
   });
 }
@@ -829,4 +840,210 @@ test("the pill moves, the labels stay fixed, and reduced motion skips both trans
         .locator("#" + id)
         .evaluate((el) => globalThis.getComputedStyle(el, "::after").transitionDuration),
     ).toBe("0s");
+});
+
+async function importSheet(page, kind = "full") {
+  const image = await page.evaluate((kind) => {
+    const canvas = globalThis.document.createElement("canvas");
+    canvas.width = 480;
+    canvas.height = 640;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#38484d";
+    ctx.fillRect(0, 0, 480, 640);
+    if (kind !== "blank") {
+      ctx.fillStyle = "#f7f6ed";
+      ctx.fillRect(kind === "partial" ? -35 : 50, 70, 380, 500);
+    }
+    return canvas.toDataURL().split(",")[1];
+  }, kind);
+  await page.locator("#file").setInputFiles({
+    name: "sheet.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(image, "base64"),
+  });
+  await expect(page.locator("#preview")).toBeVisible();
+}
+
+test("a clear outline is only a draft until applied, rotates with edits and resets to the full image", async ({
+  page,
+}) => {
+  await open(page);
+  await importSheet(page);
+  await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "accepted");
+  await expect(page.locator("#outline")).toBeHidden();
+  const scan = async () => {
+    await page.locator("#scan").click();
+    await expect(page.locator("#result")).toBeVisible();
+    const corners = await page.evaluate(() => globalThis.scans.at(-1).corners);
+    await page.locator("#edit").click();
+    return corners;
+  };
+  expect(await scan()).toBeNull();
+  await page.locator("#adjust").press("Enter");
+  await expect(page.locator("#review")).toHaveAttribute("data-outline", "suggested");
+  await expect(page.locator("#scan")).toBeHidden();
+  await expect(page.locator("#done")).toHaveText("Apply");
+  await page.getByRole("button", { name: "Keep original" }).press("Enter");
+  await expect(page.locator("#outline")).toBeHidden();
+  await page.locator("#adjust").press("Enter");
+  await page.locator("#preview-outline").press("Enter");
+  await expect(page.getByRole("button", { name: "Top left corner" })).toBeFocused();
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.locator("#done").press("Enter");
+  const points = await scan();
+  expect(points[0].x).toBeCloseTo(50 / 480 + 0.05, 2);
+  await page.locator("#rotate").click();
+  expect((await scan())[1]).toEqual({ x: 1 - points[0].y, y: points[0].x });
+  await page.locator("#adjust").click();
+  await page.locator("#reset-corners").click();
+  await page.locator("#done").click();
+  expect(await scan()).toBeNull();
+});
+
+test("uncertain outlines need an explicit preview and confirmation, with accessible warnings at 320 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await importPhoto(page);
+  await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "review");
+  await page.locator("#adjust").press("Enter");
+  await expect(page.locator("#review")).toHaveAttribute("data-outline", "original");
+  await expect(page.locator("#position")).toContainText("0% across, 0% down");
+  await page.locator("#preview-outline").press("Enter");
+  await expect(page.locator("#review")).toHaveAttribute("data-outline", "uncertain");
+  await expect(page.locator("#outline polygon")).not.toHaveCSS("stroke-dasharray", "none");
+  await expect(page.locator("#done")).toHaveAccessibleDescription(/Check/);
+  await check(page);
+  for (const language of ["ru", "de", "zh"]) {
+    await page.locator("#preferences").click();
+    await page.locator("#language").selectOption(language);
+    await page.locator("#back").click();
+    await expect(page.locator("#done")).not.toHaveText("Apply");
+    await expect(page.locator("#undo-crop")).not.toHaveText("Keep original");
+    await expect(page.locator("#edge-status")).not.toContainText("Check");
+    expect(await page.locator("#review").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+  }
+  await page.locator("#undo-crop").click();
+  await expect(page.locator("#outline")).toBeHidden();
+  await page.locator("#scan").click();
+  await expect(page.locator("#result")).toBeVisible();
+  expect(await page.evaluate(() => globalThis.scans[0].corners)).toBeNull();
+});
+
+test("blank and clipped photos allow manual adjustment without offering a crop", async ({
+  page,
+}) => {
+  await open(page);
+  for (const kind of ["blank", "partial"]) {
+    await importSheet(page, kind);
+    await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "rejected");
+    await page.locator("#adjust").click();
+    await expect(page.locator("#preview-outline")).toBeHidden();
+    await page.keyboard.press("ArrowRight");
+    await page.locator("#done").click();
+    await page.locator("#scan").click();
+    await expect(page.locator("#result")).toBeVisible();
+    expect(await page.evaluate(() => globalThis.scans.at(-1).corners[0])).toEqual({
+      x: 0.01,
+      y: 0,
+    });
+    await page.locator("#again").click();
+  }
+});
+
+// Hold a reply in the browser to exercise races deterministically. Production
+// worker modules and the real detector are used by the tests above.
+test("a late outline cannot replace edits or a new photo, run with OCR, or start on signs", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T00:00:05Z"));
+  await page.addInitScript(() => {
+    const jobs = (globalThis.jobs = []);
+    globalThis.Worker = class {
+      postMessage(input, transfer) {
+        this.bounded =
+          Math.max(input.width, input.height) <= 640 && transfer[0] === input.data.buffer;
+        jobs.push(this);
+      }
+      terminate() {
+        this.stopped = true;
+      }
+      reply() {
+        this.onmessage({
+          data: {
+            status: "accepted",
+            accepted: true,
+            corners: [
+              { x: 0.1, y: 0.1 },
+              { x: 0.9, y: 0.1 },
+              { x: 0.9, y: 0.9 },
+              { x: 0.1, y: 0.9 },
+            ],
+          },
+        });
+      }
+    };
+  });
+  await open(page);
+  const pending = async () => {
+    await importPhoto(page);
+    await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "pending");
+    expect(await page.evaluate(() => globalThis.jobs.at(-1).bounded)).toBe(true);
+  };
+  const stopped = async () =>
+    expect(await page.evaluate(() => globalThis.jobs.every((job) => job.stopped))).toBe(true);
+  await pending();
+  await page.locator("#adjust").press("Enter");
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.evaluate(() => globalThis.jobs[0].reply());
+  await expect(page.locator("#position")).toContainText("5% across");
+  await expect(page.locator("#preview-outline")).toBeHidden();
+  await page.locator("#done").press("Enter");
+  await page.locator("#scan").press("Enter");
+  await expect(page.locator("#result")).toBeVisible();
+  expect(await page.evaluate(() => globalThis.scans[0].corners[0])).toEqual({ x: 0.05, y: 0 });
+  await page.locator("#again").press("Enter");
+
+  await pending();
+  await page.locator("#rotate").press("Enter");
+  expect(await page.evaluate(() => globalThis.jobs[1].stopped)).toBe(true);
+  await importSheet(page);
+  await expect.poll(() => page.evaluate(() => globalThis.jobs.length)).toBe(4);
+  expect(await page.evaluate(() => globalThis.jobs[2].stopped)).toBe(true);
+  await page.evaluate(() => globalThis.jobs[2].reply());
+  await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "pending");
+  await page.locator("#scan").press("Enter");
+  await stopped();
+  await expect(page.locator("#result")).toBeVisible();
+  expect(await page.evaluate(() => globalThis.scans[1].corners)).toBeNull();
+  await page.locator("#again").press("Enter");
+
+  await pending();
+  await page.locator("#retake").press("Enter");
+  await stopped();
+  await pending();
+  await page.clock.fastForward(700);
+  await stopped();
+  await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "rejected");
+  await page.locator("#retake").press("Enter");
+  await pending();
+  await page.getByRole("radio", { name: "Document" }).press("ArrowRight");
+  await stopped();
+  await page.locator("#retake").press("Enter");
+  await importPhoto(page);
+  await expect(page.locator("#adjust")).toBeHidden();
+  expect(await page.evaluate(() => globalThis.jobs.length)).toBe(7);
+  await page.getByRole("radio", { name: "Signs" }).press("ArrowLeft");
+  await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "pending");
+  await page.evaluate(() => {
+    Object.defineProperty(globalThis.document, "hidden", { value: true });
+    globalThis.document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await stopped();
+  await expect(page.locator("#edge-status")).toHaveAttribute("data-state", "cancelled");
 });

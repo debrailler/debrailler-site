@@ -17,7 +17,7 @@ import {
   fallbackLanguage,
 } from "./settings.js";
 import { setupCamera } from "./camera.js";
-import { photoOptions, preview, resetPreview, selectMode } from "./photo.js";
+import { findEdges, stopEdges, photoOptions, preview, resetPreview, selectMode } from "./photo.js";
 
 const el = (id) => document.getElementById(id);
 const code = el("code");
@@ -256,12 +256,17 @@ function newScan() {
 
 function openPhoto(file) {
   if (!file || task) return;
+  // A second picker result can also arrive without using the Retake button.
+  if (photo) discardPhoto();
   run(
     "Opening photo…",
     async (signal) => {
       await preview(file, signal);
       if (signal.aborted) resetPreview();
-      else photo = file;
+      else {
+        photo = file;
+        findEdges();
+      }
     },
     (reason) =>
       reason instanceof Error ? reason.message : "Couldn’t open this photo. Try a JPEG or PNG.",
@@ -296,6 +301,8 @@ function displayText(text) {
 }
 
 function scanPhoto() {
+  if (task || !el("corners").hidden) return;
+  stopEdges();
   if (!ready) requestPersistence();
   const options = photoOptions();
   run(
@@ -550,10 +557,15 @@ for (const event of ["online", "offline", "pageshow"])
     refreshStorage(!!photo);
   });
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !task && !result) refreshPack();
+  if (document.hidden) stopEdges();
+  else if (!task && !result) {
+    if (photo) findEdges();
+    refreshPack();
+  }
 });
 window.addEventListener("pagehide", () => {
   task?.abort();
+  stopEdges();
   dispose();
   // Back/forward cache can keep the document alive after navigation.
   discardPhoto();

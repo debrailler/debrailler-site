@@ -1,3 +1,5 @@
+import { detectInWorker } from "../geometry/index.js";
+import { dispose } from "../reader.js";
 import { t } from "./language.js";
 const byId = (id) => document.getElementById(id);
 const canvas = byId("preview");
@@ -14,8 +16,15 @@ const fullFrame = [
   { x: 0, y: 1 },
 ];
 let rotation = 0;
+// Only Apply / Done changes the crop passed to the recognizer.
+let applied = null;
 let corners = null;
-let previous = null;
+let draft = "original";
+let prefill = true;
+const proposals = new Map();
+let detection;
+const edgeStatus = byId("edge-status");
+const previewOutline = byId("preview-outline");
 let documentMode = true;
 
 // Read browser-oriented dimensions before requesting a downscaled bitmap.
@@ -68,7 +77,123 @@ export async function preview(photo, signal) {
   }
 }
 
+// Only this small oriented sRGB buffer crosses the worker boundary. The canvas
+// used for review and the original file remain available throughout.
+function pixels() {
+  const scale = Math.min(1, 640 / Math.max(canvas.width, canvas.height));
+  const copy = document.createElement("canvas");
+  copy.width = Math.round(canvas.width * scale);
+  copy.height = Math.round(canvas.height * scale);
+  try {
+    // Use the same canvas resampling as the frozen comparison.
+    const ctx = copy.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, copy.width, copy.height);
+    ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, copy.width, copy.height);
+    return ctx.getImageData(0, 0, copy.width, copy.height);
+  } finally {
+    copy.width = copy.height = 1;
+  }
+}
+
+export function stopEdges() {
+  if (!detection) return;
+  const current = detection;
+  detection = null;
+  current.abort();
+  proposals.set(rotation, { status: "cancelled" });
+  edgeMessage();
+}
+
+export async function findEdges() {
+  if (
+    !documentMode ||
+    canvas.width === 1 ||
+    document.hidden ||
+    applied ||
+    detection ||
+    proposals.has(rotation)
+  )
+    return;
+  const current = new AbortController();
+  detection = current;
+  edgeMessage();
+  let result;
+  try {
+    // A preceding multithreaded scan may have left an idle OCR worker.
+    await dispose();
+    if (current.signal.aborted) return;
+    result = await detectInWorker(pixels(), { signal: current.signal, transfer: true });
+  } catch {
+    result = { status: "rejected" };
+  }
+  if (detection !== current) return;
+  detection = null;
+  const { status, accepted, reason, corners: points } = result;
+  // A rejected proposal may include diagnostic corners. Never display those.
+  const valid = status === "review" || (status === "accepted" && accepted === true);
+  proposals.set(
+    rotation,
+    valid && points?.length === 4 ? { status, reason, points } : { status: "rejected" },
+  );
+  // A late completion must not move handles under a finger or keyboard focus.
+  edgeMessage();
+}
+
+function edgeMessage() {
+  const proposal = proposals.get(rotation);
+  const editing = !panel.hidden;
+  const enabled = documentMode && canvas.width > 1;
+  let state = proposal?.status || "off";
+  if (detection) state = "pending";
+  if (!enabled) state = "off";
+  edgeStatus.dataset.state = state;
+  edgeStatus.hidden = !enabled;
+  const view = byId("review");
+  let kind = documentMode && applied ? "applied" : "original";
+  if (editing) kind = draft;
+  view.dataset.outline = kind;
+  const proposed = kind === "suggested" || kind === "uncertain";
+  const warn = state === "review" && (proposed || (kind === "original" && (editing || prefill)));
+  edgeStatus.classList.toggle("caution", warn);
+  let message = "Full photo selected.";
+  if (kind === "applied") message = "Selected area will be read.";
+  else if (kind === "manual") message = "Adjusting corners manually.";
+  else if (kind === "suggested") message = "Suggested outline. Check all four corners.";
+  else if (warn) {
+    message = "Uncertain outline. Check every edge.";
+    if (proposed && proposal.reason === "competing-pages")
+      message = "Multiple outlines found. Check which page is marked.";
+    if (proposed && proposal.reason === "inferred-corner")
+      message = "One corner is estimated. Check it carefully.";
+    if (!editing) message = "Outline needs review. Full photo selected.";
+  } else if (state === "accepted" && prefill) message = "Outline found. Full photo selected.";
+  else if (state === "pending") message = "Looking for page edges…";
+  else if (editing && (state === "rejected" || state === "cancelled"))
+    message = "No clear outline. Set the corners manually.";
+  const text = t(message);
+  if (edgeStatus.textContent !== text) edgeStatus.textContent = text;
+  previewOutline.hidden = !editing || !!corners || !proposal?.points;
+  const done = byId("done");
+  const cancel = byId("undo-crop");
+  const label = t(proposed ? "Apply" : "Done");
+  if (done.textContent !== label) done.textContent = label;
+  const discard = t(proposed && !applied ? "Keep original" : "Cancel");
+  if (cancel.textContent !== discard) cancel.textContent = discard;
+}
+
+function propose() {
+  const proposal = proposals.get(rotation);
+  if (!proposal?.points || corners || panel.hidden) return;
+  corners = proposal.points;
+  draft = proposal.status === "accepted" ? "suggested" : "uncertain";
+}
+
 export function resetPreview() {
+  stopEdges();
+  proposals.clear();
+  applied = null;
+  prefill = true;
   canvas.width = canvas.height = 1;
   rotation = 0;
   corners = null;
@@ -77,25 +202,30 @@ export function resetPreview() {
 }
 
 export function photoOptions() {
-  return { rotation, corners: documentMode ? corners : null };
+  return { rotation, corners: documentMode ? applied : null };
 }
 
 export function selectMode(mode) {
+  if (mode !== "document") stopEdges();
   documentMode = mode === "document";
   adjust.hidden = !documentMode;
   edit(false);
+  findEdges();
 }
 
 function edit(open) {
   adjust.setAttribute("aria-expanded", String(open));
   panel.hidden = !open;
   byId("toolbar").hidden = open;
-  if (open) previous = corners;
-  else byId("precision").open = false;
+  corners = applied;
+  draft = applied ? "manual" : "original";
+  if (open && prefill && !applied && proposals.get(rotation)?.status === "accepted") propose();
+  if (!open) byId("precision").open = false;
   paint();
 }
 
 function paint() {
+  edgeMessage();
   surface.style.setProperty("--ratio", canvas.width / canvas.height);
   canvas.setAttribute(
     "aria-label",
@@ -140,6 +270,8 @@ function move(i, x, y) {
     }
   }
   corners = next;
+  if (draft === "original") draft = "manual";
+  prefill = false;
   paint();
 }
 
@@ -156,7 +288,7 @@ const handles = Array.from(selector.options, (option, i) => {
   const handle = document.createElement("button");
   handle.type = "button";
   let offset;
-  handle.setAttribute("aria-describedby", "corner-help keys position");
+  handle.setAttribute("aria-describedby", "edge-status corner-help keys position");
   handle.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary) return;
     selector.selectedIndex = i;
@@ -201,12 +333,19 @@ byId("moves").addEventListener("click", (event) => {
   const key = event.target.closest("button")?.dataset.key;
   if (key) nudge(key);
 });
+previewOutline.addEventListener("click", () => {
+  propose();
+  paint();
+  handles[selector.selectedIndex].focus();
+});
 byId("reset-corners").addEventListener("click", () => {
+  prefill = false;
+  draft = "original";
   corners = null;
   paint();
 });
 function undo() {
-  corners = previous;
+  if (draft === "suggested" || draft === "uncertain") prefill = false;
   edit(false);
   adjust.focus();
 }
@@ -215,6 +354,8 @@ byId("review").addEventListener("keydown", (event) => {
   if (!panel.hidden && event.key === "Escape") undo();
 });
 byId("done").addEventListener("click", () => {
+  applied = corners;
+  prefill = false;
   edit(false);
   adjust.focus();
 });
@@ -223,6 +364,7 @@ adjust.addEventListener("click", () => {
   if (!panel.hidden) handles[selector.selectedIndex].focus();
 });
 byId("rotate").addEventListener("click", () => {
+  stopEdges();
   const copy = document.createElement("canvas");
   copy.width = canvas.width;
   copy.height = canvas.height;
@@ -235,10 +377,12 @@ byId("rotate").addEventListener("click", () => {
   ctx.drawImage(copy, 0, 0);
   copy.width = copy.height = 1;
   rotation = (rotation + 90) % 360;
-  if (corners) {
-    corners = corners.map(({ x, y }) => ({ x: 1 - y, y: x }));
+  if (applied) {
+    corners = applied.map(({ x, y }) => ({ x: 1 - y, y: x }));
     corners.unshift(corners.pop());
+    applied = corners;
   }
   paint();
   byId("status").textContent = canvas.getAttribute("aria-label");
+  findEdges();
 });

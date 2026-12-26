@@ -91,16 +91,23 @@
               <button id="rotate">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5v6h-6M21 11a9 9 0 1 0-3 8" /></svg>Rotate
               </button>
-              <button id="adjust" aria-expanded="false" aria-controls="corners">
+              <button id="adjust" aria-describedby="edge-status" aria-expanded="false" aria-controls="corners">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16M2 6h16v16" /></svg>Adjust corners
               </button>
             </div>
+            <p id="edge-status" role="status" aria-atomic="true" hidden></p>
             <div id="corners" hidden>
+              <button id="preview-outline" aria-describedby="edge-status" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 7l9 1 1 10-12-2z" />
+                </svg>
+                Preview outline
+              </button>
               <p id="corner-help">Drag the corners to the page edges.</p>
               <div class="row" id="crop-actions">
                 <button id="undo-crop">Cancel</button>
                 <button id="reset-corners">Reset</button>
-                <button id="done">Done</button>
+                <button id="done" aria-describedby="edge-status">Done</button>
               </div>
               <details id="precision">
                 <summary>
@@ -266,6 +273,10 @@
           <p>
             Choose Document and hold the phone parallel to the page. Take or import a photo. Rotate it upright, then use Adjust
             corners if the edges look skewed.
+          </p>
+          <p>
+            Adjust corners can suggest a page outline. Preview any uncertain edges, then drag the corners into place. Choose
+            Apply to use the outline or Keep original to read the full photo.
           </p>
           <p>
             For dots on both sides of a sheet, choose Double-sided. Only the side facing the camera is read. If you’re unsure,

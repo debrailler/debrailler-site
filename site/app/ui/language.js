@@ -1,6 +1,62 @@
 // English is the source text. Keep the three other interface languages in
 // native order here and never feed recognized content through this lookup.
 const translations = {
+  "Full photo selected.": ["Выбрано всё фото.", "Ganzes Foto ausgewählt.", "已选择完整照片。"],
+  "Selected area will be read.": [
+    "Будет прочитана выбранная область.",
+    "Der markierte Bereich wird gelesen.",
+    "将读取选定区域。",
+  ],
+  "Adjusting corners manually.": [
+    "Ручная настройка углов.",
+    "Ecken manuell anpassen.",
+    "正在手动调整四角。",
+  ],
+  "Suggested outline. Check all four corners.": [
+    "Предложенный контур. Проверьте все углы.",
+    "Vorgeschlagener Rahmen. Prüfe alle vier Ecken.",
+    "这是建议的轮廓，请检查四个角。",
+  ],
+  "Uncertain outline. Check every edge.": [
+    "Контур неточный. Проверьте все края.",
+    "Unsicherer Rahmen. Prüfe alle Kanten.",
+    "轮廓不确定，请逐边检查。",
+  ],
+  "Multiple outlines found. Check which page is marked.": [
+    "Найдено несколько контуров. Проверьте, какой лист выделен.",
+    "Mehrere Konturen erkannt. Prüfe, welche Seite markiert ist.",
+    "检测到多个轮廓，请确认标记的是哪一页。",
+  ],
+  "One corner is estimated. Check it carefully.": [
+    "Один угол определён приблизительно. Проверьте его.",
+    "Eine Ecke wurde geschätzt. Prüfe sie genau.",
+    "一个角的位置是估算的，请仔细检查。",
+  ],
+  "Outline needs review. Full photo selected.": [
+    "Проверьте контур. Выбрано всё фото.",
+    "Rahmen prüfen. Ganzes Foto ausgewählt.",
+    "轮廓待确认，已选择完整照片。",
+  ],
+  "Outline found. Full photo selected.": [
+    "Найден контур. Выбрано всё фото.",
+    "Rahmen gefunden. Ganzes Foto ausgewählt.",
+    "已找到轮廓，当前选择完整照片。",
+  ],
+  "Looking for page edges…": ["Поиск краёв страницы…", "Seitenränder suchen…", "正在查找页面边缘…"],
+  "No clear outline. Set the corners manually.": [
+    "Края не видны чётко. Укажите углы вручную.",
+    "Kein klarer Rahmen. Setze die Ecken von Hand.",
+    "轮廓不清晰，请手动调整四角。",
+  ],
+  Apply: ["Применить", "Anwenden", "应用"],
+  "Keep original": ["Оставить фото", "Original behalten", "保留原图"],
+  "Preview outline": ["Показать контур", "Rahmen anzeigen", "预览轮廓"],
+  "Adjust corners can suggest a page outline. Preview any uncertain edges, then drag the corners into place. Choose Apply to use the outline or Keep original to read the full photo.":
+    [
+      "В разделе «Углы страницы» может появиться контур листа. Проверьте неточные края и при необходимости переместите углы. Нажмите «Применить», чтобы использовать контур, или «Оставить фото», чтобы прочитать весь снимок.",
+      "Unter „Ecken anpassen“ kann ein Rahmen vorgeschlagen werden. Prüfe unsichere Kanten und verschiebe die Ecken bei Bedarf. Mit „Anwenden“ übernimmst du den Rahmen. „Original behalten“ liest das ganze Foto.",
+      "“调整四角”可能会提供页面轮廓建议。预览不确定的边缘，拖动四角进行调整。选择“应用”以使用该轮廓，或选“保留原图”以读取完整照片。",
+    ],
   "Scan guide": ["Как сканировать", "Scan-Anleitung", "扫描指南"],
   "Set up the page": ["Подготовьте лист", "Seite vorbereiten", "摆好纸张"],
   "Lay the page flat on a dark surface. Aim a lamp from the top edge so the raised dots cast small shadows. Keep the phone flash off.":

@@ -430,8 +430,51 @@ dialog p,
 #toolbar {
   margin-top: 1.25rem;
 }
+#edge-status {
+  font-size: 0.94rem;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+  margin: 0.12rem 0 0.48rem;
+}
+#toolbar[hidden] + #edge-status {
+  margin-top: 1.65rem;
+  color: var(--ink);
+  font-weight: 700;
+}
+#toolbar[hidden] + #edge-status.caution {
+  color: #77420d;
+}
+.dark #toolbar[hidden] + #edge-status.caution {
+  color: #ffc786;
+}
+#preview-outline {
+  margin: 0 auto;
+  padding-inline: 0.85rem;
+  border-radius: 2rem;
+  background: var(--paper);
+}
+[data-outline="suggested"] #outline polygon {
+  stroke: #93ffe2;
+  stroke-width: 2.5px;
+}
+[data-outline="uncertain"] #outline polygon {
+  stroke: #ffcf6e;
+  stroke-width: 2.5px;
+  stroke-dasharray: 6 4;
+}
+[data-outline="uncertain"] #outline button[aria-pressed="true"]::before {
+  background: #94520c;
+  box-shadow:
+    0 0 0 2px #502100,
+    0 0 0 6px #ffcf6e88;
+}
+/* Commit or dismiss the draft before the page can be read. */
+#reader:has(#corners:not([hidden])) #scan {
+  display: none;
+}
 #corners {
-  margin-top: 1.6rem;
+  margin-top: 0.45rem;
 }
 #corners p {
   font-size: 0.95rem;
@@ -443,7 +486,7 @@ dialog p,
   gap: 0.25rem;
 }
 #crop-actions button {
-  padding: 0.45rem 1.05rem;
+  padding: 0.45rem 0.8rem;
   border-radius: 2rem;
 }
 #undo-crop {
@@ -1074,7 +1117,8 @@ video {
     gap: 0.2rem;
   }
   #crop-actions button {
-    padding-inline: 0.65rem;
+    padding-inline: 0.45rem;
+    font-size: 0.94rem;
   }
   .brand {
     font-size: 1.07rem;
@@ -1103,7 +1147,7 @@ video {
     border-color: Highlight;
     text-decoration: underline;
   }
-  #outline polygon {
+  #review #outline polygon {
     stroke: Highlight;
   }
 }
