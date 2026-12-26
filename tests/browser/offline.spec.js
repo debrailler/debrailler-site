@@ -1,0 +1,239 @@
+/* global window, caches */
+import { expect, test } from "@playwright/test";
+import { createServer } from "node:http";
+import { readFile, writeFile } from "node:fs/promises";
+import { extname, join, resolve, sep } from "node:path";
+import { buildOffline } from "../../tools/offline/build.mjs";
+import { fixture } from "../offline/fixture.js";
+
+const mime = {
+  ".js": "text/javascript",
+  ".html": "text/html",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png",
+};
+let site;
+let server;
+let url;
+let fetched;
+let corrupt;
+
+test.beforeEach(async ({ page }) => {
+  site = await fixture();
+  fetched = [];
+  corrupt = "";
+  server = createServer(async (req, res) => {
+    try {
+      const path = new URL(req.url, "http://localhost").pathname;
+      const file = resolve(site.root, "." + path + (path.endsWith("/") ? "index.html" : ""));
+      if (!file.startsWith(site.root + sep)) throw new Error();
+      const contents = await readFile(file);
+      if (req.headers["x-debrailler-download"]) fetched.push(path.split("/").pop());
+      if (corrupt && path.endsWith(corrupt)) contents[contents.length - 1] ^= 1;
+      res.setHeader("Content-Type", mime[extname(file)] ?? "application/octet-stream");
+      res.end(contents);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  url = "http://127.0.0.1:" + server.address().port + "/app/";
+  await page.goto(url);
+  await load(page);
+});
+test.afterEach(async () => {
+  server.close();
+  server.closeAllConnections();
+  await site.remove();
+});
+
+async function load(page) {
+  await page.evaluate(async () => {
+    window.api = await import("./offline/index.js");
+    await window.api.initOffline();
+  });
+}
+
+function status(page, reader = "document") {
+  return page.evaluate((reader) => window.api.getStatus(reader, { backend: "wasm" }), reader);
+}
+function prepare(page, reader = "document") {
+  return page.evaluate((reader) => window.api.prepare(reader, { backend: "wasm" }), reader);
+}
+
+test("only the chosen reader is cached and a new tab can open and load every file offline", async ({
+  page,
+  context,
+}) => {
+  expect((await status(page)).ready).toBe(false);
+  expect(fetched).toEqual([]);
+  const prepared = await prepare(page);
+  expect(prepared.ready).toBe(true);
+  expect(fetched).toEqual(site.manifest.readers.document);
+  expect(await status(page, "signs")).toMatchObject({ ready: false, removable: false });
+  expect((await status(page, "signs")).cachedBytes).toBeGreaterThan(0);
+  await page.close();
+  await context.setOffline(true);
+  const reopened = await context.newPage();
+  await reopened.goto(url + "?from=home");
+  await load(reopened);
+  expect((await status(reopened)).ready).toBe(true);
+  const warm = await prepare(reopened);
+  expect(warm.timings.files).toEqual([]);
+  const bytes = await reopened.evaluate(async (urls) => {
+    let count = 0;
+    for (const url of Object.values(urls)) {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Missing file");
+      count += (await response.arrayBuffer()).byteLength;
+    }
+    return count;
+  }, warm.urls);
+  expect(bytes).toBe(warm.bytes);
+  expect(fetched).toEqual(site.manifest.readers.document);
+  await context.setOffline(false);
+  await reopened.goto(new URL("../", url).href);
+  expect(await reopened.evaluate(() => !!navigator.serviceWorker.controller)).toBe(false);
+});
+
+test("cancel, checksum failure, retry, eviction and removing one reader", async ({ page }) => {
+  const name = await page.evaluate(async () => {
+    const controller = new AbortController();
+    try {
+      await window.api.prepare("document", {
+        backend: "wasm",
+        signal: controller.signal,
+        onProgress: ({ file }) => {
+          if (file === "printed.onnx") controller.abort();
+        },
+      });
+    } catch (error) {
+      return error.name;
+    }
+  });
+  expect(name).toBe("AbortError");
+  const incomplete = await status(page);
+  expect(incomplete.ready).toBe(false);
+  expect(incomplete.bytes - incomplete.cachedBytes).toBe(site.manifest.files["printed.onnx"].bytes);
+  corrupt = "printed.onnx";
+  await expect(prepare(page)).rejects.toThrow(/checksum/);
+  expect((await status(page)).ready).toBe(false);
+  corrupt = "";
+  expect((await prepare(page)).timings.files).toHaveLength(1);
+  expect((await prepare(page, "signs")).timings.files).toHaveLength(3);
+  await page.evaluate(() => window.api.clear("signs"));
+  expect((await status(page)).ready).toBe(true);
+  expect(await status(page, "signs")).toMatchObject({ ready: false, removable: false });
+  await page.evaluate(async (sha) => {
+    const cache = await caches.open("debrailler:/app/:assets");
+    await cache.delete("./objects/" + sha);
+  }, site.manifest.files["louis.wasm"].sha256);
+  expect((await status(page)).ready).toBe(false);
+  const retry = await prepare(page);
+  expect(retry.timings.files.map((file) => file.file)).toEqual(["louis.wasm"]);
+});
+
+test("an interrupted update keeps the prior verified generation", async ({ page, context }) => {
+  const first = await prepare(page);
+  const hash = site.manifest.files["printed.onnx"].sha256;
+  await writeFile(join(site.app, "generated/inference/printed.onnx"), "version two");
+  const next = await buildOffline(site.app);
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    await registration.update();
+  });
+  await expect
+    .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.ready).waiting))
+    .toBe(true);
+  expect((await status(page)).version).toBe(first.version);
+  await page.close();
+  const fresh = await context.newPage();
+  await fresh.goto(new URL("../", url).href);
+  await expect
+    .poll(() =>
+      fresh.evaluate(async (release) => {
+        const shells = (await caches.keys()).filter((name) =>
+          name.startsWith("debrailler:/app/:shell:"),
+        );
+        return shells.length === 1 && shells[0].endsWith(release);
+      }, next.release),
+    )
+    .toBe(true);
+  await fresh.goto(url);
+  await load(fresh);
+  expect((await status(fresh)).version).toBe(next.manifest.version);
+  corrupt = "printed.onnx";
+  await expect(prepare(fresh)).rejects.toThrow(/checksum/);
+  const previous = () =>
+    fresh.evaluate(async (hash) => {
+      const cache = await caches.open("debrailler:/app/:assets");
+      const saved = await cache.match("./active/document");
+      return {
+        version: (await saved.json()).version,
+        exists: !!(await cache.match("./objects/" + hash)),
+      };
+    }, hash);
+  expect(await previous()).toEqual({ version: first.version, exists: true });
+  corrupt = "";
+  expect((await prepare(fresh)).timings.files).toHaveLength(1);
+  expect(await previous()).toEqual({ version: next.manifest.version, exists: false });
+});
+
+test("quota failure is retryable, and a deferred install prompt is used once", async ({ page }) => {
+  await page.evaluate(() => {
+    navigator.storage.estimate = async () => ({ quota: 100, usage: 99 });
+  });
+  await expect(prepare(page)).rejects.toThrow(/storage/);
+  expect(fetched).toEqual([]);
+  expect((await status(page)).ready).toBe(false);
+  const result = await page.evaluate(async () => {
+    let calls = 0;
+    let state;
+    const stop = window.api.observeInstall((value) => {
+      state = value;
+    });
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    event.prompt = () => {
+      calls++;
+    };
+    event.userChoice = Promise.resolve({ outcome: "accepted" });
+    window.dispatchEvent(event);
+    const available = state.available;
+    const accepted = await window.api.promptInstall();
+    await window.api.promptInstall();
+    window.dispatchEvent(new Event("appinstalled"));
+    stop();
+    return { calls, available, accepted, installed: state.installed };
+  });
+  expect(result).toEqual({ calls: 1, available: true, accepted: true, installed: true });
+});
+
+test("parallel tabs share downloads and a missing shell entry revokes offline readiness", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await other.goto(url);
+  await load(other);
+  const packs = await Promise.all([prepare(other), prepare(page)]);
+  expect(packs.flatMap((pack) => pack.timings.files)).toHaveLength(
+    site.manifest.readers.document.length,
+  );
+  expect(fetched).toEqual(site.manifest.readers.document);
+  await page.evaluate(async (release) => {
+    const cache = await caches.open("debrailler:/app/:shell:" + release);
+    await cache.delete("./manifest.webmanifest");
+  }, site.release);
+  expect((await status(other)).ready).toBe(false);
+  expect((await prepare(other)).timings.files).toHaveLength(0);
+  expect((await status(page)).ready).toBe(true);
+});
+
+test("enabling GPU adds only its runtime and keeps offline CPU fallback", async ({ page }) => {
+  const cpu = await prepare(page);
+  const gpu = await page.evaluate(() => window.api.prepare("document", { backend: "webgpu" }));
+  expect(gpu.bytes).toBeGreaterThan(cpu.bytes);
+  expect(gpu.timings.files.map((file) => file.file)).toEqual(site.manifest.gpu);
+  expect((await status(page)).ready).toBe(true);
+  expect(fetched).toEqual([...site.manifest.readers.document, ...site.manifest.gpu]);
+});

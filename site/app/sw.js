@@ -1,0 +1,105 @@
+importScripts("./generated/offline/index.js");
+
+const { shell, release, manifestPath, manifest } = self.DEBRAILLER;
+const scope = self.registration.scope;
+const prefix = "debrailler:" + new URL(scope).pathname + ":";
+const shellName = prefix + "shell:" + release;
+const cacheName = prefix + "assets";
+const pack = new URL(".", new URL(manifestPath, scope));
+const paths = new Map(
+  Object.entries(shell).map(([path, integrity]) => [new URL(path, scope).href, integrity]),
+);
+const assets = new Map(
+  Object.values(manifest.files).map((file) => [new URL(file.path, pack).href, file]),
+);
+
+async function restore(cache, url) {
+  const response = await fetch(url, {
+    integrity: paths.get(url),
+    cache: "no-store",
+    credentials: "same-origin",
+    redirect: "error",
+  });
+  if (!response.ok) throw new Error("Missing reader file: " + url);
+  await cache.put(url, response);
+}
+
+async function checkShell(repair) {
+  const cache = await caches.open(shellName);
+  const existing = new Set((await cache.keys()).map((request) => request.url));
+  for (const url of paths.keys()) {
+    if (existing.has(url)) continue;
+    if (!repair) return false;
+    await restore(cache, url);
+  }
+  return true;
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(checkShell(true));
+});
+
+// No skipWaiting. Open readers finish on their own version of the shell,
+// worker and model URLs. The new worker activates after those tabs close.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      await self.clients.claim();
+      for (const name of await caches.keys()) {
+        if (name.startsWith(prefix + "shell:") && name !== shellName) await caches.delete(name);
+      }
+    })(),
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "debrailler-status" || !event.ports[0]) return;
+  event.waitUntil(
+    (async () => {
+      const port = event.ports[0];
+      try {
+        const shellReady = await checkShell(event.data.repair);
+        port.postMessage({ shellReady, cacheName, manifest, pack: pack.href });
+      } catch (error) {
+        port.postMessage({ error: error.message });
+      }
+    })(),
+  );
+});
+
+async function fromShell(url) {
+  const cache = await caches.open(shellName);
+  const response = await cache.match(url);
+  if (response) return response;
+  await restore(cache, url);
+  return cache.match(url);
+}
+
+async function fromPack(file) {
+  const cache = await caches.open(cacheName);
+  const response = await cache.match(new URL("objects/" + file.sha256, scope));
+  // No network fallback here. Only the download path verifies file contents.
+  if (
+    response?.headers.get("X-Debrailler-SHA256") !== file.sha256 ||
+    response.headers.get("Content-Length") !== String(file.bytes)
+  ) {
+    return new Response("Download this reader again.", { status: 503 });
+  }
+  return response;
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (request.mode === "navigate") {
+    url.search = "";
+    if (url.pathname.endsWith("/")) url.pathname += "index.html";
+  }
+  if (paths.has(url.href)) {
+    event.respondWith(fromShell(url.href));
+  } else if (assets.has(url.href) && !request.headers.has("X-Debrailler-Download")) {
+    event.respondWith(fromPack(assets.get(url.href)));
+  }
+});
