@@ -6,4 +6,5 @@ exports=()
 for symbol in scene_begin scene_step scene_end allocate release chinese; do
     exports+=(-Xlinker "--export=$symbol")
 done
-bash "$tools/swift.sh" "${exports[@]}" -module-name SceneBridge "$tools/Bridge.swift" bridge/*.swift -o "$1/scene.wasm"
+# Drop per-build module hashes. Otherwise an unchanged Swift module invalidates both offline packs.
+bash "$tools/swift.sh" -Xfrontend -disable-incremental-llvm-codegen "${exports[@]}" -module-name SceneBridge "$tools/Bridge.swift" bridge/*.swift -o "$1/scene.wasm"
