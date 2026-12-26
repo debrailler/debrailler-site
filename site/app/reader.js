@@ -75,7 +75,9 @@ export async function recognize(reader, file, options = {}) {
 
     onProgress?.({ phase: "translate", loaded: 0, total: 1 });
     const translationStart = performance.now();
-    const text = await backTranslate(cells, language, urls);
+    // Even if the table cannot translate the page, the user can inspect
+    // raw cells, copy them, or try a different code without another scan.
+    const text = await backTranslate(cells, language, urls).catch(() => "");
     active.throwIfAborted();
     // A suggestion is optional. Losing one must never discard a successful read.
     const suggestion = await suggestTable(cells, language, urls).catch(() => null);

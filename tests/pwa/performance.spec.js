@@ -50,9 +50,12 @@ async function setup(page, reader) {
   console.log("Prepare", { reader, bytes, added, verifyMs, elapsedMs: timings.elapsedMs });
 }
 
-const stress = process.env.PWA_STRESS === "1";
+const stress = process.env.PWA_STRESS;
 test("measure recognition and worker lifetime over repeated photos and reader changes", async () => {
-  test.skip(!stress, "Set PWA_STRESS=1 to run the extended memory check on Linux.");
+  test.skip(
+    !["1", "short"].includes(stress),
+    "Set PWA_STRESS=1 to run the extended memory check on Linux.",
+  );
   test.setTimeout(1800000);
   const app = await preview();
   let memory;
@@ -68,12 +71,35 @@ test("measure recognition and worker lifetime over repeated photos and reader ch
       raw[reader] = (await readFile(path)).toString("base64");
     let opened = 0;
     let closed = 0;
-    let maxWorkers = 0;
+    let peakReported = 0;
+    // Chromium can report the new worker before reporting a previously
+    // terminated one as closed. Check the synchronous call order independently
+    // and still require each browser-reported worker to close.
+    await page.evaluate(() => {
+      const active = new Set();
+      const Base = globalThis.Worker;
+      const stats = { created: 0, peak: 0, terminated: 0 };
+      globalThis.readerWorkerStats = stats;
+      globalThis.Worker = class extends Base {
+        constructor(url, options) {
+          super(url, options);
+          if (String(url).endsWith("/inference/worker.js")) {
+            active.add(this);
+            stats.created++;
+            stats.peak = Math.max(stats.peak, active.size);
+          }
+        }
+        terminate() {
+          super.terminate();
+          if (active.delete(this)) stats.terminated++;
+        }
+      };
+    });
     page.on("worker", (worker) => {
       // ORT may use additional WASM compute threads inside this worker.
       if (!worker.url().endsWith("/inference/worker.js")) return;
       opened++;
-      maxWorkers = Math.max(maxWorkers, opened - closed);
+      peakReported = Math.max(peakReported, opened - closed);
       worker.on("close", () => closed++);
     });
     const after = [];
@@ -81,9 +107,13 @@ test("measure recognition and worker lifetime over repeated photos and reader ch
       "document",
       "document",
       "document",
-      ...Array.from({ length: 20 }, (_, i) => (i % 2 ? "document" : "signs")),
+      ...Array.from({ length: stress === "short" ? 2 : 20 }, (_, i) =>
+        i % 2 ? "document" : "signs",
+      ),
     ];
-    for (const reader of sequence) {
+    let reuses = 0;
+    for (const [i, reader] of sequence.entries()) {
+      const previous = opened;
       const result = await page.evaluate(
         async ({ reader, frame }) => {
           const api = await import("/app/reader.js");
@@ -101,17 +131,33 @@ test("measure recognition and worker lifetime over repeated photos and reader ch
       );
       expect(result.valid).toBe(true);
       expect(result.backend).toBe(gpu ? "webgpu" : "wasm");
-      await expect.poll(() => page.workers().length).toBe(0);
-      expect(closed).toBe(opened);
+      // Threaded WASM can keep an empty worker briefly after session
+      // release, but switching reader must end that worker first.
+      const threaded = result.timings.threads > 1;
+      if (threaded && sequence[i - 1] === reader && previous === opened) reuses++;
+      else expect(opened).toBe(previous + 1);
+      await expect.poll(() => opened - closed).toBe(threaded ? 1 : 0);
       const mib = await memory.sample();
       after.push(mib);
       console.log("Read", { reader, ...result, rendererMiB: mib });
     }
     await page.evaluate(async () => (await import("/app/reader.js")).dispose());
-    expect(opened).toBe(sequence.length);
-    expect(maxWorkers).toBe(1);
+    await expect.poll(() => page.workers().length).toBe(0);
+    expect(opened).toBe(sequence.length - reuses);
+    expect(closed).toBe(opened);
+    const lifetimes = await page.evaluate(() => globalThis.readerWorkerStats);
+    expect(lifetimes).toEqual({ created: opened, peak: 1, terminated: opened });
     expect(app.downloads.length).toBe(count);
-    console.log("Stress", { opened, closed, maxWorkers, before, after, peak: memory.stop() });
+    console.log("Stress", {
+      opened,
+      closed,
+      reuses,
+      lifetimes,
+      peakReported,
+      before,
+      after,
+      peak: memory.stop(),
+    });
   } finally {
     memory?.stop();
     await app.close();

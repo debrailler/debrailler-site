@@ -16,6 +16,42 @@ async function install(page, reader) {
   console.log("Verified pack", reader, info);
 }
 
+test("the installable reader fetches only the requested runtime and Signs models", async () => {
+  const app = await preview();
+  try {
+    const page = await app.open();
+    const cdp = await page.context().newCDPSession(page);
+    const manifest = await cdp.send("Page.getAppManifest");
+    expect(manifest.errors).toEqual([]);
+    expect(manifest.url).toBe(app.baseURL + "/app/manifest.webmanifest");
+    const install = await cdp.send("Page.getInstallabilityErrors");
+    expect(install.installabilityErrors).toEqual([]);
+    await expect(page.locator("#install")).toBeVisible();
+    expect(app.runtime.size).toBe(0);
+    // Import before downloading. The user must explicitly choose Download & translate.
+    const sign = await scan(page, "signs");
+    expect(sign.text.toLowerCase()).toBe("mate");
+    expect(sign.cells).toBe("⠍⠁⠞⠑");
+    const expected = [
+      "stage1.onnx",
+      "hybrid.onnx",
+      "factorized.onnx",
+      "ort.wasm.min.mjs",
+      "ort-wasm-simd-threaded.mjs",
+      "ort-wasm-simd-threaded.wasm",
+    ];
+    if (gpu)
+      expected.push(
+        "ort.webgpu.min.mjs",
+        "ort-wasm-simd-threaded.asyncify.mjs",
+        "ort-wasm-simd-threaded.asyncify.wasm",
+      );
+    expect([...app.runtime].sort()).toEqual(expected.sort());
+  } finally {
+    await app.close();
+  }
+});
+
 test("open from the website, install two packs, then relaunch without a server", async () => {
   const app = await preview();
   try {

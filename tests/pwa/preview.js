@@ -41,6 +41,7 @@ export async function preview() {
   let context;
   const unsafeRequests = [];
   const downloads = [];
+  const runtime = new Set();
   const failures = [];
 
   async function stop() {
@@ -52,6 +53,7 @@ export async function preview() {
 
   return {
     downloads,
+    runtime,
     failures,
     baseURL,
     async open(offline = false) {
@@ -71,7 +73,9 @@ export async function preview() {
         if (origin !== baseURL || request.method() !== "GET" || search || request.postData()) {
           unsafeRequests.push(request.resourceType());
         }
-        if (request.headers()["x-debrailler-download"]) downloads.push(pathname.split("/").at(-1));
+        const file = pathname.split("/").at(-1);
+        if (file.startsWith("ort") || file.endsWith(".onnx")) runtime.add(file);
+        if (request.headers()["x-debrailler-download"]) downloads.push(file);
       });
       context.on("weberror", () => failures.push("page exception"));
       const page = context.pages()[0];
@@ -133,7 +137,9 @@ export async function choose(page, reader) {
 
 export async function scan(page, reader, crop = false) {
   await choose(page, reader);
-  await page.locator("#file").setInputFiles(fixtures[reader]);
+  const picker = page.waitForEvent("filechooser");
+  await page.locator("#import").click();
+  await (await picker).setFiles(fixtures[reader]);
   await page
     .locator("#code")
     .selectOption(reader === "document" ? "russian" : "englishUncontracted");

@@ -9,7 +9,6 @@ import { buildOffline } from "../offline/build.mjs";
 // immutable pack and the complete tracked site. Never copy a checkout wholesale.
 const { manifest, manifestPath, release, shell } = await buildOffline();
 const output = "node_modules/.pwa-preview";
-const temp = await mkdtemp(output + "-");
 const files = new Set(
   execFileSync("git", ["ls-files", "-z", "--", "site/"], { encoding: "utf8" })
     .split("\0")
@@ -40,6 +39,7 @@ for (const [path, integrity] of Object.entries(shell)) {
   checksums.set(name, Buffer.from(integrity.slice(7), "base64").toString("hex"));
 }
 
+const temp = await mkdtemp(output + "-");
 try {
   for (const file of files) {
     const source = join("site", file);
@@ -65,7 +65,8 @@ try {
 console.log("Private local preview", resolve(output), "release", release);
 console.log("Pack", manifest.version);
 const bytes = (keys) => keys.reduce((sum, key) => sum + manifest.files[key].bytes, 0);
-for (const [name, keys] of Object.entries(manifest.readers)) {
+const together = [...new Set(Object.values(manifest.readers).flat())];
+for (const [name, keys] of Object.entries({ ...manifest.readers, both: together })) {
   console.log(
     name,
     "WASM",

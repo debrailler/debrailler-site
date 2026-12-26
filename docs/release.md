@@ -6,7 +6,9 @@ Research maintains the methods and results for the [paired reader benchmarks](ht
 
 ## Private preview
 
-Serve only `site/` on [loopback](../README.md#preview) or behind HTTP Basic authentication. Keep the entire hosted preview protected, including metadata and images. The homepage allows indexing once public. During review, anonymous requests should return HTTP 401.
+Run [the full local preview](../README.md#preview). For an authorized private host, serve only the contents of `node_modules/.pwa-preview/` over HTTPS. Protect the entire preview with HTTP Basic authentication, including metadata, workers, models and notices. During review, anonymous requests should return HTTP 401. Treat access to the private host as access to a downloadable copy of the models. The existing model approvals cover their named Core and iOS uses. Get a distinct decision on the web payload and license review before any release.
+
+Follow [the static hosting checklist](offline.md#static-hosting-checklist). Match [the local server](../tools/pwa/preview.py) on `/app/` and its descendants, including the directory index and worker entry points. Set `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Resource-Policy: same-origin`. Keep camera permission limited to this origin. Preserve the reader CSP and do not inject analytics, transformations or third-party resources. Isolation allows a bounded WASM thread pool. On hosts without isolation, the CPU reader runs on one thread. Keep the homepage, privacy and support routes outside the service worker scope.
 
 The homepage, privacy and support pages have canonical URLs under `https://debrailler.heyimjenya.dev/`. The [privacy](../site/privacy/index.html) and [support](../site/support/index.html) pages carry `noindex` and stay out of the [sitemap](../site/sitemap.xml). The [robots file](../site/robots.txt) only points to the sitemap. Preserve any server-level rules and review [search and training crawler controls](https://developers.openai.com/api/docs/bots) independently before launch.
 
