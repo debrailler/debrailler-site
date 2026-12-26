@@ -1,7 +1,21 @@
-import { clear, dispose, getStatus, languages, prepare, recognize, translate } from "../reader.js";
+import {
+  clear,
+  dispose,
+  getStatus,
+  languages,
+  prepare,
+  recognize,
+  translateResult,
+} from "../reader.js";
 import { observeInstall, promptInstall, requestPersistence } from "../offline/index.js";
 import { t } from "./language.js";
-import { setupSettings, applyDefaults, refreshStorage, megabytes } from "./settings.js";
+import {
+  setupSettings,
+  applyDefaults,
+  refreshStorage,
+  megabytes,
+  fallbackLanguage,
+} from "./settings.js";
 import { setupCamera } from "./camera.js";
 import { photoOptions, preview, resetPreview, selectMode } from "./photo.js";
 
@@ -24,7 +38,8 @@ let translation = 0;
 let pendingReader = false;
 
 const readerName = (mode = reader) => t(mode === "document" ? "Document" : "Signs");
-const selectedCode = () => languages.find((language) => language.id === code.value);
+const selectedCode = () =>
+  languages.find((language) => language.id === (result?.language || code.value));
 const busy = el("busy");
 const settings = el("settings");
 
@@ -47,6 +62,7 @@ function problem(message) {
 function updateMode() {
   selectMode(reader);
   el("reader").dataset.mode = reader;
+  show("page-type", reader === "document" && !!photo && !result);
 }
 
 function controls(moveFocus = false) {
@@ -64,12 +80,24 @@ function controls(moveFocus = false) {
   show("capture", start);
   show("translation", !start);
   show("scan", review);
+  show("page-type", review && reader === "document");
   show("retake", review);
   show("pack", !finished);
   el("reader").dataset.view = review ? "review" : "read";
   show("result", finished);
   show("next", finished);
-  const suggestion = finished && languages.find(({ id }) => id === result.suggestion);
+  const detection = result?.detection;
+  const detected = el("detection");
+  const actual = selectedCode();
+  let description = "";
+  if (detection && actual) {
+    let label = detection.equivalentGrades ? "Using {code}" : "Detected {code}.";
+    if (detection.fallback) label = "Couldn’t identify the code. Using {code}.";
+    description = t(label, { code: t(actual.label) });
+  }
+  if (detected.textContent !== description) detected.textContent = description;
+  detected.hidden = !description;
+  const suggestion = finished && !detection && languages.find(({ id }) => id === result.suggestion);
   show("suggest", !!suggestion);
   if (suggestion) {
     const selected = suggestion.id === code.value;
@@ -163,6 +191,7 @@ async function run(message, operation, fallback, cancellable = true) {
   announce(t(message));
   progress.removeAttribute("value");
   el("preferences").disabled = true;
+  el("open-guide").disabled = true;
   document.querySelector("main").inert = true;
   scan.disabled = true;
   show("cancel", cancellable);
@@ -191,6 +220,7 @@ async function run(message, operation, fallback, cancellable = true) {
       task = null;
       busy.close();
       el("preferences").disabled = false;
+      el("open-guide").disabled = false;
       document.querySelector("main").inert = false;
       controls(!settings.open);
       if (current.signal.aborted) announce(t("Cancelled."));
@@ -254,7 +284,7 @@ function displayText(text) {
   el("print").inert = false;
   el("print").removeAttribute("aria-busy");
   el("text").textContent = text || "";
-  el("text").lang = selectedCode().lang;
+  el("text").lang = selectedCode()?.lang || "und";
   show("print", !!text);
   if (!text) {
     el("raw").open = true;
@@ -281,6 +311,8 @@ function scanPhoto() {
         signal,
         onProgress: report,
         language: code.value,
+        fallbackLanguage,
+        ...(reader === "document" ? { side: el("page-side").value } : {}),
       });
       if (signal.aborted) return;
       if (!/[\u2801-\u28ff]/u.test(output.cells)) throw new Error("empty");
@@ -309,14 +341,22 @@ async function changeCode() {
   output.setAttribute("aria-busy", "true");
   el("feedback").classList.add("sr");
   el("feedback").textContent = t("Translating…");
-  const text = await translate(cells, code.value).catch(() => "");
+  const choice = code.value;
+  const next = await translateResult(cells, choice, fallbackLanguage).catch(() => null);
   if (id !== translation) return;
-  output.inert = false;
-  output.removeAttribute("aria-busy");
-  el("feedback").textContent = text
-    ? t("Translated using {code}.", { code: t(selectedCode().label) })
-    : "";
-  displayText(text);
+  // A translation change uses the original cells and never reopens the photo.
+  const chosenSuggestion = result.suggestion === choice ? choice : null;
+  result = {
+    ...result,
+    language: next?.language,
+    detection: next?.detection,
+    suggestion: next?.suggestion || chosenSuggestion,
+    text: next?.text,
+  };
+  if (next?.text && !next.detection)
+    el("feedback").textContent = t("Translated using {code}.", { code: t(selectedCode().label) });
+  else el("feedback").textContent = "";
+  displayText(next?.text);
   controls();
 }
 

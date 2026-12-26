@@ -1,6 +1,91 @@
 // English is the source text. Keep the three other interface languages in
 // native order here and never feed recognized content through this lookup.
 const translations = {
+  "Scan guide": ["Как сканировать", "Scan-Anleitung", "扫描指南"],
+  "Set up the page": ["Подготовьте лист", "Seite vorbereiten", "摆好纸张"],
+  "Lay the page flat on a dark surface. Aim a lamp from the top edge so the raised dots cast small shadows. Keep the phone flash off.":
+    [
+      "Положите лист на тёмную ровную поверхность. Направьте свет от верхнего края листа, чтобы от выпуклых точек падали короткие тени. Отключите вспышку.",
+      "Lege das Blatt flach auf eine dunkle Fläche. Beleuchte es von der Oberkante her, damit die Punkte kleine Schatten werfen. Lass den Blitz aus.",
+      "把纸平放在深色桌面上。让灯光从纸张上沿照过来，使凸点投下细小的阴影。关闭手机闪光灯。",
+    ],
+  "Frame all four corners": [
+    "Включите в кадр все четыре угла",
+    "Alle vier Ecken erfassen",
+    "拍全四个角",
+  ],
+  "Choose Document and hold the phone parallel to the page. Take or import a photo. Rotate it upright, then use Adjust corners if the edges look skewed.":
+    [
+      "Выберите «Документ». Держите телефон параллельно листу. Сделайте или выберите фото. Если нужно, поверните фото и выровняйте края кнопкой «Углы страницы».",
+      "Wähle „Dokument“ und halte das Handy parallel zum Blatt. Nimm ein Foto auf oder wähle eines aus. Drehe es richtig herum und korrigiere schräge Kanten mit „Ecken anpassen“.",
+      "选择“文档”，让手机与纸面平行。拍照或导入照片，旋转到正向。若纸张边缘倾斜，可用“调整四角”校正。",
+    ],
+  "For dots on both sides of a sheet, choose Double-sided. Only the side facing the camera is read. If you’re unsure, leave the page type unset.":
+    [
+      "Если точки есть с обеих сторон листа, выберите «Двусторонняя». Считывается только сторона, обращённая к камере. Если сомневаетесь, оставьте тип страницы без выбора.",
+      "Wähle „Doppelseitig“, wenn das Blatt auf beiden Seiten geprägt ist. Nur die Seite vor der Kamera wird gelesen. Wenn du unsicher bist, lass den Seitentyp offen.",
+      "若纸的两面都有凸点，请选“双面”。只读取朝向相机的一面。不确定时，页面类型可保持“未设置”。",
+    ],
+  "Scan a sign or package": [
+    "Снимите вывеску или упаковку",
+    "Schild oder Verpackung aufnehmen",
+    "扫描标牌或包装",
+  ],
+  "Choose Signs. Face the dots straight on and move close enough to see them clearly. Keep the entire line in the frame.":
+    [
+      "Выберите «Вывески». Направьте камеру прямо на точки. Приблизьтесь так, чтобы они были в фокусе и вся строка помещалась в кадр.",
+      "Wähle „Schilder“. Richte die Kamera gerade auf die Punkte und gehe näher heran, bis sie scharf sind. Die ganze Zeile sollte im Bild bleiben.",
+      "选择“标牌”。让相机正对盲文，靠近到能清晰看见每个点，同时拍全整行。",
+    ],
+  "Check the translation": ["Проверьте перевод", "Übersetzung prüfen", "核对翻译"],
+  "Auto-detect language tries to identify the Braille code. Short labels can be ambiguous. Check which code was used or choose another to translate the same cells again.":
+    [
+      "«Определить язык» подбирает систему Брайля. Для коротких надписей данных может не хватить. Проверьте выбранную систему или укажите другую для повторного перевода тех же ячеек.",
+      "„Sprache erkennen“ versucht, den Braillecode zu bestimmen. Kurze Texte können mehrdeutig sein. Prüfe den verwendeten Code oder übersetze dieselben Zeichen mit einem anderen Code.",
+      "“自动检测语言”会尝试识别盲文方案。短标签可能有歧义。请核对所用方案，也可选择其他方案重新翻译相同的盲文。",
+    ],
+  "Open Raw Braille to compare the cells. You can copy the text or the Braille separately.": [
+    "Откройте «Брайлевские ячейки» для сверки. Текст и Брайль можно скопировать по отдельности.",
+    "Öffne „Braillezeichen“, um die Zeichen zu vergleichen. Text und Braille lassen sich getrennt kopieren.",
+    "展开“原始盲文”核对点字。你可以分别复制文字和盲文。",
+  ],
+  "Before going offline, download the readers you need in Settings. Photos stay on this device.": [
+    "Перед работой без интернета скачайте нужные сканеры в настройках. Фото остаются на устройстве.",
+    "Lade vor der Offline-Nutzung die benötigten Scanner in den Einstellungen herunter. Deine Fotos bleiben auf diesem Gerät.",
+    "离线使用前，请在设置中下载所需的阅读器。照片只保留在本设备上。",
+  ],
+  "Frame the whole page. Aim a lamp from the top edge and keep the flash off.": [
+    "Снимите лист целиком. Направьте свет от верхнего края листа и отключите вспышку.",
+    "Erfasse das ganze Blatt. Beleuchte es von der Oberkante her und lass den Blitz aus.",
+    "拍全整页。让灯光从纸张上沿照过来，并关闭闪光灯。",
+  ],
+  "It’s dark. Add light from the top edge and keep the flash off.": [
+    "Темно. Направьте свет от верхнего края и отключите вспышку.",
+    "Zu dunkel. Beleuchte von der Oberkante her und lass den Blitz aus.",
+    "光线较暗。请从上沿补光，并关闭闪光灯。",
+  ],
+  "Flashlight unavailable. Use a lamp at the top edge instead.": [
+    "Фонарик недоступен. Поставьте лампу у верхнего края.",
+    "Taschenlampe nicht verfügbar. Stelle eine Lampe an die Oberkante.",
+    "手电筒不可用。请从上沿用灯补光。",
+  ],
+  "Auto-detect language": ["Определить язык", "Sprache erkennen", "自动检测语言"],
+  "Detected {code}.": ["Определено «{code}».", "„{code}“ erkannt.", "已识别为“{code}”。"],
+  "Couldn’t identify the code. Using {code}.": [
+    "Не удалось определить систему Брайля. Выбрано «{code}».",
+    "Code nicht eindeutig. „{code}“ wird verwendet.",
+    "无法确定盲文方案。已使用“{code}”。",
+  ],
+  "Auto-detect language uses {code} when the text is too short or unclear.": [
+    "Если текст слишком короткий или неразборчивый, в режиме «Определить язык» используется «{code}».",
+    "Bei zu kurzem oder unklarem Text verwendet „Sprache erkennen“ den Code „{code}“.",
+    "文字太短或不清楚时，“自动检测语言”会使用“{code}”。",
+  ],
+  "Document page type": ["Тип страницы документа", "Seitentyp für Dokumente", "文档页面类型"],
+  "Page type": ["Тип страницы", "Seitentyp", "页面类型"],
+  "Not set": ["Не задан", "Nicht festgelegt", "未设置"],
+  "Single-sided": ["Односторонняя", "Einseitig", "单面"],
+  "Double-sided": ["Двусторонняя", "Doppelseitig", "双面"],
   "Privacy and Support require an internet connection.": [
     "Для просмотра разделов «Конфиденциальность» и «Поддержка» нужен интернет.",
     "Datenschutz und Support benötigen eine Internetverbindung.",
@@ -64,11 +149,6 @@ const translations = {
     "Предпросмотр фото, поворот на {angle}° по часовой стрелке",
     "Vorschau, um {angle}° im Uhrzeigersinn gedreht",
     "照片预览，顺时针旋转 {angle}°",
-  ],
-  "Frame the whole embossed page. Light from one side helps the dots stand out.": [
-    "Снимите страницу целиком. При боковом свете рельефные точки видны лучше.",
-    "Erfasse die ganze Seite. Seitliches Licht hebt die geprägten Punkte hervor.",
-    "拍下整张盲文纸。侧光有助于凸显盲点。",
   ],
   "Move close to the sign or packaging. Keep the whole line of dots in focus.": [
     "Поднесите камеру к вывеске или упаковке. Вся строка должна быть в фокусе.",
@@ -198,11 +278,6 @@ const translations = {
     "Stelle die Punkte scharf und halte die Kamera parallel zur Oberfläche.",
     "对焦盲点，保持相机与表面平行。",
   ],
-  "It’s dark. Add light from one side.": [
-    "Темно. Добавьте боковой свет.",
-    "Es ist dunkel. Versuche es mit Seitenlicht.",
-    "光线太暗，请从侧面补光。",
-  ],
   "Try moving the light to reduce glare.": [
     "Переместите источник света, чтобы убрать блики.",
     "Bewege die Lichtquelle, um Spiegelungen zu vermeiden.",
@@ -217,11 +292,6 @@ const translations = {
     "Ожидание доступа к камере…",
     "Warte auf Kamerazugriff…",
     "正在等待相机权限…",
-  ],
-  "The light is unavailable. Try more light from one side.": [
-    "Фонарик недоступен. Добавьте боковой свет.",
-    "Taschenlampe nicht verfügbar. Versuche es mit mehr Seitenlicht.",
-    "手电筒不可用，请从侧面补光。",
   ],
   "Taking photo…": ["Съёмка…", "Foto wird aufgenommen…", "正在拍照…"],
   "Using {code}": ["Выбрано «{code}»", "„{code}“ gewählt", "已选择“{code}”"],
@@ -387,7 +457,8 @@ function labels() {
   const walker = document.createTreeWalker(document, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    const key = node.data.trim();
+    // HTML formatting can wrap a paragraph over several source lines.
+    const key = node.data.trim().replace(/\s+/gu, " ");
     if (Object.hasOwn(translations, key))
       nodes.push(() => {
         node.data = t(key);

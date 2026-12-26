@@ -30,15 +30,22 @@ const reader = `
   export async function recognize(mode,file,options) {
     window.events.push("scan");
     const {signal,onProgress,language,rotation,corners}=options;
-    window.scans.push({mode,rotation,corners,language,bytes:file.size});
+    window.scans.push({mode,rotation,corners,language,bytes:file.size,side:options.side,fallbackLanguage:options.fallbackLanguage});
     if (!packs.has(mode)) throw new Error("Missing reader");
     onProgress({phase:"inference",loaded:3,total:4});
     if (window.wait) await new Promise((resolve,reject) => signal.addEventListener("abort",()=>reject(signal.reason)));
-    return window.empty ? {cells:"⠀"} : {cells:"⠁⠃", text:"ab", suggestion:"russian"};
+    if(window.empty)return {cells:"⠀"};
+    const cells="⠁⠃";
+    return {cells,...await translateResult(cells,language,options.fallbackLanguage)};
   }
-  export async function translate(cells) {
+  export async function translateResult(cells,choice,fallback) {
     if(window.holdTranslation) await new Promise(resolve=>window.resumeTranslation=resolve);
-    return cells === "⠁⠃" ? "аб" : "";}
+    const auto=choice==="auto";
+    const language=auto?(window.detected||fallback):choice;
+    return {text:language==="russian"?"аб":"ab",language,
+      detection:auto?{fallback:!window.detected}:null,
+      suggestion:!auto && language!=="russian"?"russian":null};
+  }
 `;
 
 async function open(page) {
@@ -93,6 +100,7 @@ for (const width of [320, 1280]) {
     expect(
       await page.locator("#preview").evaluate((preview) => Math.max(preview.width, preview.height)),
     ).toBeLessThanOrEqual(960);
+    await page.locator("#code").selectOption("englishUncontracted");
     await page.getByRole("button", { name: "Rotate" }).press("Enter");
     await page.getByRole("button", { name: "Adjust corners" }).press("Space");
     const topLeft = page.getByRole("button", { name: "Top left corner" });
@@ -438,7 +446,7 @@ test("Settings supports keyboard selection, hardware Back, dark mode and locally
   await code.press("Space");
   await page.keyboard.press("Escape");
   await expect(code).toBeFocused();
-  await expect(code).toHaveValue("englishUncontracted");
+  await expect(code).toHaveValue("auto");
   await code.selectOption("russian");
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveClass(/dark/);
@@ -471,7 +479,7 @@ test("Settings supports keyboard selection, hardware Back, dark mode and locally
     await page.evaluate(() =>
       Object.keys(JSON.parse(globalThis.localStorage.getItem("debrailler.reader"))).sort(),
     ),
-  ).toEqual(["code", "language", "reader", "reduce", "theme"]);
+  ).toEqual(["code", "language", "reader", "reduce", "side", "theme"]);
 });
 
 test("motion settings, translations and storage remain usable at 320 px on touch", async ({
@@ -555,7 +563,7 @@ test("leaving settings preserves an unfinished crop, language changes preserve t
   await expect(page.locator("#text")).toHaveText("ab");
   expect(await page.evaluate(() => globalThis.scans[0])).toMatchObject({
     mode: "document",
-    language: "englishUncontracted",
+    language: "auto",
     corners: [
       { x: 0.05, y: 0 },
       { x: 1, y: 0 },
@@ -610,6 +618,7 @@ test("mode switching keeps labels, hint and capture controls stationary even dur
   }
   await page.setViewportSize({ width: 320, height: 820 });
   await importPhoto(page);
+  await page.locator("#code").selectOption("englishUncontracted");
   await page.locator("#scan").click();
   await expect(page.locator("#text")).toHaveText("ab");
   const before = await page.locator("#print").boundingBox();
@@ -643,4 +652,181 @@ test("storage restrictions keep preferences in memory and explain the limitation
   await expect(page.locator("#readiness")).toContainText("Signs reader");
   await page.reload();
   await expect(page.locator("#readiness")).toContainText("Document reader");
+});
+
+test("Auto-detect language uses the resolved table, allows manual correction and names uncertain fallbacks", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => {
+    globalThis.detected = "russian";
+  });
+  await importPhoto(page);
+  await expect(page.locator("#code")).toHaveValue("auto");
+  await page.locator("#scan").click();
+  await expect(page.locator("#detection")).toHaveText("Detected Russian.");
+  await expect(page.locator("#text")).toHaveAttribute("lang", "ru");
+  await expect(page.locator("#text")).toHaveText("аб");
+  await page.locator("#code").selectOption("englishUncontracted");
+  await expect(page.locator("#text")).toHaveText("ab");
+  await expect(page.locator("#text")).toHaveAttribute("lang", "en");
+  await expect(page.locator("#detection")).toBeHidden();
+  await page.locator("#code").selectOption("auto");
+  await expect(page.locator("#text")).toHaveText("аб");
+  await page.locator("#again").click();
+  await page.evaluate(() => {
+    globalThis.detected = null;
+  });
+  await importPhoto(page);
+  await page.locator("#scan").click();
+  await expect(page.locator("#detection")).toContainText(
+    "Couldn’t identify the code. Using English",
+  );
+  await expect(page.locator("#text")).toHaveText("ab");
+  await page.locator("#code").selectOption("russian");
+  await expect(page.locator("#text")).toHaveText("аб");
+  await expect(page.locator("#cells")).toHaveText("⠁⠃");
+  expect(await page.evaluate(() => globalThis.scans.length)).toBe(2);
+});
+
+test("page type follows the document default and per-scan override, never Signs", async ({
+  page,
+}) => {
+  await open(page);
+  await page.locator("#preferences").click();
+  const side = page.getByRole("combobox", { name: "Document page type" });
+  await expect(side).toHaveValue("unknown");
+  await side.selectOption("double");
+  await page.locator("#default-code").selectOption("russian");
+  await expect(page.locator("#fallback-hint")).toContainText("Auto-detect language uses Russian");
+  await page.locator("#back").click();
+  await expect(page.locator("#preferences")).toBeFocused();
+  await page.reload();
+  await importPhoto(page);
+  await expect(page.locator("#page-side")).toHaveValue("double");
+  await page.locator("#page-side").selectOption("single");
+  await page.locator("#code").selectOption("auto");
+  await page.locator("#scan").click();
+  await expect(page.locator("#detection")).toContainText("Using Russian");
+  await expect(page.locator("#page-side")).toBeHidden();
+  await page.locator("#edit").click();
+  await expect(page.locator("#page-side")).toHaveValue("single");
+  await page.getByRole("radio", { name: "Signs" }).check();
+  await expect(page.locator("#page-side")).toBeHidden();
+  await page.locator("#scan").click();
+  await expect(page.locator("#text")).toHaveText("аб");
+  await page.locator("#again").click();
+  await page.getByRole("radio", { name: "Document" }).check();
+  await importPhoto(page);
+  await expect(page.locator("#page-side")).toHaveValue("double");
+  await page.locator("#scan").click();
+  await expect(page.locator("#text")).toHaveText("аб");
+  const scans = await page.evaluate(() => globalThis.scans);
+  expect(scans[0]).toMatchObject({
+    mode: "document",
+    side: "single",
+    language: "auto",
+    fallbackLanguage: "russian",
+  });
+  expect(scans[1].mode).toBe("signs");
+  expect(scans[1].side).toBeUndefined();
+  expect(scans[2]).toMatchObject({ mode: "document", side: "double", language: "russian" });
+});
+
+test("the localized guide preserves a crop and result through Back, Done and Escape", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await open(page);
+  await importPhoto(page);
+  await page.locator("#adjust").click();
+  await page.keyboard.press("Shift+ArrowRight");
+  const trigger = page.locator("#open-guide");
+  await trigger.press("Enter");
+  const guide = page.getByRole("dialog", { name: "Scan guide" });
+  await expect(guide).toBeVisible();
+  await expect(guide.getByRole("button", { name: "Back to reader" })).toBeFocused();
+  await expect(guide.getByRole("listitem")).toHaveCount(4);
+  await expect(guide).toContainText("from the top edge");
+  await expect(guide).toContainText("flash off");
+  const guideText = page.locator("#guide p");
+  const english = await guideText.allTextContents();
+  await expect(guide.locator("img")).toHaveJSProperty("naturalWidth", 600);
+  await check(page);
+  await page.goBack();
+  await expect(trigger).toBeFocused();
+  await expect(page.locator("#position")).toContainText("5% across");
+  await page.locator("#done").click();
+  await page.locator("#scan").click();
+  await expect(page.locator("#text")).toHaveText("ab");
+  await trigger.click();
+  await page.locator("#guide-done").press("Enter");
+  await expect(trigger).toBeFocused();
+  await expect(page.locator("#text")).toHaveText("ab");
+  for (const language of ["ru", "de", "zh"]) {
+    await page.locator("#preferences").click();
+    await page.locator("#language").selectOption(language);
+    await page.locator("#back").click();
+    await trigger.click();
+    await expect(page.locator("#guide-title")).not.toHaveText("Scan guide");
+    for (const [i, paragraph] of english.entries()) {
+      await expect(guideText.nth(i)).not.toHaveText(paragraph);
+    }
+    expect(await page.locator("#guide").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(page.locator("#text")).toHaveText("ab");
+    await expect(page.locator("#cells")).toHaveText("⠁⠃");
+  }
+});
+
+// Read the real rendered pixels across the indicator, avoiding glyphs. Pausing
+// the browser's own transition makes the midpoint deterministic on slow CI.
+async function checkIndicator(page, progress) {
+  const mode = page.locator("#mode");
+  await mode.evaluate((element, ratio) => {
+    const transition = element
+      .getAnimations({ subtree: true })
+      .find((animation) => animation.transitionProperty === "transform");
+    if (!transition) throw new Error("Missing reader switch transition");
+    transition.pause();
+    transition.currentTime = Number(transition.effect.getTiming().duration) * ratio;
+  }, progress);
+  const png = await mode.screenshot();
+  return page.evaluate(async (base64) => {
+    const image = await globalThis.createImageBitmap(
+      new globalThis.Blob([Uint8Array.fromBase64(base64)], { type: "image/png" }),
+    );
+    const context = new globalThis.OffscreenCanvas(image.width, image.height).getContext("2d");
+    context.drawImage(image, 0, 0);
+    return [0.16, 0.5, 0.84].map(
+      (x) => context.getImageData(Math.round(image.width * x), 10, 1, 1).data[0] < 100,
+    );
+  }, png.toString("base64"));
+}
+
+test("the pill moves, the labels stay fixed, and reduced motion skips both transitions", async ({
+  page,
+}) => {
+  await open(page);
+  await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: "light" });
+  const start = await page.locator("#mode span").first().boundingBox();
+  await page.locator("#mode").evaluate((element) => {
+    element.querySelector('[value="signs"]').click();
+    for (const transition of element.getAnimations({ subtree: true })) transition.pause();
+  });
+  expect(await checkIndicator(page, 0)).toEqual([true, false, false]);
+  expect(await checkIndicator(page, 0.19)).toEqual([false, true, false]);
+  expect(await checkIndicator(page, 0.998)).toEqual([false, false, true]);
+  expect(await page.locator("#mode span").first().boundingBox()).toEqual(start);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("[name=reader][value=document]").press("Space");
+  for (const id of ["mode", "art"])
+    expect(
+      await page
+        .locator("#" + id)
+        .evaluate((el) => globalThis.getComputedStyle(el, "::after").transitionDuration),
+    ).toBe("0s");
 });

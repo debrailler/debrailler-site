@@ -29,6 +29,13 @@
       <a class="brand" href="../" aria-label="Debrailler home"
         ><img src="../assets/icons/BrailleD.png" alt="" width="40" height="40" />Debrailler</a
       >
+      <button id="open-guide" aria-haspopup="dialog" aria-controls="guide">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 6c-3-2-6.5-2.5-10-1v14c3.5-1.5 7-1 10 1 3-2 6.5-2.5 10-1V5c-3.5-1.5-7-1-10 1Zm0 0v14M5.3 9h3.2m-3.2 3.5h3.2"
+          /></svg
+        ><span>Scan guide</span>
+      </button>
       <button id="install" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="4" />
@@ -129,7 +136,7 @@
           </div>
         </div>
         <p id="hint">
-          <span>Frame the whole embossed page. Light from one side helps the dots stand out.</span
+          <span>Frame the whole page. Aim a lamp from the top edge and keep the flash off.</span
           ><span>Move close to the sign or packaging. Keep the whole line of dots in focus.</span>
         </p>
         <div id="actions">
@@ -154,8 +161,23 @@
             <button id="live" hidden>Open live camera</button>
           </div>
           <div id="translation" hidden>
+            <div id="page-type" hidden>
+              <label for="page-side">Page type</label>
+              <span class="picker"
+                ><select id="page-side">
+                  <option value="unknown">Not set</option>
+                  <option value="single">Single-sided</option>
+                  <option value="double">Double-sided</option>
+                </select></span
+              >
+            </div>
             <label for="code">Braille code</label>
-            <span class="picker"><select id="code"></select></span>
+            <span class="picker"
+              ><select id="code" aria-describedby="detection">
+                <option value="auto">Auto-detect language</option>
+              </select></span
+            >
+            <p id="detection" role="status" aria-atomic="true" hidden></p>
             <button class="primary" id="scan" aria-describedby="readiness">Translate page</button>
           </div>
           <button id="suggest" hidden></button>
@@ -223,6 +245,52 @@
       <p>Photos stay on this device. No account needed.</p>
       <a href="./notices/">Licenses</a>
     </footer>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <div class="settings-bar">
+        <button type="button" id="close-guide" aria-label="Back to reader" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <h2 id="guide-title">Scan guide</h2>
+      </div>
+      <img src="./ui/guide.svg" alt="" width="600" height="266" />
+      <ol role="list">
+        <li>
+          <h3>Set up the page</h3>
+          <p>
+            Lay the page flat on a dark surface. Aim a lamp from the top edge so the raised dots cast small shadows. Keep the
+            phone flash off.
+          </p>
+        </li>
+        <li>
+          <h3>Frame all four corners</h3>
+          <p>
+            Choose Document and hold the phone parallel to the page. Take or import a photo. Rotate it upright, then use Adjust
+            corners if the edges look skewed.
+          </p>
+          <p>
+            For dots on both sides of a sheet, choose Double-sided. Only the side facing the camera is read. If you’re unsure,
+            leave the page type unset.
+          </p>
+        </li>
+        <li>
+          <h3>Scan a sign or package</h3>
+          <p>
+            Choose Signs. Face the dots straight on and move close enough to see them clearly. Keep the entire line in the
+            frame.
+          </p>
+        </li>
+        <li>
+          <h3>Check the translation</h3>
+          <p>
+            Auto-detect language tries to identify the Braille code. Short labels can be ambiguous. Check which code was used or
+            choose another to translate the same cells again.
+          </p>
+          <p>Open Raw Braille to compare the cells. You can copy the text or the Braille separately.</p>
+        </li>
+      </ol>
+      <p id="guide-offline">Before going offline, download the readers you need in Settings. Photos stay on this device.</p>
+      <button type="button" id="guide-done" class="primary">Done</button>
+    </dialog>
     <dialog id="settings" aria-labelledby="settings-title">
       <div class="settings-bar">
         <button type="button" id="back" aria-label="Back to reader" autofocus>
@@ -240,8 +308,21 @@
             <option value="signs">Signs</option>
           </select></span
         >
+        <label for="default-side">Document page type</label>
+        <span class="picker"
+          ><select id="default-side">
+            <option value="unknown">Not set</option>
+            <option value="single">Single-sided</option>
+            <option value="double">Double-sided</option>
+          </select></span
+        >
         <label for="default-code">Default Braille code</label>
-        <span class="picker"><select id="default-code"></select></span>
+        <span class="picker"
+          ><select id="default-code" aria-describedby="fallback-hint">
+            <option value="auto">Auto-detect language</option>
+          </select></span
+        >
+        <p id="fallback-hint"></p>
         <p>Changing the code on a result applies only to that scan.</p>
       </section>
       <section aria-labelledby="display-title">

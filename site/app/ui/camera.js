@@ -34,7 +34,7 @@ export function setupCamera(onPhoto, onFailure) {
       for (let i = 0; i < pixels.length; i += 4) total += pixels[i] + pixels[i + 1] + pixels[i + 2];
       const level = total / (3 * sample.width * sample.height);
       let message = tip;
-      if (level < 36) message = t("It’s dark. Add light from one side.");
+      if (level < 36) message = t("It’s dark. Add light from the top edge and keep the flash off.");
       if (level > 247) message = t("Try moving the light to reduce glare.");
       if (guidance.textContent !== message) guidance.textContent = message;
     }, 1200);
@@ -101,7 +101,7 @@ export function setupCamera(onPhoto, onFailure) {
       if (id === attempt) light.setAttribute("aria-pressed", String(torch));
     } catch {
       if (id === attempt)
-        guidance.textContent = t("The light is unavailable. Try more light from one side.");
+        guidance.textContent = t("Flashlight unavailable. Use a lamp at the top edge instead.");
     }
   });
 

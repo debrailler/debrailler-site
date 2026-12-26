@@ -22,7 +22,8 @@ const browserCode =
   languages[0];
 const defaults = {
   reader: saved.reader === "signs" ? "signs" : "document",
-  code: languages.some(({ id }) => id === saved.code) ? saved.code : browserCode.id,
+  code: languages.some(({ id }) => id === saved.code) ? saved.code : "auto",
+  side: ["single", "double"].includes(saved.side) ? saved.side : "unknown",
   theme: root.dataset.theme || "system",
   reduce: root.classList.contains("reduce-motion"),
   language: ["en", "de", "ru", "zh"].includes(saved.language) ? saved.language : "system",
@@ -37,10 +38,22 @@ function persist() {
   }
 }
 
+// Keep the fallback fixed for the life of a scan, even if Settings changes.
+export let fallbackLanguage;
 export function applyDefaults(keepReader = false) {
   if (!keepReader)
     document.querySelector('input[name=reader][value="' + defaults.reader + '"]').checked = true;
   el("code").value = defaults.code;
+  el("page-side").value = defaults.side;
+  fallbackLanguage = defaults.code === "auto" ? browserCode.id : defaults.code;
+}
+
+function explainFallback() {
+  const fallback = languages.find(({ id }) => id === defaults.code) || browserCode;
+  el("fallback-hint").textContent = t(
+    "Auto-detect language uses {code} when the text is too short or unclear.",
+    { code: t(fallback.label) },
+  );
 }
 
 export function megabytes(bytes) {
@@ -93,6 +106,8 @@ export async function refreshStorage(locked, origin) {
 export function setupSettings({ hasPhoto, onDefaults, onLanguage, manage }) {
   const reader = el("default-reader");
   const code = el("default-code");
+  const side = el("default-side");
+  side.value = defaults.side;
   const language = el("language");
   const motion = el("reduce");
   reader.value = defaults.reader;
@@ -105,16 +120,20 @@ export function setupSettings({ hasPhoto, onDefaults, onLanguage, manage }) {
   }
   code.value = defaults.code;
   setLanguage(defaults.language);
+  explainFallback();
   applyDefaults();
 
   dialog.addEventListener("change", ({ target }) => {
-    if (target === reader || target === code) {
+    if (target === reader || target === code || target === side) {
       defaults.reader = reader.value;
       defaults.code = code.value;
+      defaults.side = side.value;
+      explainFallback();
       onDefaults(target === reader);
     } else if (target === language) {
       defaults.language = language.value;
       setLanguage(defaults.language);
+      explainFallback();
       onLanguage();
       refreshStorage(hasPhoto());
     } else if (target === motion) {
@@ -135,31 +154,40 @@ export function setupSettings({ hasPhoto, onDefaults, onLanguage, manage }) {
     });
   }
 
+  setupPanel(dialog, el("preferences"), [el("back")], () => {
+    el("storage-error").textContent = "";
+    refreshStorage(hasPhoto());
+  });
+  setupPanel(el("guide"), el("open-guide"), [el("close-guide"), el("guide-done")]);
+}
+
+// Back, gesture navigation and Escape must leave the current scan intact.
+function setupPanel(panel, trigger, backButtons, onOpen) {
+  const hash = "#" + panel.id;
   function sync() {
-    if (location.hash === "#settings") {
-      if (dialog.open) return;
-      dialog.showModal();
-      dialog.scrollTop = 0;
-      el("storage-error").textContent = "";
-      refreshStorage(hasPhoto());
-    } else if (dialog.open) {
-      dialog.close();
-      el("preferences").focus({ preventScroll: true });
+    if (location.hash === hash) {
+      if (panel.open) return;
+      panel.showModal();
+      panel.scrollTop = 0;
+      onOpen?.();
+    } else if (panel.open) {
+      panel.close();
+      trigger.focus({ preventScroll: true });
     }
   }
   function back() {
-    if (history.state?.readerSettings) history.back();
+    if (history.state?.readerPanel === panel.id) history.back();
     else {
       history.replaceState(null, "", location.pathname + location.search);
       sync();
     }
   }
-  el("preferences").addEventListener("click", () => {
-    history.pushState({ readerSettings: true }, "", "#settings");
+  trigger.addEventListener("click", () => {
+    history.pushState({ readerPanel: panel.id }, "", hash);
     sync();
   });
-  el("back").addEventListener("click", back);
-  dialog.addEventListener("cancel", (event) => {
+  for (const button of backButtons) button.addEventListener("click", back);
+  panel.addEventListener("cancel", (event) => {
     event.preventDefault();
     back();
   });
