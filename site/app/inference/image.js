@@ -126,27 +126,46 @@ export function rectify(source, corners) {
   const ay = b.y * (1 + u) - a.y,
     by = d.y * (1 + v) - a.y;
   const data = new Uint8ClampedArray(width * height * 4);
+  const wMax = w - 1;
+  const hMax = h - 1;
+  const stride = 4 * w;
   for (let y = 0; y < height; y++) {
     const j = (y + 0.5) / height;
+    const bxj = bx * j + a.x;
+    const byj = by * j + a.y;
+    const jv = j * v + 1;
+    let target = 4 * y * width;
     for (let x = 0; x < width; x++) {
       const i = (x + 0.5) / width;
-      const div = i * u + j * v + 1;
-      const px = Math.max(0, Math.min(w - 1, (ax * i + bx * j + a.x) / div - 0.5));
-      const py = Math.max(0, Math.min(h - 1, (ay * i + by * j + a.y) / div - 0.5));
-      const left = Math.floor(px),
-        top = Math.floor(py);
-      const xr = px - left,
-        yr = py - top;
-      const p = 4 * (top * w + left),
-        q = p + (left < w - 1 ? 4 : 0),
-        down = top < h - 1 ? 4 * w : 0;
-      const target = 4 * (y * width + x);
-      for (let k = 0; k < 3; k++) {
-        data[target + k] =
-          (1 - yr) * ((1 - xr) * pixels[p + k] + xr * pixels[q + k]) +
-          yr * ((1 - xr) * pixels[p + down + k] + xr * pixels[q + down + k]);
-      }
+      const invDiv = 1 / (i * u + jv);
+      let px = (ax * i + bxj) * invDiv - 0.5;
+      let py = (ay * i + byj) * invDiv - 0.5;
+      if (px < 0) px = 0;
+      else if (px > wMax) px = wMax;
+      if (py < 0) py = 0;
+      else if (py > hMax) py = hMax;
+      const left = px | 0;
+      const top = py | 0;
+      const xr = px - left;
+      const yr = py - top;
+      const iy = 1 - yr;
+      const ix = 1 - xr;
+      const w00 = iy * ix;
+      const w01 = iy * xr;
+      const w10 = yr * ix;
+      const w11 = yr * xr;
+      const p = 4 * (top * w + left);
+      const q = left < wMax ? p + 4 : p;
+      const down = top < hMax ? stride : 0;
+      const pd = p + down;
+      const qd = q + down;
+      data[target] = w00 * pixels[p] + w01 * pixels[q] + w10 * pixels[pd] + w11 * pixels[qd];
+      data[target + 1] =
+        w00 * pixels[p + 1] + w01 * pixels[q + 1] + w10 * pixels[pd + 1] + w11 * pixels[qd + 1];
+      data[target + 2] =
+        w00 * pixels[p + 2] + w01 * pixels[q + 2] + w10 * pixels[pd + 2] + w11 * pixels[qd + 2];
       data[target + 3] = 255;
+      target += 4;
     }
   }
   return { width, height, data };

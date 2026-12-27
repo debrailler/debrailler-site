@@ -15,6 +15,10 @@ const readers = {
   document: [...runtime, ...common, ...documentDecoder, "printed.onnx"],
   signs: [...runtime, ...common, "stage1.onnx", "factorized.onnx", "hybrid.onnx"],
 };
+const fp16 = {
+  document: ["printed.fp16.onnx"],
+  signs: ["stage1.fp16.onnx", "factorized.fp16.onnx", "hybrid.fp16.onnx"],
+};
 const types = {
   ".wasm": "application/wasm",
   ".mjs": "text/javascript",
@@ -76,13 +80,18 @@ export async function buildOffline(app = resolve("site/app")) {
   const output = join(app, "generated/offline");
   const files = {};
   const inputs = new Map();
-  for (const key of new Set([...Object.values(readers).flat(), ...gpu, ...jspi])) {
+  for (const key of new Set([
+    ...Object.values(readers).flat(),
+    ...Object.values(fp16).flat(),
+    ...gpu,
+    ...jspi,
+  ])) {
     const decoder = [...common, ...documentDecoder].includes(key);
     const path = join(app, "generated", decoder ? "decoder" : "inference", key);
     inputs.set(key, path);
     files[key] = await describe(path, key);
   }
-  const contents = { readers, gpu, jspi, files };
+  const contents = { readers, fp16, gpu, jspi, files };
   const version = hash(JSON.stringify(contents));
   const folder = "generated/offline/packs/" + version;
   const manifest = { version, ...contents };

@@ -23,7 +23,13 @@ test("the pack is immutable, deterministic and separate from the shell", async (
   assert.equal(manifest.files["printed.onnx"].chunks.length, 3);
   assert.equal(new Set([...manifest.gpu, ...manifest.jspi]).size, 6);
   assert.ok(manifest.jspi.every((f) => f.includes("jspi")));
-  assert.equal(Object.keys(manifest.files).filter((f) => f.endsWith(".onnx")).length, 4);
+  assert.equal(Object.keys(manifest.files).filter((f) => f.endsWith(".onnx")).length, 8);
+  assert.deepEqual(manifest.fp16.document, ["printed.fp16.onnx"]);
+  assert.deepEqual(manifest.fp16.signs, [
+    "stage1.fp16.onnx",
+    "factorized.fp16.onnx",
+    "hybrid.fp16.onnx",
+  ]);
   const changed = join(app, "generated/inference/ort.jspi.min.mjs");
   const original = await readFile(changed);
   await writeFile(changed, "changed JSPI module");

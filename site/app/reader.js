@@ -77,6 +77,91 @@ export async function suggestCode(cells, language) {
   return decode("suggest", cells, language);
 }
 
+// Pre-warm a disposable translation worker during inference so compiling
+// louis.wasm and loading the selected table overlaps with model execution.
+// Always terminate on completion, error or abort so no worker lingers and
+// sibling-tab table evictions recover immediately on a fresh realm.
+function createWarmTranslator(language, urls, signal) {
+  let worker;
+  let ready;
+  let warmDone = false;
+  let failed = false;
+  let cancel;
+  let timeout;
+  const close = () => {
+    clearTimeout(timeout);
+    if (cancel) signal?.removeEventListener("abort", cancel);
+    cancel = undefined;
+    if (worker) {
+      worker.onmessage = worker.onerror = worker.onmessageerror = null;
+      worker.terminate();
+      worker = undefined;
+    }
+  };
+  return {
+    start() {
+      if (worker || failed || signal?.aborted) return;
+      try {
+        worker = new Worker(new URL("./translation-worker.js", import.meta.url), {
+          type: "module",
+        });
+      } catch {
+        failed = true;
+        return;
+      }
+      ready = new Promise((resolve) => {
+        const fail = () => {
+          failed = true;
+          close();
+          resolve(false);
+        };
+        cancel = () => {
+          failed = true;
+          close();
+          resolve(false);
+        };
+        signal?.addEventListener("abort", cancel, { once: true });
+        timeout = setTimeout(fail, 60_000);
+        worker.onerror = worker.onmessageerror = fail;
+        worker.onmessage = ({ data }) => {
+          clearTimeout(timeout);
+          if (data?.warmed) {
+            warmDone = true;
+            resolve(true);
+          } else fail();
+        };
+        worker.postMessage({ action: "warm", language, urls });
+      });
+    },
+    async translate(cells) {
+      if (ready && !warmDone && !failed) await ready;
+      signal?.throwIfAborted();
+      if (!worker || failed || !warmDone) return decode("translate", cells, language);
+      const activeWorker = worker;
+      let abortCancel;
+      let timer;
+      try {
+        return await new Promise((resolve, reject) => {
+          abortCancel = () => reject(signal?.reason || new DOMException("Cancelled", "AbortError"));
+          translations.add(abortCancel);
+          signal?.addEventListener("abort", abortCancel, { once: true });
+          const fail = () => reject(new Error("Translation unavailable."));
+          timer = setTimeout(fail, 60_000);
+          activeWorker.onerror = activeWorker.onmessageerror = fail;
+          activeWorker.onmessage = ({ data }) => (data.error ? fail() : resolve(data.value));
+          activeWorker.postMessage({ action: "translate", cells, language, urls });
+        });
+      } finally {
+        translations.delete(abortCancel);
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", abortCancel);
+        close();
+      }
+    },
+    close,
+  };
+}
+
 export async function recognize(reader, file, options = {}) {
   const { signal, onProgress, language = defaultLanguage, backend = "auto" } = options;
   signal?.throwIfAborted();
@@ -92,37 +177,50 @@ export async function recognize(reader, file, options = {}) {
   async function scan(urls) {
     active.throwIfAborted();
     current = { reader, urls };
-    const {
-      cells,
-      backend: used,
-      side,
-      quarterTurns,
-      orientationRetried,
-      timings,
-    } = await engine.recognize(reader, file, { ...options, signal: active, urls });
-    active.throwIfAborted();
-    if (!/[\u2801-\u28ff]/u.test(cells))
-      throw new Error("No Braille found. Check the framing and lighting, then try again.");
+    const translator = createWarmTranslator(language, urls, active);
+    try {
+      const {
+        cells,
+        backend: used,
+        side,
+        quarterTurns,
+        orientationRetried,
+        timings,
+      } = await engine.recognize(reader, file, {
+        ...options,
+        signal: active,
+        urls,
+        onProgress(progress) {
+          if (progress?.phase === "inference") translator.start();
+          onProgress?.(progress);
+        },
+      });
+      active.throwIfAborted();
+      if (!/[\u2801-\u28ff]/u.test(cells))
+        throw new Error("No Braille found. Check the framing and lighting, then try again.");
 
-    onProgress?.({ phase: "translate", loaded: 0, total: 1 });
-    const translationStart = performance.now();
-    // Even if the table cannot translate the page, the user can inspect
-    // raw cells, copy them, or try a different code without another scan.
-    const translation = await translateResult(cells, language).catch(() => ({
-      text: "",
-      language,
-    }));
-    active.throwIfAborted();
-    const end = performance.now();
-    return {
-      cells,
-      ...translation,
-      backend: used,
-      side,
-      quarterTurns,
-      orientationRetried,
-      timings: { ...timings, translationMs: end - translationStart, totalMs: end - start },
-    };
+      onProgress?.({ phase: "translate", loaded: 0, total: 1 });
+      const translationStart = performance.now();
+      // Even if the table cannot translate the page, the user can inspect
+      // raw cells, copy them, or try a different code without another scan.
+      const translation = await translator
+        .translate(cells)
+        .then((text) => ({ text, language }))
+        .catch(() => ({ text: "", language }));
+      active.throwIfAborted();
+      const end = performance.now();
+      return {
+        cells,
+        ...translation,
+        backend: used,
+        side,
+        quarterTurns,
+        orientationRetried,
+        timings: { ...timings, translationMs: end - translationStart, totalMs: end - start },
+      };
+    } finally {
+      translator.close();
+    }
   }
 
   try {
