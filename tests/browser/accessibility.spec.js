@@ -143,6 +143,8 @@ for (const prefix of ["", "debrailler-site/"]) {
       .press("Enter");
     await expect(page).toHaveURL(root);
     await page.waitForLoadState();
+    // The return trip to the homepage can start lazy image requests after load.
+    await page.unrouteAll({ behavior: "wait" });
     expect(unexpected).toEqual([]);
   });
 }
