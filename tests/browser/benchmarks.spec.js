@@ -171,21 +171,26 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   const ruPanel = callout.locator("#example-ru");
   const enPanel = callout.locator("#example-en");
 
-  await expect(ruTab).toHaveAttribute("aria-selected", "true");
-  await expect(enTab).toHaveAttribute("aria-selected", "false");
-  await expect(ruPanel).toBeVisible();
-  await expect(enPanel).toBeHidden();
+  await expect(callout.getByRole("tab")).toHaveText([
+    "English · clipped corner",
+    "Russian · full page",
+  ]);
+  await expect(enTab).toHaveAttribute("aria-selected", "true");
+  await expect(ruTab).toHaveAttribute("aria-selected", "false");
+  await expect(enPanel).toBeVisible();
+  await expect(ruPanel).toBeHidden();
+  await expect(enPanel).toHaveAccessibleName("English · clipped corner");
+  await expect(enPanel).toContainText("confirmed the suggested outline without moving any corners");
 
   // Check print accuracy against each page's edit counts, including the refused read.
   for (const [panel, total, edits] of [
+    [enPanel, 624, [1, 1, 127]],
     [ruPanel, 800, [0, 0, null]],
-    [enPanel, 624, [4, 1, 127]],
   ]) {
     for (const [index, count] of edits.entries()) {
       const cell = panel.locator("tbody tr").nth(index).locator("td").first();
       if (count === null) {
         await expect(cell.locator(".rate")).toHaveText("0%");
-        await expect(cell.getByRole("img")).toHaveAccessibleName(/failed/i);
       } else {
         const percent = ((100 * (total - count)) / total).toFixed(1);
         await expect(cell.locator(".rate")).toHaveText(percent + "%");
@@ -193,6 +198,36 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
       }
     }
   }
+
+  const enTable = enPanel.locator("table.mini-scores");
+  await expect(enTable.locator("tbody tr")).toHaveCount(3);
+  await expect(enTable.locator("tbody tr.ours")).toHaveCount(1);
+
+  const enRow0 = enTable.locator("tbody tr").nth(0);
+  await expect(enRow0.locator(".reader-name")).toHaveText("Debrailler v4 (ours)");
+  await expect(enRow0.locator(".reader-spec")).toHaveText("7.83M · rectified");
+  await expect(enRow0.locator("td").nth(1)).toHaveClass(/higher/);
+  await expect(enRow0.locator("td").nth(1).locator(".rate")).toHaveText("< 1 s");
+  await expect(enRow0.locator("td").nth(1).locator(".count")).toHaveText("13 tiles");
+  await expect(enRow0.locator(".runs-title")).toHaveText("Offline in browser");
+  await expect(enRow0.locator("td").nth(1).locator(".check")).toHaveCount(1);
+
+  const enRow1 = enTable.locator("tbody tr").nth(1);
+  for (const row of [enRow0, enRow1]) {
+    const accuracy = row.locator("td").first();
+    await expect(accuracy).toHaveClass(/tied/);
+    await expect(accuracy.locator(".dash")).toHaveAccessibleName("Tied accuracy in this example");
+  }
+  await expect(enRow1.locator("td").nth(1).locator(".rate")).toHaveText("> 7 min");
+
+  const enRow2 = enTable.locator("tbody tr").nth(2);
+  await expect(enRow2.locator("td").nth(1).locator(".rate")).toHaveText("> 13 min");
+
+  await ruTab.click();
+  await expect(ruTab).toHaveAttribute("aria-selected", "true");
+  await expect(enTab).toHaveAttribute("aria-selected", "false");
+  await expect(ruPanel).toBeVisible();
+  await expect(enPanel).toBeHidden();
 
   // Russian full page with the suggested corners accepted before Translate.
   const ruTable = ruPanel.locator("table.mini-scores");
@@ -218,41 +253,8 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
 
   const ruRow2 = ruTable.locator("tbody tr").nth(2);
   await expect(ruRow2.locator("td").nth(0)).toHaveClass(/fail/);
-  await expect(ruRow2.locator("td").nth(0).locator(".cross")).toHaveCount(1);
+  await expect(ruRow2.locator("td").nth(0).locator(".cross")).toHaveAccessibleName(/failed/i);
   await expect(ruRow2.locator("td").nth(1).locator(".rate")).toHaveText("> 2 min");
-
-  // Switch to Tab 2: English partial page (unrectified)
-  await enTab.click();
-  await expect(enTab).toHaveAttribute("aria-selected", "true");
-  await expect(ruTab).toHaveAttribute("aria-selected", "false");
-  await expect(enPanel).toBeVisible();
-  await expect(ruPanel).toBeHidden();
-
-  const enTable = enPanel.locator("table.mini-scores");
-  await expect(enTable.locator("tbody tr")).toHaveCount(3);
-  await expect(enTable.locator("tbody tr.ours")).toHaveCount(1);
-
-  const enRow0 = enTable.locator("tbody tr").nth(0);
-  await expect(enRow0.locator(".reader-name")).toHaveText("Debrailler v4 (ours)");
-  await expect(enRow0.locator(".reader-spec")).toContainText("unrectified");
-  await expect(enRow0.locator("td").nth(1)).toHaveClass(/higher/);
-  await expect(enRow0.locator("td").nth(1).locator(".rate")).toHaveText("< 1 s");
-  await expect(enRow0.locator("td").nth(1).locator(".count")).toHaveText("22 tiles");
-  await expect(enRow0.locator(".runs-title")).toHaveText("Offline in browser");
-  await expect(enRow0.locator("td").nth(1).locator(".check")).toHaveCount(1);
-
-  const enRow1 = enTable.locator("tbody tr").nth(1);
-  await expect(enRow1.locator("td").nth(0)).toHaveClass(/higher/);
-  await expect(enRow1.locator("td").nth(0).locator(".check")).toHaveCount(1);
-  await expect(enRow1.locator("td").nth(1).locator(".rate")).toHaveText("> 7 min");
-
-  const enRow2 = enTable.locator("tbody tr").nth(2);
-  await expect(enRow2.locator("td").nth(1).locator(".rate")).toHaveText("> 13 min");
-
-  // Keyboard navigation returns to Tab 1
-  await enTab.press("ArrowLeft");
-  await expect(ruTab).toHaveAttribute("aria-selected", "true");
-  await expect(ruPanel).toBeVisible();
 
   const methods = callout.locator('a[href$="/CHATGPT_COMPARISON.md"]');
   await expect(methods).toHaveAccessibleName(/\S/);
@@ -261,7 +263,7 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
     "https://github.com/debrailler/debrailler-research/blob/main/docs/CHATGPT_COMPARISON.md",
   );
   await expect(methods).toBeVisible();
-  await ruTab.press("ArrowRight");
+  await ruTab.press("ArrowLeft");
   await expect(enTab).toHaveAttribute("aria-selected", "true");
   await expect(methods).toBeVisible();
   await page.keyboard.press("Tab");
@@ -272,14 +274,26 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   // Switching tabs keeps both the table top position and callout height completely stable
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await ruTab.click();
+    await enTab.press("End");
+    await expect(ruTab).toBeFocused();
+    await expect(ruPanel).toBeVisible();
+    await expect(ruTab).toHaveAttribute("tabindex", "0");
+    await expect(enTab).toHaveAttribute("tabindex", "-1");
     const ruTableBox = await ruTable.boundingBox();
     const ruCalloutBox = await callout.boundingBox();
-    await enTab.click();
+    await ruTab.press("Home");
+    await expect(enTab).toBeFocused();
+    await expect(enPanel).toBeVisible();
+    await expect(enTab).toHaveAttribute("tabindex", "0");
+    await expect(ruTab).toHaveAttribute("tabindex", "-1");
     const enTableBox = await enTable.boundingBox();
     const enCalloutBox = await callout.boundingBox();
     expect(Math.abs(enTableBox.y - ruTableBox.y)).toBeLessThan(1);
     expect(Math.abs(enCalloutBox.height - ruCalloutBox.height)).toBeLessThan(1);
+    await enTab.press("ArrowRight");
+    await expect(ruTab).toBeFocused();
+    await ruTab.press("ArrowRight");
+    await expect(enTab).toBeFocused();
   }
 });
 
@@ -290,7 +304,8 @@ test("both ChatGPT comparison examples remain visible without JavaScript", async
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto(baseURL);
   await expect(page.locator("#chatgpt-example .callout-controls")).toBeHidden();
-  await expect(page.locator("#example-ru")).toBeVisible();
+  await expect(page.locator("#chatgpt-example .callout-panel").first()).toHaveId("example-en");
   await expect(page.locator("#example-en")).toBeVisible();
+  await expect(page.locator("#example-ru")).toBeVisible();
   await page.close();
 });

@@ -51,7 +51,7 @@ test("the homepage offers both readers, local scanning and optional offline setu
     /warmed up.*offline in the browser.*RTX 5080/s,
   );
   await expect(page.locator(".callout-intro + .callout-note")).toContainText(
-    "medians of five runs per page, from tapping Translate to seeing text. First scans took about 1.5 s.",
+    "medians of five warm runs per page, from tapping Translate to seeing text. The first scan took 1.30 s for English and 1.50 s for Russian.",
   );
   expect(await page.content()).not.toMatch(
     /apps\.apple\.com|App Store|preview only|download for iPhone|data-app-store-url/i,

@@ -1033,31 +1033,111 @@ Hello, world!</textarea>
           </div>
           <p class="callout-intro">
             With the reader warmed up, Debrailler v4 read each page offline in the browser in under a second on an RTX 5080.
-            ChatGPT with Python took minutes, matched Debrailler’s print accuracy in Russian and needed three fewer edits in
-            English.
+            ChatGPT with Python took minutes and matched Debrailler’s print accuracy on both pages.
           </p>
           <p class="callout-note">
-            Debrailler times are medians of five runs per page, from tapping Translate to seeing text. First scans took about
-            1.5 s.
+            Debrailler times are medians of five warm runs per page, from tapping Translate to seeing text. The first scan took
+            1.30 s for English and 1.50 s for Russian.
           </p>
           <div class="callout-controls" hidden>
             <div class="callout-tabs" role="tablist" aria-label="Single-page comparison examples">
-              <button type="button" role="tab" id="tab-example-ru" aria-selected="true" aria-controls="example-ru">
-                Russian · full page
+              <button type="button" role="tab" id="tab-example-en" aria-selected="true" aria-controls="example-en">
+                English · clipped corner
               </button>
               <button
                 type="button"
                 role="tab"
-                id="tab-example-en"
+                id="tab-example-ru"
                 aria-selected="false"
-                aria-controls="example-en"
+                aria-controls="example-ru"
                 tabindex="-1"
               >
-                English · partial page
+                Russian · full page
               </button>
             </div>
           </div>
           <div class="callout-panels">
+            <div class="callout-panel" role="group" tabindex="0" id="example-en" aria-labelledby="tab-example-en">
+              <p class="example-context">
+                23 hand-embossed lines, 644 Braille characters including line breaks, 624 print characters. The bottom left
+                corner was out of frame. We confirmed the suggested outline without moving any corners.
+              </p>
+              <table class="mini-scores" role="table" aria-labelledby="tab-example-en">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" id="llm-en-system" class="col-system" scope="col">System</th>
+                    <th role="columnheader" id="llm-en-accuracy" class="col-accuracy num" scope="col">
+                      Print accuracy&nbsp;<span aria-hidden="true">↑</span>
+                    </th>
+                    <th role="columnheader" id="llm-en-time" class="col-time num" scope="col">
+                      Time <span aria-hidden="true">↓</span>
+                    </th>
+                    <th role="columnheader" id="llm-en-runs" class="col-runs" scope="col">Where it runs</th>
+                  </tr>
+                </thead>
+                <tbody role="rowgroup">
+                  <tr role="row" class="ours">
+                    <th role="rowheader" id="llm-en-row-1" scope="row" headers="llm-en-system">
+                      <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
+                      <span class="reader-spec">7.83M · rectified</span>
+                    </th>
+                    <td role="cell" headers="llm-en-row-1 llm-en-accuracy" class="num tied">
+                      <span class="rate"
+                        ><span role="img" class="dash" aria-label="Tied accuracy in this example"></span>99.8%</span
+                      >
+                      <span class="count">1 / 624 edit*</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-1 llm-en-time" class="num higher">
+                      <span class="rate"
+                        ><span role="img" class="check" aria-label="Faster time in this example"></span>&lt; 1 s</span
+                      >
+                      <span class="count">13 tiles</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-1 llm-en-runs" class="runs">
+                      <span class="runs-title">Offline in browser</span>
+                    </td>
+                  </tr>
+                  <tr role="row">
+                    <th role="rowheader" id="llm-en-row-2" scope="row" headers="llm-en-system">
+                      <span class="reader-name">ChatGPT</span>
+                      <span class="reader-spec">Python crop &amp; zoom</span>
+                    </th>
+                    <td role="cell" headers="llm-en-row-2 llm-en-accuracy" class="num tied">
+                      <span class="rate"
+                        ><span role="img" class="dash" aria-label="Tied accuracy in this example"></span>99.8%</span
+                      >
+                      <span class="count">1 / 624 edit*</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-2 llm-en-time" class="num">
+                      <span class="rate">&gt; 7 min</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-2 llm-en-runs" class="runs">
+                      <span class="runs-title">Cloud + sandbox</span>
+                    </td>
+                  </tr>
+                  <tr role="row">
+                    <th role="rowheader" id="llm-en-row-3" scope="row" headers="llm-en-system">
+                      <span class="reader-name">ChatGPT</span>
+                      <span class="reader-spec">Vision only</span>
+                    </th>
+                    <td role="cell" headers="llm-en-row-3 llm-en-accuracy" class="num">
+                      <span class="rate">79.6%</span>
+                      <span class="count">127 / 624 edits</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-3 llm-en-time" class="num">
+                      <span class="rate">&gt; 13 min</span>
+                    </td>
+                    <td role="cell" headers="llm-en-row-3 llm-en-runs" class="runs">
+                      <span class="runs-title">Cloud</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="callout-note">
+                *Debrailler missed a comma. ChatGPT with Python read every cell correctly but printed ⠦ as a question mark
+                instead of an opening quote. We translated the vision-only output with the same Liblouis table.
+              </p>
+            </div>
             <div class="callout-panel" role="group" tabindex="0" id="example-ru" aria-labelledby="tab-example-ru">
               <p class="example-context">
                 27 lines, 687 Braille cells, 800 print characters. We accepted the corners Debrailler detected during photo
@@ -1137,84 +1217,6 @@ Hello, world!</textarea>
               <p class="callout-note">
                 *Debrailler and ChatGPT with Python matched all 27 lines after we accounted for spaces Liblouis adds after
                 commas.
-              </p>
-            </div>
-            <div class="callout-panel" role="group" tabindex="0" id="example-en" aria-labelledby="tab-example-en">
-              <p class="example-context">
-                23 hand-embossed lines, 644 Braille cells, 624 print characters. One corner was clipped.
-              </p>
-              <table class="mini-scores" role="table" aria-labelledby="tab-example-en">
-                <thead role="rowgroup">
-                  <tr role="row">
-                    <th role="columnheader" id="llm-en-system" class="col-system" scope="col">System</th>
-                    <th role="columnheader" id="llm-en-accuracy" class="col-accuracy num" scope="col">
-                      Print accuracy&nbsp;<span aria-hidden="true">↑</span>
-                    </th>
-                    <th role="columnheader" id="llm-en-time" class="col-time num" scope="col">
-                      Time <span aria-hidden="true">↓</span>
-                    </th>
-                    <th role="columnheader" id="llm-en-runs" class="col-runs" scope="col">Where it runs</th>
-                  </tr>
-                </thead>
-                <tbody role="rowgroup">
-                  <tr role="row" class="ours">
-                    <th role="rowheader" id="llm-en-row-1" scope="row" headers="llm-en-system">
-                      <span class="reader-name">Debrailler v4 <span class="ours-tag">(ours)</span></span>
-                      <span class="reader-spec">7.83M · unrectified</span>
-                    </th>
-                    <td role="cell" headers="llm-en-row-1 llm-en-accuracy" class="num">
-                      <span class="rate">99.4%</span>
-                      <span class="count">4 / 624 edits</span>
-                    </td>
-                    <td role="cell" headers="llm-en-row-1 llm-en-time" class="num higher">
-                      <span class="rate"
-                        ><span role="img" class="check" aria-label="Faster time in this example"></span>&lt; 1 s</span
-                      >
-                      <span class="count">22 tiles</span>
-                    </td>
-                    <td role="cell" headers="llm-en-row-1 llm-en-runs" class="runs">
-                      <span class="runs-title">Offline in browser</span>
-                    </td>
-                  </tr>
-                  <tr role="row">
-                    <th role="rowheader" id="llm-en-row-2" scope="row" headers="llm-en-system">
-                      <span class="reader-name">ChatGPT</span>
-                      <span class="reader-spec">Python crop &amp; zoom</span>
-                    </th>
-                    <td role="cell" headers="llm-en-row-2 llm-en-accuracy" class="num higher">
-                      <span class="rate"
-                        ><span role="img" class="check" aria-label="Higher accuracy in this example"></span>99.8%</span
-                      >
-                      <span class="count">1 / 624 edit*</span>
-                    </td>
-                    <td role="cell" headers="llm-en-row-2 llm-en-time" class="num">
-                      <span class="rate">&gt; 7 min</span>
-                    </td>
-                    <td role="cell" headers="llm-en-row-2 llm-en-runs" class="runs">
-                      <span class="runs-title">Cloud + sandbox</span>
-                    </td>
-                  </tr>
-                  <tr role="row">
-                    <th role="rowheader" id="llm-en-row-3" scope="row" headers="llm-en-system">
-                      <span class="reader-name">ChatGPT</span>
-                      <span class="reader-spec">Vision only</span>
-                    </th>
-                    <td role="cell" headers="llm-en-row-3 llm-en-accuracy" class="num">
-                      <span class="rate">79.6%</span>
-                      <span class="count">127 / 624 edits</span>
-                    </td>
-                    <td role="cell" headers="llm-en-row-3 llm-en-time" class="num">
-                      <span class="rate">&gt; 13 min</span>
-                    </td>
-                    <td role="cell" headers="llm-en-row-3 llm-en-runs" class="runs">
-                      <span class="runs-title">Cloud</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <p class="callout-note">
-                *ChatGPT with Python read every cell correctly but printed ⠦ as a question mark instead of an opening quote. We
-                translated the vision-only output with the same Liblouis table.
               </p>
             </div>
           </div>
