@@ -4,6 +4,10 @@ export const weights = {
   stage1: [40288197, "sha256-gwW228awTgqQA33mebPvd9eWkd9d195BnLJd8evyN6s="],
   factorized: [40295874, "sha256-GJ/R8sdUJvWpfq5owsqdeP4iH9RaWcg1teej+gXCyVU="],
   hybrid: [31356790, "sha256-DGJuuTPLS88OneYx3k09rerrYFUqI3bMt5WZAqYR7/w="],
+  "printed.fp16": [15771392, "sha256-j15IjQXbQVxPnq9ACmnWDWsTBOFmcx3k+qzT/pl/Wnk="],
+  "stage1.fp16": [20308922, "sha256-1mbgAoBD7lwhcMEtgMwlj7qxu0/bVPfcUPCBlI7KJLE="],
+  "factorized.fp16": [20285697, "sha256-RBwDlqpBQ2FXPoZMqEaOt8Lc3f+EtckC3PY39Vmvre0="],
+  "hybrid.fp16": [15715000, "sha256-VACLRbVq+YLvi+gmIIBJM5vaWmmOh0M0HyFOyBkwmNY="],
 };
 
 export function runtimeFiles(backend) {

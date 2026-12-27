@@ -13,7 +13,7 @@ function probe(data = {}, signal) {
   return new Promise((resolve, reject) => {
     let worker;
     const cancel = () => done(null, signal.reason);
-    let fallback = data.urls ? "wasm" : "unsupported";
+    let fallback = data.urls ? { variant: "wasm", f16: false } : "unsupported";
     const timer = setTimeout(() => done(fallback), data.urls ? 20000 : 5000);
     function done(value, error) {
       clearTimeout(timer);
@@ -26,7 +26,9 @@ function probe(data = {}, signal) {
     try {
       worker = new Worker(new URL("./probe.js", import.meta.url), { type: "module" });
       worker.onmessage = ({ data }) => {
-        if (data === "supported") fallback = "wasm";
+        if (data === "supported") fallback = { variant: "wasm", f16: false };
+        else if (typeof data === "string")
+          done(data === "unsupported" ? data : { variant: data, f16: false });
         else done(data);
       };
       worker.onerror = (event) => {
@@ -115,6 +117,7 @@ async function inspect(reader, backend, repair) {
     receipt(cache, reader === "signs" ? "document" : "signs"),
   ]);
   const core = manifest.readers[reader];
+  const fp16Keys = manifest.fp16?.[reader] ?? [];
   const groups = { wasm: [], webgpu: manifest.gpu, jspi: manifest.jspi };
   const recorded = (keys) =>
     !!saved && keys.every((key) => saved.hashes.includes(manifest.files[key].sha256));
@@ -123,17 +126,21 @@ async function inspect(reader, backend, repair) {
   // of manifest version. The CPU set must always stand on its own.
   const installed =
     saved?.gpu && ["jspi", "webgpu"].find((v) => groups[v]?.length && recorded(groups[v]));
+  const installedF16 = Boolean(installed && fp16Keys.length && recorded(fp16Keys));
   let removable = !!saved;
   const urls = {};
   const missing = [];
   let bytes = 0;
   let cachedBytes = 0;
   async function inspectKeys(keys) {
-    for (const key of keys) {
+    const checks = await Promise.all(
+      keys.map((key) => present(cache, manifest.files[key]).then((ok) => [key, ok])),
+    );
+    for (const [key, ok] of checks) {
       const file = manifest.files[key];
       urls[key] = new URL(file.path, pack).href;
       bytes += file.bytes;
-      if (await present(cache, file)) {
+      if (ok) {
         cachedBytes += file.bytes;
         if (!other?.hashes.includes(file.sha256)) removable = true;
       } else missing.push(key);
@@ -145,18 +152,39 @@ async function inspect(reader, backend, repair) {
   const discover = backend === "webgpu" || (backend === "auto" && !current && cpuMissing > 0);
   const available = await capabilities(discover);
   let variant = "wasm";
-  if (backend === "auto" && current) variant = installed || "wasm";
-  else if (discover && groups[available]) variant = available;
-  const cpuReady = current && !cpuMissing;
-  await inspectKeys(groups[variant]);
-  // An evicted optional file must not strand the complete CPU installation.
-  if (backend === "auto" && cpuReady && missing.length) {
-    for (const key of groups[variant]) delete urls[key];
-    bytes = cachedBytes = cpuBytes;
-    missing.length = 0;
-    variant = "wasm";
+  let f16 = false;
+  if (backend === "auto" && current) {
+    variant = installed || "wasm";
+    f16 = installedF16;
+  } else if (discover && groups[available.variant]) {
+    variant = available.variant;
+    f16 = Boolean(available.f16 && fp16Keys.length);
   }
-  const keys = [...core, ...groups[variant]];
+  const cpuReady = current && !cpuMissing;
+  const gpuRuntimeKeys = groups[variant];
+  await inspectKeys(gpuRuntimeKeys);
+  const runtimeBytes = bytes;
+  const runtimeCached = cachedBytes;
+  const runtimeMissing = missing.length;
+  if (f16) await inspectKeys(fp16Keys);
+  // An evicted optional file must not strand the complete CPU installation
+  // (or an otherwise complete FP32 GPU installation).
+  if (backend === "auto" && cpuReady && missing.length) {
+    if (f16 && runtimeMissing === 0) {
+      for (const key of fp16Keys) delete urls[key];
+      bytes = runtimeBytes;
+      cachedBytes = runtimeCached;
+      missing.length = 0;
+      f16 = false;
+    } else {
+      for (const key of [...gpuRuntimeKeys, ...(f16 ? fp16Keys : [])]) delete urls[key];
+      bytes = cachedBytes = cpuBytes;
+      missing.length = 0;
+      variant = "wasm";
+      f16 = false;
+    }
+  }
+  const keys = [...core, ...groups[variant], ...(f16 ? fp16Keys : [])];
   const ready = shellReady && !missing.length && recorded(keys);
   const status = {
     ready,
@@ -167,6 +195,7 @@ async function inspect(reader, backend, repair) {
     version: manifest.version,
     backend: variant === "wasm" ? "wasm" : "webgpu",
     variant,
+    fp16: f16,
   };
   return { status, cache, manifest, keys, urls, missing, cpuMissing, current, saved };
 }
@@ -200,14 +229,18 @@ async function collect(cache, manifest, removed) {
   for (const hash of unused) await cache.delete(objectKey(hash));
 }
 
-async function commit(reader, plan, keys, variant, signal) {
+async function commit(reader, plan, keys, variant, signal, fp16 = false) {
   const { cache, manifest, saved } = plan;
+  const checks = await Promise.all(
+    keys.map((key) => {
+      const file = manifest.files[key];
+      return present(cache, file).then((ok) => [file.sha256, ok]);
+    }),
+  );
   const hashes = [];
-  for (const key of keys) {
-    const file = manifest.files[key];
-    if (!(await present(cache, file)))
-      throw new Error("The browser removed a reader file. Free some storage, then retry.");
-    hashes.push(file.sha256);
+  for (const [sha256, ok] of checks) {
+    if (!ok) throw new Error("The browser removed a reader file. Free some storage, then retry.");
+    hashes.push(sha256);
   }
   signal?.throwIfAborted();
   await cache.put(
@@ -216,6 +249,7 @@ async function commit(reader, plan, keys, variant, signal) {
       version: manifest.version,
       gpu: variant !== "wasm",
       variant,
+      fp16,
       hashes,
     }),
   );
@@ -287,9 +321,12 @@ export function prepare(reader, { onProgress, signal, backend = "auto" } = {}) {
     let failure;
     try {
       await fetchFiles(missing.slice(cpuMissing));
-      if ((await probe({ variant: status.variant, urls }, signal)) === status.variant) {
-        await commit(reader, plan, keys, status.variant, signal);
-        return finish(plan);
+      const verified = await probe({ variant: status.variant, f16: status.fp16, urls }, signal);
+      if (verified?.variant === status.variant) {
+        const fp16Keys = manifest.fp16?.[reader] ?? [];
+        const activeKeys = verified.f16 ? keys : keys.filter((key) => !fp16Keys.includes(key));
+        await commit(reader, plan, activeKeys, status.variant, signal, Boolean(verified.f16));
+        return finish(await inspect(reader, "auto", false));
       }
     } catch (error) {
       signal?.throwIfAborted();
@@ -310,9 +347,12 @@ export function clear(reader) {
     const { manifest, cacheName } = await readBuild();
     const cache = await caches.open(cacheName);
     const saved = await receipt(cache, reader);
-    const removed = [...manifest.readers[reader], ...manifest.gpu, ...(manifest.jspi || [])].map(
-      (key) => manifest.files[key].sha256,
-    );
+    const removed = [
+      ...manifest.readers[reader],
+      ...(manifest.fp16?.[reader] ?? []),
+      ...manifest.gpu,
+      ...(manifest.jspi || []),
+    ].map((key) => manifest.files[key].sha256);
     removed.push(...(saved?.hashes ?? []));
     await cache.delete(receiptKey(reader));
     const remove = () => collect(cache, manifest, removed);
@@ -326,7 +366,11 @@ export function clear(reader) {
 export function checkModel(reader, key) {
   return write(async () => {
     const { manifest, cacheName } = await readBuild(false);
-    if (!manifest.readers[reader]?.includes(key) || !key.endsWith(".onnx")) return;
+    if (
+      (!manifest.readers[reader]?.includes(key) && !manifest.fp16?.[reader]?.includes(key)) ||
+      !key.endsWith(".onnx")
+    )
+      return;
     const file = manifest.files[key];
     const cache = await caches.open(cacheName);
     const url = objectKey(file.sha256);

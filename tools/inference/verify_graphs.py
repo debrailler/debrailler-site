@@ -66,5 +66,14 @@ def verify(name):
 
 
 if __name__ == "__main__":
-    for model in ("printed", "stage1", "factorized", "hybrid"):
+    for model in (
+        "printed",
+        "stage1",
+        "factorized",
+        "hybrid",
+        "printed.fp16",
+        "stage1.fp16",
+        "factorized.fp16",
+        "hybrid.fp16",
+    ):
         verify(model)

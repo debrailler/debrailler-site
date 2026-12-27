@@ -26,6 +26,10 @@ const inference = [
   "stage1.onnx",
   "factorized.onnx",
   "hybrid.onnx",
+  "printed.fp16.onnx",
+  "stage1.fp16.onnx",
+  "factorized.fp16.onnx",
+  "hybrid.fp16.onnx",
 ];
 
 // Test the exact deployment layout with synthetic bytes, even on a checkout

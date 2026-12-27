@@ -146,9 +146,12 @@ export function readDocument(
     m.infer = async (input, maps) => {
       try {
         if (m.failure) return 1;
-        const values = await predict(m.HEAPU8.subarray(input, input + 1024 * 1024 * 3));
-        verifyTensor(values, 9 * 256 * 256);
-        m.HEAPF32.set(values, maps >>> 2);
+        const dest = m.HEAPF32.subarray(maps >>> 2, (maps >>> 2) + 9 * 256 * 256);
+        const values = await predict(m.HEAPU8.subarray(input, input + 1024 * 1024 * 3), dest);
+        if (values !== dest) {
+          verifyTensor(values, 9 * 256 * 256);
+          dest.set(values);
+        }
         return 0;
       } catch (error) {
         m.failure = error;

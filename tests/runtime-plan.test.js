@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { runtimeFiles } from "../site/app/inference/models.js";
+import { runtimeFiles, weights } from "../site/app/inference/models.js";
 import { externalGraph } from "../site/app/inference/graph.js";
 import { hasJspi, canSuspend } from "../site/app/inference/adapter.js";
 
@@ -15,6 +15,12 @@ test("each runtime resolves a distinct matching triplet", () => {
   ]);
   assert.ok(runtimeFiles("wasm").every((key) => !/asyncify|jspi|jsep|webgpu/.test(key)));
   assert.throws(() => runtimeFiles("unknown"));
+  for (const base of ["printed", "stage1", "factorized", "hybrid"]) {
+    const [fp32Size] = weights[base];
+    const [fp16Size, fp16Sri] = weights[base + ".fp16"];
+    assert.ok(fp16Size > 0 && fp16Size < fp32Size * 0.55);
+    assert.match(fp16Sri, /^sha256-[A-Za-z0-9+/]{43}=$/);
+  }
 });
 
 test("JSPI needs both APIs and must actually suspend", async () => {

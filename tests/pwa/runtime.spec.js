@@ -389,7 +389,7 @@ test("failed first JSPI download still boots and scans Document on CPU after an 
     const plan = await offline.evaluate(async () =>
       (await import("/app/reader.js")).getStatus("document"),
     );
-    expect(plan).toMatchObject({ variant: "wasm", ready: true, bytes: 59693768 });
+    expect(plan).toMatchObject({ variant: "wasm", ready: true, bytes: 59693868 });
     const result = await scan(offline, "document");
     expect(result.text).toContain("алфавит");
     expect(app.downloads).toHaveLength(count);

@@ -1,10 +1,35 @@
 import { createSignRuntime } from "./detector.js";
-import { readDocument, readSigns } from "../engine/decoder/index.js";
+import { preloadDecoder, readDocument, readSigns } from "../engine/decoder/index.js";
 import { rasterize } from "./image.js";
 import { createRuntime } from "./runtime.js";
 import { documentTensor } from "./tensor.js";
 import { sceneTensor } from "./scene.js";
 import { outputShape } from "./models.js";
+
+let warmState;
+let warmPending;
+
+async function prewarm({ warm, backend, urls, threads, variant, warmKey }) {
+  if (warm !== "document" || backend !== "webgpu") return false;
+  if (warmState?.key === warmKey) return true;
+  if (warmState) {
+    await warmState.runtime?.dispose().catch(() => {});
+    warmState = undefined;
+  }
+  const timings = { loadMs: 0, sessionMs: 0, inferenceMs: 0, runs: 0 };
+  const decoderPreload = preloadDecoder("document", urls).catch(() => {});
+  let runtime;
+  try {
+    runtime = await createRuntime(backend, urls, timings, threads, variant);
+    await runtime.warmup("printed");
+    await decoderPreload;
+    warmState = { key: warmKey, runtime, decoderPreload };
+    return true;
+  } catch {
+    await runtime?.dispose().catch(() => {});
+    return false;
+  }
+}
 
 async function recognize({
   reader,
@@ -17,22 +42,53 @@ async function recognize({
   urls,
   threads,
   variant,
+  warmKey,
 }) {
   const start = performance.now();
   const timings = { loadMs: 0, sessionMs: 0, inferenceMs: 0, runs: 0 };
+  const documentMode = reader === "document";
+  if (warmPending) await warmPending.catch(() => {});
+  let reused = null;
+  if (warmState) {
+    if (documentMode && warmKey && warmState.key === warmKey) {
+      reused = warmState;
+    } else {
+      await warmState.runtime?.dispose().catch(() => {});
+    }
+    warmState = undefined;
+  }
+  // Overlap fetching and compiling document.wasm / scene.wasm with image
+  // rasterization and ORT session creation instead of paying for it serially.
+  const decoderPreload =
+    reused?.decoderPreload ??
+    preloadDecoder(documentMode ? "document" : "scene", urls).catch(() => {});
   const page = await rasterize(image, size, rotation, corners);
   timings.imageMs = performance.now() - start;
   const report = (phase, loaded = 0) =>
     globalThis.postMessage({ progress: { phase, loaded, total: 1 } });
-  const documentMode = reader === "document";
   let runtime;
   let input, previous;
   let inferenceFailure = false;
-  async function predict(request) {
+  async function predict(request, dest) {
     const model = documentMode ? "printed" : request.model;
     const { width, height } = documentMode ? { width: 1024, height: 1024 } : request.canvas;
     outputShape(model, width, height);
     try {
+      if (documentMode) {
+        await runtime.select(model);
+        if (backend === "webgpu") {
+          // Upload raw packed RGB8 straight to the GPU WGSL shader and copy
+          // readback directly into document.wasm memory (validated in WASM SIMD).
+          return await runtime.run(model, request, width, height, { dest, validate: false });
+        }
+        if (input?.length !== 3 * width * height) {
+          if (input?.byteLength) input.buffer.transfer?.(0);
+          input = undefined;
+        }
+        input ??= new Float32Array(3 * width * height);
+        documentTensor(request, input);
+        return await runtime.run(model, input, width, height, { dest, validate: false });
+      }
       // Both decoders finish copying each prediction before requesting the next.
       // Return the previous output storage promptly on long, multi-tile pages.
       previous?.buffer.transfer?.(0);
@@ -43,8 +99,7 @@ async function recognize({
       }
       await runtime.select(model);
       input ??= new Float32Array(3 * width * height);
-      if (documentMode) documentTensor(request, input);
-      else sceneTensor(page, request, input);
+      sceneTensor(page, request, input);
       previous = await runtime.run(model, input, width, height);
       // A nested detector takes the buffer by transfer. Do not try to
       // detach it twice on the 1280 pass, model changes or teardown.
@@ -58,13 +113,19 @@ async function recognize({
   try {
     report("load");
     inferenceFailure = true;
-    runtime =
-      !documentMode && backend === "wasm" && threads === 1
-        ? await createSignRuntime(urls, timings)
-        : await createRuntime(backend, urls, timings, threads, variant);
-    await runtime.select(documentMode ? "printed" : "stage1");
+    if (reused) {
+      runtime = reused.runtime;
+      runtime.setTimings(timings);
+    } else {
+      runtime =
+        !documentMode && backend === "wasm" && threads === 1
+          ? await createSignRuntime(urls, timings)
+          : await createRuntime(backend, urls, timings, threads, variant);
+      await runtime.select(documentMode ? "printed" : "stage1");
+    }
     inferenceFailure = false;
     report("inference");
+    await decoderPreload;
     const read = documentMode ? readDocument : readSigns;
     const result = await read(page, {
       urls,
@@ -100,6 +161,13 @@ async function recognize({
 }
 
 globalThis.onmessage = async ({ data }) => {
+  if (data?.warm) {
+    warmPending = prewarm(data);
+    const ok = await warmPending;
+    warmPending = undefined;
+    globalThis.postMessage({ warmed: ok });
+    return;
+  }
   try {
     const result = await recognize(data);
     globalThis.postMessage({ result });

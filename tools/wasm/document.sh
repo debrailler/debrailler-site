@@ -3,10 +3,11 @@ set -euo pipefail
 out="$1"
 source_dir="$(dirname "$(realpath "$0")")"
 python3 -c 'from pathlib import Path; import json; print(json.dumps(Path("core/Sources/DebraillerInference/Resources/document-settings.json").read_text()))' > settings.inc
+python3 "$source_dir/printed-tiles.py" core/native/printed printed_opt
 em++ -ffile-prefix-map="$PWD"=/build -std=c++17 -O3 -msimd128 -fexceptions -ffunction-sections -fdata-sections \
     -Icore/core/braille-ffi/include -I. -Icv \
     -Iopencv-5.0.0/modules/{core,imgproc,geometry}/include \
-    "$source_dir/document.cpp" core/native/printed/*.cpp \
+    "$source_dir/document.cpp" printed_opt/*.cpp \
     core/core/target/wasm32-unknown-emscripten/release/libbraille_ffi.a \
     cv/lib/libopencv_{imgproc,geometry,core}.a cv/3rdparty/lib/libzlib.a \
     --no-entry -sMODULARIZE -sEXPORT_ES6 -sENVIRONMENT=web,worker,node -sDYNAMIC_EXECUTION=0 \

@@ -24,26 +24,47 @@ globalThis.onmessage = async ({ data }) => {
     }
   }
   let variant = "wasm";
+  let f16 = false;
   let runtime;
   try {
     if (data.urls) {
       // An explicit install has cached the selected triplet. Require an
       // actual GPU result before certifying that optional runtime.
       const { createRuntime } = await import("../inference/runtime.js");
-      runtime = await createRuntime("webgpu", data.urls, {}, 1, data.variant);
-      await runtime.checkGpu();
-      variant = data.variant;
-    } else if (data.discover && (await hardwareAdapter())) {
-      // Discover before download with neither a model nor a runtime.
-      variant = (await canSuspend()) ? "jspi" : "webgpu";
+      if (data.f16) {
+        try {
+          runtime = await createRuntime("webgpu", data.urls, {}, 1, data.variant);
+          await runtime.checkGpu(true);
+          variant = data.variant;
+          f16 = true;
+        } catch {
+          await runtime?.dispose().catch(() => {});
+          runtime = undefined;
+        }
+      }
+      if (variant === "wasm") {
+        runtime = await createRuntime("webgpu", data.urls, {}, 1, data.variant);
+        await runtime.checkGpu(false);
+        variant = data.variant;
+      }
+    } else if (data.discover) {
+      const adapter = await hardwareAdapter();
+      if (adapter) {
+        // Discover before download with neither a model nor a runtime.
+        variant = (await canSuspend()) ? "jspi" : "webgpu";
+        f16 = Boolean(adapter.features?.has("shader-f16"));
+      }
     }
   } catch {
     // Driver or policy refusal leaves the plain CPU reader available.
+    variant = "wasm";
+    f16 = false;
   } finally {
     await runtime?.dispose().catch(() => {
       variant = "wasm";
+      f16 = false;
     });
   }
-  globalThis.postMessage(variant);
+  globalThis.postMessage({ variant, f16 });
   globalThis.close();
 };

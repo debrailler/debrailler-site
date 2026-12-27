@@ -92,11 +92,14 @@ export async function refreshStorage(locked, origin) {
         button.textContent + " " + t(mode === "document" ? "Document" : "Signs"),
       );
       // Allow a compatible older installation to opt into the newer GPU
-      // runtime without deleting its working reader or downloading weights.
-      if (!locked && remove && info.variant !== "jspi" && navigator.gpu) {
+      // runtime or FP16 weights without deleting its working reader.
+      if (!locked && remove && (info.variant !== "jspi" || !info.fp16) && navigator.gpu) {
         const plan = await getStatus(mode, { backend: "webgpu" }).catch(() => null);
         if (id !== revision || !dialog.open) return;
-        if (plan?.backend === "webgpu" && plan.variant !== info.variant) {
+        if (
+          plan?.backend === "webgpu" &&
+          (plan.variant !== info.variant || (plan.fp16 && !info.fp16))
+        ) {
           const update = document.createElement("button");
           update.type = "button";
           update.disabled = !navigator.onLine && plan.bytes > plan.cachedBytes;

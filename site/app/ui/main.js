@@ -1,3 +1,4 @@
+import * as readerApi from "../reader.js";
 import {
   clear,
   dispose,
@@ -285,8 +286,11 @@ async function run(message, operation, fallback, cancellable = true) {
       if (failure) problem(t(failure));
       refreshStorage(!!photo, origin);
       if (!result) {
-        refreshPack();
-        if (photo) findEdges();
+        const edges = photo ? findEdges() : Promise.resolve();
+        Promise.all([refreshPack(), edges]).then(() => {
+          if (ready && photo && !result && !task && reader === "document")
+            readerApi.prewarm?.(reader);
+        });
       }
     }
   }
