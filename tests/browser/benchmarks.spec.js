@@ -194,7 +194,7 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
     }
   }
 
-  // Tab 1: Russian full page (E2E iPhone test, auto-rectified)
+  // Russian full page with the suggested corners accepted before Translate.
   const ruTable = ruPanel.locator("table.mini-scores");
   await expect(ruTable.locator('th[scope="col"]')).toHaveCount(4);
   await expect(ruTable.locator("tbody tr")).toHaveCount(3);
@@ -207,6 +207,8 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   await expect(ruRow0.locator("td").nth(0).locator(".dash")).toHaveCount(1);
   await expect(ruRow0.locator("td").nth(1)).toHaveClass(/higher/);
   await expect(ruRow0.locator("td").nth(1).locator(".rate")).toHaveText("< 1 s");
+  await expect(ruRow0.locator("td").nth(1).locator(".count")).toHaveText("15 tiles");
+  await expect(ruRow0.locator(".runs-title")).toHaveText("Offline in browser");
   await expect(ruRow0.locator("td").nth(1).locator(".check")).toHaveCount(1);
 
   const ruRow1 = ruTable.locator("tbody tr").nth(1);
@@ -235,6 +237,8 @@ test("the two-tab ChatGPT callout stays inside comparison with verified print-ac
   await expect(enRow0.locator(".reader-spec")).toContainText("unrectified");
   await expect(enRow0.locator("td").nth(1)).toHaveClass(/higher/);
   await expect(enRow0.locator("td").nth(1).locator(".rate")).toHaveText("< 1 s");
+  await expect(enRow0.locator("td").nth(1).locator(".count")).toHaveText("22 tiles");
+  await expect(enRow0.locator(".runs-title")).toHaveText("Offline in browser");
   await expect(enRow0.locator("td").nth(1).locator(".check")).toHaveCount(1);
 
   const enRow1 = enTable.locator("tbody tr").nth(1);
