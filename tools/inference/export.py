@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from zipfile import ZipFile
 
 import numpy as np
 import onnx
@@ -20,6 +21,14 @@ RESEARCH = "87110866eeae17c1b695a5e7afde35c691af2e12"
 
 
 def source(repo, revision, path):
+    # The Core model-source asset also contains the original frozen Research tree.
+    if revision == RESEARCH and repo.is_file():
+        require(digest(repo) == "979752b27470419b5212064b85a0ae3d68ffa7ac2c2155c7b8d2e10580649415",
+                "Wrong Core model-source ZIP")
+        with ZipFile(repo) as archive:
+            revisions = json.loads(archive.read("source/REVISIONS.json"))
+            require(revisions["debrailler-research"]["revision"] == RESEARCH, "Source mismatch")
+            return archive.read("source/debrailler-research/" + path)
     return subprocess.check_output(["git", "-C", repo, "show", f"{revision}:{path}"])
 
 

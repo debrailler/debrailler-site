@@ -1,0 +1,81 @@
+name: Build static Site
+
+"on":
+  workflow_dispatch:
+    inputs:
+      core:
+        description: Core release state
+        type: choice
+        options: [published, draft]
+        default: published
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    if: >-
+      github.repository == 'debrailler/debrailler-site' &&
+      github.ref == 'refs/heads/main' &&
+      (inputs.core == 'published' || github.event.repository.private)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Fetch and verify the Core assets
+        env:
+          GH_TOKEN: ${{ secrets.DEBRAILLER_INPUTS_READ || github.token }}
+          CORE_STATE: ${{ inputs.core }}
+        run: python3 tools/release/inputs.py "$RUNNER_TEMP/assets" --download "$CORE_STATE"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: debrailler/debrailler-core
+          ref: f67b567a60414d3c4077d3c14d0a7d609d023ea9
+          token: ${{ secrets.DEBRAILLER_INPUTS_READ || github.token }}
+          path: inputs/core
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: debrailler/debrailler-ios
+          ref: 0ef596227fa4cfdb5b587f23996eb33804ba9e1b
+          token: ${{ secrets.DEBRAILLER_INPUTS_READ || github.token }}
+          path: inputs/ios
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.14.1
+          package-manager-cache: false
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build python3-venv
+          rustup toolchain install 1.94.1 --profile minimal --component rust-docs --no-self-update
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --only-binary=:all: uv==0.12.23
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+
+      - name: Build, extract and test offline
+        env:
+          DEBRAILLER_CORE: ${{ github.workspace }}/inputs/core
+          DEBRAILLER_IOS: ${{ github.workspace }}/inputs/ios
+          DEBRAILLER_JOBS: "2"
+        run: bash tools/release/build.sh "$RUNNER_TEMP/assets" "$RUNNER_TEMP/downloads"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debrailler-site-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/downloads/debrailler-site-${{ github.sha }}.tar.gz
+            ${{ runner.temp }}/downloads/SHA256SUMS
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
