@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { gpu, preview, scan } from "./preview.js";
+import { gpu, modelFiles, preview, readerStatus, scan } from "./preview.js";
 
 async function build(directory) {
   const index = await readFile(
@@ -26,6 +26,7 @@ test("a shell update reuses the installed models on a cold offline restart", asy
   const app = await preview({ candidate: false });
   try {
     const page = await app.open();
+    const models = [];
     for (const reader of ["document", "signs"]) {
       await page
         .locator('input[name=reader][value="' + reader + '"]')
@@ -34,9 +35,10 @@ test("a shell update reuses the installed models on a cold offline restart", asy
       await expect(page.locator("#readiness")).toHaveText(new RegExp(reader + " reader .*MB", "i"));
       await page.locator("#prepare").click();
       await expect(page.locator("#readiness")).toContainText("ready offline");
+      models.push(...modelFiles(reader, await readerStatus(page, reader), true));
     }
     const count = app.downloads.length;
-    expect(app.downloads.filter((name) => name.endsWith(".onnx"))).toHaveLength(4);
+    expect(app.downloads.filter((name) => name.endsWith(".onnx")).sort()).toEqual(models.sort());
     // A previous Not set choice must survive the new Single-sided default.
     await page.locator("#preferences").click();
     await page.locator("#default-code").selectOption("german");
@@ -180,7 +182,12 @@ test("one installed Signs pack survives a real pack-version upgrade and a siblin
     await other.goto(app.baseURL + "/app/");
     await other.locator("#preferences").click();
     const update = other.locator('[data-pack="signs"] [data-accelerate]');
-    await expect(update).toContainText(/Update acceleration .*19 MB/);
+    const plan = await other.evaluate(async () =>
+      (await import("/app/reader.js")).getStatus("signs", { backend: "webgpu" }),
+    );
+    const added = [...next.manifest.jspi, ...(plan.fp16 ? next.manifest.fp16.signs : [])];
+    const bytes = added.reduce((sum, key) => sum + next.manifest.files[key].bytes, 0);
+    await expect(update).toContainText(`Update acceleration (${Math.ceil(bytes / 1000000)} MB)`);
     await expect(other.locator("#signs-state")).toHaveText("Ready offline");
     await update.click();
     await expect
@@ -199,7 +206,7 @@ test("one installed Signs pack survives a real pack-version upgrade and a siblin
       }, old),
     ).toBe(false);
     await expect(other.locator("#storage-error")).toBeEmpty();
-    expect(app.downloads.slice(count)).toEqual(next.manifest.jspi);
+    expect(app.downloads.slice(count)).toEqual(added);
     await other.close();
     app.runtime.clear();
     await after.context().setOffline(true);
@@ -209,7 +216,7 @@ test("one installed Signs pack survives a real pack-version upgrade and a siblin
     expect([...app.runtime].some((name) => name.includes("asyncify"))).toBe(false);
     const offline = await app.open(true);
     expect((await scan(offline, "signs")).cells).toBe(expected.cells);
-    expect(app.downloads.slice(count)).toEqual(next.manifest.jspi);
+    expect(app.downloads.slice(count)).toEqual(added);
   } finally {
     await app.close();
   }

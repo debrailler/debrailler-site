@@ -361,8 +361,8 @@ export function clear(reader) {
   });
 }
 
-// Keep the receipt and sibling objects. The missing file revokes readiness,
-// and an explicit repair downloads only this object.
+// Keep the receipt and sibling objects. Losing an optional FP16 model leaves
+// the FP32 installation ready. An explicit repair downloads only missing files.
 export function checkModel(reader, key) {
   return write(async () => {
     const { manifest, cacheName } = await readBuild(false);

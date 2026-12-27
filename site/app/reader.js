@@ -179,6 +179,7 @@ export async function recognize(reader, file, options = {}) {
   const cancel = () => controller.abort();
   signal?.addEventListener("abort", cancel, { once: true });
   const active = controller.signal;
+  const failedModels = new Set();
 
   const start = performance.now();
   async function scan(urls) {
@@ -197,6 +198,7 @@ export async function recognize(reader, file, options = {}) {
         ...options,
         signal: active,
         urls,
+        onModelError: (asset) => failedModels.add(asset),
         onProgress(progress) {
           if (progress?.phase === "inference") translator.start();
           onProgress?.(progress);
@@ -234,10 +236,10 @@ export async function recognize(reader, file, options = {}) {
     // Resolve the verified files on every scan and protect them through
     // the first translation, including the lazy Liblouis import.
     return await packs.withReader(reader, { backend, signal: active }, scan);
-  } catch (error) {
-    if (error.asset) await packs.checkModel(reader, error.asset).catch(() => {});
-    throw error;
   } finally {
+    // Release the scan lock before taking the cache write lock, even when
+    // fallback succeeded. Only a confirmed checksum mismatch evicts a model.
+    for (const asset of failedModels) await packs.checkModel(reader, asset).catch(() => {});
     signal?.removeEventListener("abort", cancel);
     if (operation === controller) operation = undefined;
   }

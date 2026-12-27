@@ -9,6 +9,13 @@ import { outputShape } from "./models.js";
 let warmState;
 let warmPending;
 
+function retryTarget(error, timings, runtime) {
+  // Only retry a precision that was actually selected. A required model
+  // failure also prevents WASM from running. Device loss rules out both GPU paths.
+  if (timings.fp16 && !runtime?.deviceLost) return "fp32";
+  if (!error.asset) return "wasm";
+}
+
 async function prewarm({ warm, backend, urls, threads, variant, warmKey }) {
   if (warm !== "document" || backend !== "webgpu") return false;
   if (warmState?.key === warmKey) return true;
@@ -25,9 +32,10 @@ async function prewarm({ warm, backend, urls, threads, variant, warmKey }) {
     await decoderPreload;
     warmState = { key: warmKey, runtime, decoderPreload };
     return true;
-  } catch {
+  } catch (error) {
+    error.retry = retryTarget(error, timings, runtime);
     await runtime?.dispose().catch(() => {});
-    return false;
+    throw error;
   }
 }
 
@@ -47,7 +55,7 @@ async function recognize({
   const start = performance.now();
   const timings = { loadMs: 0, sessionMs: 0, inferenceMs: 0, runs: 0 };
   const documentMode = reader === "document";
-  if (warmPending) await warmPending.catch(() => {});
+  if (warmPending) await warmPending;
   let reused = null;
   if (warmState) {
     if (documentMode && warmKey && warmState.key === warmKey) {
@@ -148,7 +156,7 @@ async function recognize({
       timings,
     };
   } catch (error) {
-    if (inferenceFailure) error.retry = true;
+    if (inferenceFailure) error.retry = retryTarget(error, timings, runtime);
     throw error;
   } finally {
     // The raster belongs to this worker. Drop it before any idle interval.
@@ -161,21 +169,20 @@ async function recognize({
 }
 
 globalThis.onmessage = async ({ data }) => {
-  if (data?.warm) {
-    warmPending = prewarm(data);
-    const ok = await warmPending;
-    warmPending = undefined;
-    globalThis.postMessage({ warmed: ok });
-    return;
-  }
   try {
+    if (data?.warm) {
+      warmPending = prewarm(data);
+      globalThis.postMessage({ warmed: await warmPending });
+      warmPending = undefined;
+      return;
+    }
     const result = await recognize(data);
     globalThis.postMessage({ result });
   } catch (error) {
     globalThis.postMessage({
       error: error.message || "Reading failed.",
       asset: error.asset,
-      retry: !!error.retry && !error.asset,
+      retry: error.retry,
     });
   }
 };

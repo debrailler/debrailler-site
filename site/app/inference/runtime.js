@@ -255,6 +255,8 @@ export async function createRuntime(backend, urls, timingsRef, threads = 1, vari
     if (active === model) return;
     await release();
     const fp16 = Boolean(hasF16 && urls[model + ".fp16.onnx"]);
+    // Report the selected precision even if loading or creating the session fails.
+    timings.fp16 = fp16;
     const key = fp16 ? model + ".fp16" : model;
     const before = performance.now();
     const bytes = await load(urls, key).catch((error) => {
@@ -294,7 +296,6 @@ export async function createRuntime(backend, urls, timingsRef, threads = 1, vari
       bytes.buffer.transfer?.(0);
     }
     timings.threads = ort.env.wasm.numThreads;
-    timings.fp16 = fp16;
     timings.graphCapture = captured;
     timings.sessionMs += performance.now() - start;
     const output = model === "printed" ? "probabilities" : "predictions";
@@ -403,6 +404,9 @@ export async function createRuntime(backend, urls, timingsRef, threads = 1, vari
   return {
     run,
     select,
+    get deviceLost() {
+      return lost;
+    },
     setTimings(next) {
       timings = next;
       timings.runtime = variant;
@@ -445,13 +449,10 @@ export async function createRuntime(backend, urls, timingsRef, threads = 1, vari
       }
     },
     async dispose() {
-      try {
-        await release();
-        if (cpuScratch?.byteLength) cpuScratch.buffer.transfer?.(0);
-        cpuScratch = undefined;
-      } finally {
-        device?.destroy();
-      }
+      // ORT owns the device. Release our buffers and session before worker teardown.
+      await release();
+      if (cpuScratch?.byteLength) cpuScratch.buffer.transfer?.(0);
+      cpuScratch = undefined;
     },
   };
 }

@@ -1,6 +1,6 @@
 import { createServer, get } from "node:http";
 import { expect, test } from "@playwright/test";
-import { choose, preview, scan } from "./preview.js";
+import { choose, modelFiles, preview, readerStatus, scan } from "./preview.js";
 
 test("a hard reload recovers control before offering an installed reader", async () => {
   const update = process.env.PWA_UPDATE === "1";
@@ -100,12 +100,11 @@ test("a hard reload recovers control before offering an installed reader", async
     expect(document.text.toLowerCase()).toContain("алфавит");
     const models = assets.filter((asset) => asset.name.endsWith(".onnx"));
     console.log("Model responses after forced reload", models);
-    expect([...new Set(models.map((model) => model.name))].sort()).toEqual([
-      "factorized.onnx",
-      "hybrid.onnx",
-      "printed.onnx",
-      "stage1.onnx",
-    ]);
+    const expected = [
+      ...modelFiles("document", await readerStatus(page, "document")),
+      ...modelFiles("signs", await readerStatus(page, "signs")),
+    ];
+    expect([...new Set(models.map((model) => model.name))].sort()).toEqual(expected.sort());
     expect(assets.every((asset) => asset.fromWorker && asset.bytes > 0)).toBe(true);
     await reload(false, true);
     await reload(true, true);

@@ -42,6 +42,10 @@ function warmCacheKey(reader, backend, variant, urls) {
   return JSON.stringify([reader, backend, variant, urls]);
 }
 
+function workerError(data) {
+  return Object.assign(new Error(data.error), { retry: data.retry, asset: data.asset });
+}
+
 // Speculatively initialize the WebGPU worker, compile shaders, and capture the
 // command graph during photo review so tapping Translate begins inference at once.
 export function prewarm(reader, { backend = "auto", urls = {} } = {}) {
@@ -73,7 +77,14 @@ export function prewarm(reader, { backend = "auto", urls = {} } = {}) {
   document.addEventListener("visibilitychange", onWarmVisibility);
   globalThis.addEventListener("pagehide", stopWarm, { once: true });
   worker.onmessage = ({ data }) => {
-    if (warm === entry && data?.warmed === false) stopWarm();
+    if (warm !== entry) return;
+    if (data.retry === "fp32") {
+      // Keep only the failure until Translate or the prewarm timeout. A
+      // rejected warmup must not repeat the same model on the first scan.
+      worker.terminate();
+      entry.worker = undefined;
+      entry.error = workerError(data);
+    } else if (data.error || data.warmed === false) stopWarm();
   };
   worker.onerror = worker.onmessageerror = () => {
     if (warm === entry) stopWarm();
@@ -93,7 +104,9 @@ export function prewarm(reader, { backend = "auto", urls = {} } = {}) {
 // on consecutive scans with the same installed reader.
 function takeWorker(key, warmKey) {
   if (warmKey && warm?.key === warmKey) {
+    const error = warm.error;
     const worker = releaseWarm();
+    if (error) throw error;
     worker.onmessage = worker.onerror = worker.onmessageerror = null;
     stopIdle();
     return worker;
@@ -142,7 +155,7 @@ async function attempt(payload, signal, onProgress) {
           () =>
             reject(
               Object.assign(new DOMException("Reader stopped responding.", "TimeoutError"), {
-                retry: true,
+                retry: "wasm",
               }),
             ),
           payload.backend === "wasm" && payload.threads === 1 ? 180_000 : 60_000,
@@ -158,15 +171,14 @@ async function attempt(payload, signal, onProgress) {
           } catch (error) {
             reject(error);
           }
-        } else if (data.error)
-          reject(Object.assign(new Error(data.error), { retry: data.retry, asset: data.asset }));
+        } else if (data.error) reject(workerError(data));
         else {
           reusable = !!key;
           resolve(data.result);
         }
       };
       worker.onerror = () =>
-        reject(Object.assign(new Error("Reader failed to start."), { retry: true }));
+        reject(Object.assign(new Error("Reader failed to start."), { retry: "wasm" }));
       worker.onmessageerror = () => reject(new Error("Reader returned an invalid result."));
       worker.postMessage(message);
     });
@@ -188,6 +200,7 @@ export async function recognize(reader, image, options = {}) {
     signal,
     urls = {},
     onProgress,
+    onModelError,
     rotation = 0,
     corners = null,
     side = "unknown",
@@ -213,20 +226,32 @@ export async function recognize(reader, image, options = {}) {
     const size = await inspect(image, operation.signal);
     const payload = { reader, image, size, rotation, corners, urls, side: sideId };
     async function run(config) {
-      const result = await attempt({ ...payload, ...config }, operation.signal, onProgress);
-      return { ...result, side: pageSide };
+      try {
+        const result = await attempt({ ...payload, ...config }, operation.signal, onProgress);
+        return { ...result, side: pageSide };
+      } catch (error) {
+        operation.signal.throwIfAborted();
+        if (error.asset) onModelError?.(error.asset);
+        throw error;
+      }
     }
     // A pack contains one optional GPU triplet. A failed provider only
     // retries with installed files, and every attempt owns a fresh worker.
-    const variants = ["jspi", "webgpu"].filter((v) => runtimeFiles(v).every((k) => urls[k]));
-    const hadGpu = backend !== "wasm" && variants.length > 0;
+    const variant = ["jspi", "webgpu"].find((v) => runtimeFiles(v).every((k) => urls[k]));
+    const hadGpu = backend !== "wasm" && !!variant;
     if (hadGpu && navigator.gpu) {
-      for (const variant of variants) {
+      for (const fp32Only of [false, true]) {
+        // Restart the whole scan, including any earlier Signs stages.
+        const models = fp32Only
+          ? Object.fromEntries(
+              Object.entries(urls).filter(([file]) => !file.endsWith(".fp16.onnx")),
+            )
+          : urls;
         try {
-          return await run({ backend: "webgpu", variant, threads: 1 });
+          return await run({ backend: "webgpu", variant, threads: 1, urls: models });
         } catch (error) {
-          operation.signal.throwIfAborted();
           if (!error.retry) throw error;
+          if (error.retry !== "fp32") break;
         }
       }
     }
@@ -241,7 +266,6 @@ export async function recognize(reader, image, options = {}) {
       try {
         return await run(accelerated);
       } catch (error) {
-        operation.signal.throwIfAborted();
         if (!error.retry) throw error;
       }
     }

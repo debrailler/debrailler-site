@@ -2,7 +2,7 @@
 
 ## App icon and translation examples
 
-The header, footer and favicon share a 192-pixel lossless PNG resized from the iOS app icon `BrailleD.png`. The paper fibers are procedurally generated. The language table draws on the project's translation tests. Both readers identify cells before applying a Braille code. The six examples were also checked against the web decoder. In display order the code IDs are `englishContracted`, `frenchContracted`, `germanPartiallyContracted`, `russian`, `spanish` and `chinesePinyin`. See [benchmark sources](release.md#reading-accuracy) for the two private comparison pages and paired results.
+The header, footer and favicon share a 192-pixel lossless PNG resized from the iOS app icon `BrailleD.png`. The install and maskable PNGs are 512 px renderings of the original 1024 px iOS artwork. The maskable version keeps a 24 px border of mirrored paper around the 464 px design. The paper fibers are procedurally generated. The language table draws on the project's translation tests. Both readers identify cells before applying a Braille code. The six examples were also checked against the web decoder. In display order the code IDs are `englishContracted`, `frenchContracted`, `germanPartiallyContracted`, `russian`, `spanish` and `chinesePinyin`. See [benchmark sources](release.md#reading-accuracy) for the two private comparison pages and paired results.
 
 The web app processes photos in the browser. The hosting service can log requests for site files, model downloads and updates. Offline use depends on the selected reader's files remaining in browser storage. The marketing pages use ordinary external links and no embeds, remote fonts or analytics. The homepage illustration keeps typed samples in the tab.
 
