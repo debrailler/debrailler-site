@@ -66,6 +66,8 @@ if (needFp16) {
       "--with",
       "onnx",
       "--with",
+      "onnxruntime",
+      "--with",
       "onnxconverter-common",
       "--with",
       "numpy",

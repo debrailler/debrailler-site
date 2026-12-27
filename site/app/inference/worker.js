@@ -6,6 +6,31 @@ import { documentTensor } from "./tensor.js";
 import { sceneTensor } from "./scene.js";
 import { outputShape } from "./models.js";
 
+let warmState;
+let warmPending;
+
+async function prewarm({ warm, backend, urls, threads, variant, warmKey }) {
+  if (warm !== "document" || backend !== "webgpu") return false;
+  if (warmState?.key === warmKey) return true;
+  if (warmState) {
+    await warmState.runtime?.dispose().catch(() => {});
+    warmState = undefined;
+  }
+  const timings = { loadMs: 0, sessionMs: 0, inferenceMs: 0, runs: 0 };
+  const decoderPreload = preloadDecoder("document", urls).catch(() => {});
+  let runtime;
+  try {
+    runtime = await createRuntime(backend, urls, timings, threads, variant);
+    await runtime.warmup("printed");
+    await decoderPreload;
+    warmState = { key: warmKey, runtime, decoderPreload };
+    return true;
+  } catch {
+    await runtime?.dispose().catch(() => {});
+    return false;
+  }
+}
+
 async function recognize({
   reader,
   image,
@@ -17,13 +42,26 @@ async function recognize({
   urls,
   threads,
   variant,
+  warmKey,
 }) {
   const start = performance.now();
   const timings = { loadMs: 0, sessionMs: 0, inferenceMs: 0, runs: 0 };
   const documentMode = reader === "document";
+  if (warmPending) await warmPending.catch(() => {});
+  let reused = null;
+  if (warmState) {
+    if (documentMode && warmKey && warmState.key === warmKey) {
+      reused = warmState;
+    } else {
+      await warmState.runtime?.dispose().catch(() => {});
+    }
+    warmState = undefined;
+  }
   // Overlap fetching and compiling document.wasm / scene.wasm with image
   // rasterization and ORT session creation instead of paying for it serially.
-  const decoderPreload = preloadDecoder(documentMode ? "document" : "scene", urls).catch(() => {});
+  const decoderPreload =
+    reused?.decoderPreload ??
+    preloadDecoder(documentMode ? "document" : "scene", urls).catch(() => {});
   const page = await rasterize(image, size, rotation, corners);
   timings.imageMs = performance.now() - start;
   const report = (phase, loaded = 0) =>
@@ -75,11 +113,16 @@ async function recognize({
   try {
     report("load");
     inferenceFailure = true;
-    runtime =
-      !documentMode && backend === "wasm" && threads === 1
-        ? await createSignRuntime(urls, timings)
-        : await createRuntime(backend, urls, timings, threads, variant);
-    await runtime.select(documentMode ? "printed" : "stage1");
+    if (reused) {
+      runtime = reused.runtime;
+      runtime.setTimings(timings);
+    } else {
+      runtime =
+        !documentMode && backend === "wasm" && threads === 1
+          ? await createSignRuntime(urls, timings)
+          : await createRuntime(backend, urls, timings, threads, variant);
+      await runtime.select(documentMode ? "printed" : "stage1");
+    }
     inferenceFailure = false;
     report("inference");
     await decoderPreload;
@@ -118,6 +161,13 @@ async function recognize({
 }
 
 globalThis.onmessage = async ({ data }) => {
+  if (data?.warm) {
+    warmPending = prewarm(data);
+    const ok = await warmPending;
+    warmPending = undefined;
+    globalThis.postMessage({ warmed: ok });
+    return;
+  }
   try {
     const result = await recognize(data);
     globalThis.postMessage({ result });

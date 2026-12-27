@@ -52,6 +52,48 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 }
 `;
 
+// Converts packed 8-bit RGB directly into ImageNet-normalized NHWC float16
+// (2 half-floats per u32 via core-WGSL pack2x16float — no shader-f16 WGSL
+// extension needed). 4 pixels (3 u32 reads) -> 12 f16s (6 coalesced u32 writes).
+const RGB8_TO_NHWC_F16_WGSL = `
+@group(0) @binding(0) var<storage, read> src: array<u32>;
+@group(0) @binding(1) var<storage, read_write> dst: array<u32>;
+const QUADS: u32 = 262144u;
+const SR: f32 = 1.0 / (255.0 * 0.229);
+const SG: f32 = 1.0 / (255.0 * 0.224);
+const SB: f32 = 1.0 / (255.0 * 0.225);
+const BR: f32 = -0.485 / 0.229;
+const BG: f32 = -0.456 / 0.224;
+const BB: f32 = -0.406 / 0.225;
+@compute @workgroup_size(256)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let g = gid.x;
+  if (g >= QUADS) { return; }
+  let w0 = src[g * 3u];
+  let w1 = src[g * 3u + 1u];
+  let w2 = src[g * 3u + 2u];
+  let r0 = f32(w0 & 255u) * SR + BR;
+  let g0 = f32((w0 >> 8u) & 255u) * SG + BG;
+  let b0 = f32((w0 >> 16u) & 255u) * SB + BB;
+  let r1 = f32((w0 >> 24u) & 255u) * SR + BR;
+  let g1 = f32(w1 & 255u) * SG + BG;
+  let b1 = f32((w1 >> 8u) & 255u) * SB + BB;
+  let r2 = f32((w1 >> 16u) & 255u) * SR + BR;
+  let g2 = f32((w1 >> 24u) & 255u) * SG + BG;
+  let b2 = f32(w2 & 255u) * SB + BB;
+  let r3 = f32((w2 >> 8u) & 255u) * SR + BR;
+  let g3 = f32((w2 >> 16u) & 255u) * SG + BG;
+  let b3 = f32((w2 >> 24u) & 255u) * SB + BB;
+  let o = g * 6u;
+  dst[o] = pack2x16float(vec2<f32>(r0, g0));
+  dst[o + 1u] = pack2x16float(vec2<f32>(b0, r1));
+  dst[o + 2u] = pack2x16float(vec2<f32>(g1, b1));
+  dst[o + 3u] = pack2x16float(vec2<f32>(r2, g2));
+  dst[o + 4u] = pack2x16float(vec2<f32>(b2, r3));
+  dst[o + 5u] = pack2x16float(vec2<f32>(g3, b3));
+}
+`;
+
 // Pure-CNN static-shape models (zero CPU EP fallbacks) can bind persistent GPU
 // buffers and replay captured command graphs across repeated tiles/windows.
 const staticDims = {
@@ -60,7 +102,8 @@ const staticDims = {
 };
 
 // A runtime belongs to one worker and owns at most one session, even during a model switch.
-export async function createRuntime(backend, urls, timings, threads = 1, variant = backend) {
+export async function createRuntime(backend, urls, timingsRef, threads = 1, variant = backend) {
+  let timings = timingsRef;
   const gpu = backend === "webgpu";
   if (variant === "jspi" && !hasJspi()) throw new Error("JSPI unavailable in this worker");
   const adapter = gpu ? await hardwareAdapter() : null;
@@ -75,7 +118,8 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
   ort.env.wasm.wasmPaths = { mjs, wasm };
   ort.env.logLevel = "error";
   let device;
-  let rgb8Pipeline;
+  let rgb8PlanarPipeline;
+  let rgb8NhwcF16Pipeline;
   let provider = "wasm";
   let lost = false;
   if (gpu) {
@@ -91,7 +135,8 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
     if (!current || current === device) return;
     device = current;
     lost = false;
-    rgb8Pipeline = undefined;
+    rgb8PlanarPipeline = undefined;
+    rgb8NhwcF16Pipeline = undefined;
     current.lost.then(() => {
       if (device === current) lost = true;
     });
@@ -102,6 +147,8 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
 
   let session;
   let active;
+  let activeFp16 = false;
+  let activeCaptured = false;
   let io;
   let cpuScratch;
 
@@ -116,13 +163,14 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
     io = undefined;
   }
 
-  function prepareIo(model) {
+  function prepareIo(model, fp16) {
     releaseIo();
     if (!gpu || !device || !Object.hasOwn(staticDims, model)) return;
     const [width, height] = staticDims[model];
     const expected = outputShape(model, width, height);
     const outLen = expected.reduce((a, b) => a * b, 1);
-    const inBytes = 3 * width * height * 4;
+    const nhwcF16 = model === "printed" && fp16;
+    const inBytes = 3 * width * height * (nhwcF16 ? 2 : 4);
     const outBytes = outLen * 4;
     const gpuIn = device.createBuffer({
       size: inBytes,
@@ -137,25 +185,37 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
     });
     const inTensor = ort.Tensor.fromGpuBuffer(gpuIn, {
-      dataType: "float32",
-      dims: [1, 3, height, width],
+      dataType: nhwcF16 ? "float16" : "float32",
+      dims: nhwcF16 ? [1, height, width, 3] : [1, 3, height, width],
     });
     const outTensor = ort.Tensor.fromGpuBuffer(gpuOut, { dataType: "float32", dims: expected });
-    let gpuRgb8, bindGroup;
+    let gpuRgb8, bindGroup, pipeline;
     if (model === "printed") {
-      if (!rgb8Pipeline) {
-        const module = device.createShaderModule({ code: RGB8_TO_PLANAR_WGSL });
-        rgb8Pipeline = device.createComputePipeline({
-          layout: "auto",
-          compute: { module, entryPoint: "main" },
-        });
+      if (nhwcF16) {
+        if (!rgb8NhwcF16Pipeline) {
+          const module = device.createShaderModule({ code: RGB8_TO_NHWC_F16_WGSL });
+          rgb8NhwcF16Pipeline = device.createComputePipeline({
+            layout: "auto",
+            compute: { module, entryPoint: "main" },
+          });
+        }
+        pipeline = rgb8NhwcF16Pipeline;
+      } else {
+        if (!rgb8PlanarPipeline) {
+          const module = device.createShaderModule({ code: RGB8_TO_PLANAR_WGSL });
+          rgb8PlanarPipeline = device.createComputePipeline({
+            layout: "auto",
+            compute: { module, entryPoint: "main" },
+          });
+        }
+        pipeline = rgb8PlanarPipeline;
       }
       gpuRgb8 = device.createBuffer({
         size: 3 * width * height,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
       });
       bindGroup = device.createBindGroup({
-        layout: rgb8Pipeline.getBindGroupLayout(0),
+        layout: pipeline.getBindGroupLayout(0),
         entries: [
           { binding: 0, resource: { buffer: gpuRgb8 } },
           { binding: 1, resource: { buffer: gpuIn } },
@@ -165,6 +225,7 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
     io = {
       width,
       height,
+      nhwcF16,
       outLen,
       outBytes,
       gpuIn,
@@ -174,16 +235,20 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
       outTensor,
       gpuRgb8,
       bindGroup,
+      pipeline,
     };
   }
 
   async function release() {
     releaseIo();
     device = undefined;
-    rgb8Pipeline = undefined;
+    rgb8PlanarPipeline = undefined;
+    rgb8NhwcF16Pipeline = undefined;
     if (session) await session.release();
     session = undefined;
     active = undefined;
+    activeFp16 = false;
+    activeCaptured = false;
   }
 
   async function select(model) {
@@ -205,7 +270,7 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
         externalData: [{ path: key + ".onnx", data: bytes }],
         executionProviders: [provider],
         graphOptimizationLevel: "all",
-        enableCpuMemArena: !gpu && model !== "stage1",
+        enableCpuMemArena: !gpu && threads > 1 && model !== "stage1",
         enableMemPattern: !gpu && model !== "stage1",
         executionMode: "sequential",
       };
@@ -236,8 +301,12 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
     if (session.inputNames.join() !== "rgb" || session.outputNames.join() !== output) {
       throw new Error("Unexpected model interface");
     }
-    if (captured && device) prepareIo(model);
+    if (device && Object.hasOwn(staticDims, model) && (captured || (model === "printed" && fp16))) {
+      prepareIo(model, fp16);
+    }
     active = model;
+    activeFp16 = fp16;
+    activeCaptured = captured;
   }
 
   function validateOutput(result, expected) {
@@ -257,16 +326,17 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
     const outName = session.outputNames[0];
     if (io && io.width === width && io.height === height) {
       const start = performance.now();
-      if (data instanceof Uint8Array && io.gpuRgb8 && rgb8Pipeline) {
+      if (data instanceof Uint8Array && io.gpuRgb8 && io.pipeline) {
         device.queue.writeBuffer(io.gpuRgb8, 0, data);
         const enc = device.createCommandEncoder();
         const pass = enc.beginComputePass();
-        pass.setPipeline(rgb8Pipeline);
+        pass.setPipeline(io.pipeline);
         pass.setBindGroup(0, io.bindGroup);
         pass.dispatchWorkgroups((width * height) / 4 / 256);
         pass.end();
         device.queue.submit([enc.finish()]);
       } else {
+        if (io.nhwcF16) throw new Error("Expected RGB8 input for FP16 printed model");
         let floats = data;
         if (data instanceof Uint8Array) {
           cpuScratch ??= new Float32Array(3 * width * height);
@@ -333,6 +403,20 @@ export async function createRuntime(backend, urls, timings, threads = 1, variant
   return {
     run,
     select,
+    setTimings(next) {
+      timings = next;
+      timings.runtime = variant;
+      timings.threads = ort.env.wasm.numThreads;
+      timings.fp16 = activeFp16;
+      timings.graphCapture = activeCaptured;
+    },
+    async warmup(model) {
+      await select(model);
+      if (!gpu || !io || !activeCaptured || lost) return;
+      const outName = session.outputNames[0];
+      await session.run({ rgb: io.inTensor }, { [outName]: io.outTensor });
+      if (lost) throw new Error("Graphics device lost");
+    },
     async checkGpu(f16 = false) {
       if (!gpu || session) throw new Error("Invalid GPU check");
       // Untrained 4-literal Relu (IR 9, opset 17). The f16 probe wraps Relu

@@ -4,6 +4,7 @@ import { cpuThreads, runtimeFiles } from "./models.js";
 let defaults = {};
 let active;
 let idle;
+let warm;
 
 function releaseIdle() {
   if (!idle) return;
@@ -19,10 +20,85 @@ function stopIdle() {
   releaseIdle()?.terminate();
 }
 
+function releaseWarm() {
+  if (!warm) return;
+  document.removeEventListener("visibilitychange", onWarmVisibility);
+  globalThis.removeEventListener("pagehide", stopWarm);
+  const { worker, timer } = warm;
+  clearTimeout(timer);
+  warm = undefined;
+  return worker;
+}
+
+function stopWarm() {
+  releaseWarm()?.terminate();
+}
+
+function onWarmVisibility() {
+  if (document.hidden) stopWarm();
+}
+
+function warmCacheKey(reader, backend, variant, urls) {
+  return JSON.stringify([reader, backend, variant, urls]);
+}
+
+// Speculatively initialize the WebGPU worker, compile shaders, and capture the
+// command graph during photo review so tapping Translate begins inference at once.
+export function prewarm(reader, { backend = "auto", urls = {} } = {}) {
+  if (reader !== "document" || backend === "wasm" || active || document.hidden || !navigator.gpu) {
+    return;
+  }
+  const variant = ["jspi", "webgpu"].find((v) => runtimeFiles(v).every((k) => urls[k]));
+  if (!variant) return;
+  const key = warmCacheKey(reader, "webgpu", variant, urls);
+  if (warm?.key === key) {
+    clearTimeout(warm.timer);
+    warm.timer = setTimeout(stopWarm, 15_000);
+    return;
+  }
+  stopWarm();
+  stopIdle();
+  let worker;
+  try {
+    worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+  } catch {
+    return;
+  }
+  const entry = {
+    key,
+    worker,
+    timer: setTimeout(stopWarm, 15_000),
+  };
+  warm = entry;
+  document.addEventListener("visibilitychange", onWarmVisibility);
+  globalThis.addEventListener("pagehide", stopWarm, { once: true });
+  worker.onmessage = ({ data }) => {
+    if (warm === entry && data?.warmed === false) stopWarm();
+  };
+  worker.onerror = worker.onmessageerror = () => {
+    if (warm === entry) stopWarm();
+  };
+  worker.postMessage({
+    warm: reader,
+    backend: "webgpu",
+    variant,
+    threads: 1,
+    urls,
+    warmKey: key,
+  });
+}
+
 // A new multithreaded worker can allocate a second WebAssembly shared heap
 // before the browser reclaims the old one. Briefly reuse the empty worker
 // on consecutive scans with the same installed reader.
-function takeWorker(key) {
+function takeWorker(key, warmKey) {
+  if (warmKey && warm?.key === warmKey) {
+    const worker = releaseWarm();
+    worker.onmessage = worker.onerror = worker.onmessageerror = null;
+    stopIdle();
+    return worker;
+  }
+  stopWarm();
   if (key && idle?.key === key) return releaseIdle();
   stopIdle();
   return new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -34,6 +110,7 @@ export async function init(options = {}) {
 
 export async function dispose() {
   active?.abort();
+  stopWarm();
   stopIdle();
   defaults = {};
 }
@@ -43,7 +120,12 @@ async function attempt(payload, signal, onProgress) {
   signal.throwIfAborted();
   const key =
     payload.threads > 1 ? JSON.stringify([payload.reader, payload.threads, payload.urls]) : null;
-  const worker = takeWorker(key);
+  const warmKey =
+    payload.reader === "document" && payload.backend === "webgpu"
+      ? warmCacheKey(payload.reader, payload.backend, payload.variant, payload.urls)
+      : null;
+  const worker = takeWorker(key, warmKey);
+  const message = warmKey ? { ...payload, warmKey } : payload;
   let reusable = false;
   let cancel;
   let timeout;
@@ -69,6 +151,7 @@ async function attempt(payload, signal, onProgress) {
       watch();
       worker.onmessage = ({ data }) => {
         watch();
+        if (data.warmed !== undefined) return;
         if (data.progress) {
           try {
             onProgress?.(data.progress);
@@ -85,7 +168,7 @@ async function attempt(payload, signal, onProgress) {
       worker.onerror = () =>
         reject(Object.assign(new Error("Reader failed to start."), { retry: true }));
       worker.onmessageerror = () => reject(new Error("Reader returned an invalid result."));
-      worker.postMessage(payload);
+      worker.postMessage(message);
     });
   } finally {
     clearTimeout(timeout);

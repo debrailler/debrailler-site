@@ -22,6 +22,13 @@ export async function clear(reader) {
   return packs.clear(reader);
 }
 
+export async function prewarm(reader) {
+  if (reader !== "document" || operation) return;
+  const urls = await packs.openReader(reader).catch(() => null);
+  if (!urls || operation) return;
+  engine.prewarm(reader, { urls });
+}
+
 // Use URLs from the controlling worker so the model and decoder can't drift
 // apart when another tab downloads a new version.
 export async function prepare(reader, options = {}) {

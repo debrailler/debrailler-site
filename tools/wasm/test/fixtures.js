@@ -6,11 +6,12 @@ export const page = {
 };
 export function printed() {
   const maps = new Float32Array(9 * 256 * 256);
-  for (let x = 10; x < 110; x += 9) {
-    maps[(2 * 256 + 18) * 256 + x] = 0.98;
-    for (const bit of [0, 1, 3])
-      for (let dy = 17; dy <= 19; dy++)
-        for (let dx = x - 1; dx <= x + 1; dx++) maps[((3 + bit) * 256 + dy) * 256 + dx] = 1;
+  for (let x = 10; x < 60; x += 10) {
+    for (let dy = 17; dy <= 19; dy++)
+      for (let dx = x - 1; dx <= x + 1; dx++) {
+        maps[(2 * 256 + dy) * 256 + dx] = dx === x && dy === 18 ? 0.98 : 0.6;
+        for (const bit of [0, 1, 3]) maps[((3 + bit) * 256 + dy) * 256 + dx] = 1;
+      }
   }
   return maps;
 }

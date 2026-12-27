@@ -133,11 +133,14 @@ async function inspect(reader, backend, repair) {
   let bytes = 0;
   let cachedBytes = 0;
   async function inspectKeys(keys) {
-    for (const key of keys) {
+    const checks = await Promise.all(
+      keys.map((key) => present(cache, manifest.files[key]).then((ok) => [key, ok])),
+    );
+    for (const [key, ok] of checks) {
       const file = manifest.files[key];
       urls[key] = new URL(file.path, pack).href;
       bytes += file.bytes;
-      if (await present(cache, file)) {
+      if (ok) {
         cachedBytes += file.bytes;
         if (!other?.hashes.includes(file.sha256)) removable = true;
       } else missing.push(key);
@@ -228,12 +231,16 @@ async function collect(cache, manifest, removed) {
 
 async function commit(reader, plan, keys, variant, signal, fp16 = false) {
   const { cache, manifest, saved } = plan;
+  const checks = await Promise.all(
+    keys.map((key) => {
+      const file = manifest.files[key];
+      return present(cache, file).then((ok) => [file.sha256, ok]);
+    }),
+  );
   const hashes = [];
-  for (const key of keys) {
-    const file = manifest.files[key];
-    if (!(await present(cache, file)))
-      throw new Error("The browser removed a reader file. Free some storage, then retry.");
-    hashes.push(file.sha256);
+  for (const [sha256, ok] of checks) {
+    if (!ok) throw new Error("The browser removed a reader file. Free some storage, then retry.");
+    hashes.push(sha256);
   }
   signal?.throwIfAborted();
   await cache.put(

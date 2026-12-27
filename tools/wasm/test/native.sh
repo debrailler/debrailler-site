@@ -6,9 +6,11 @@ cd "${DEBRAILLER_WASM_CACHE:-$testdir/../.build}"
 mkdir -p reference
 export RUSTUP_TOOLCHAIN=1.94.1
 cargo build -j3 --locked --release --manifest-path core/core/Cargo.toml -p braille-ffi
+python3 "$testdir/../printed-tiles.py" core/native/printed printed_opt_ref
 g++ -std=c++17 -O2 -I. -Icore/core/braille-ffi/include $(pkg-config --cflags opencv5) \
-  "$testdir/native.cpp" core/native/printed/*.cpp core/core/target/release/libbraille_ffi.a \
+  "$testdir/native.cpp" printed_opt_ref/*.cpp core/core/target/release/libbraille_ffi.a \
   -lopencv_geometry -lopencv_imgproc -lopencv_core -o reference/document
+rm -rf printed_opt_ref
 
 export LD_LIBRARY_PATH="$PWD/swift-compat${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 lib="$PWD/ios/Vendor/Liblouis/liblouis"

@@ -69,9 +69,9 @@ test("Async printed provider propagates cancellation and accepts another scan", 
       },
       onProgress: (f) => progress.push(f),
     });
-    assert.equal(result.text, "⠙⠙⠙⠙⠙");
+    assert.equal(result.text, "⠋⠋⠋⠋⠋\n⠙⠙⠙⠙⠙\n⠋⠋⠋⠋⠋");
     assert.equal(result.quarterTurns, orientation);
-    assert.equal(result.cells.length, 5);
+    assert.equal(result.cells.length, 15);
     assert.ok(progress.length && progress.every((v, i) => !i || v >= progress[i - 1]));
   }
 });
