@@ -47,7 +47,12 @@ test("the homepage offers both readers, local scanning and optional offline setu
   await expect(page.locator(".install")).toContainText(/download.*model.*offline/is);
   await expect(page.locator(".install")).toContainText("Home Screen");
   await expect(page.locator(".principles")).toContainText(/never uploads.*no telemetry/is);
-  await expect(page.locator(".callout-intro")).toContainText(/iPhone.*Browser/s);
+  await expect(page.locator(".callout-intro")).toContainText(
+    /warmed up.*offline in the browser.*RTX 5080/s,
+  );
+  await expect(page.locator(".callout-intro + .callout-note")).toContainText(
+    "medians of five runs per page, from tapping Translate to seeing text. First scans took about 1.5 s.",
+  );
   expect(await page.content()).not.toMatch(
     /apps\.apple\.com|App Store|preview only|download for iPhone|data-app-store-url/i,
   );

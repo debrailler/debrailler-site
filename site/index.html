@@ -1029,12 +1029,16 @@ Hello, world!</textarea>
         <aside class="llm-callout" id="chatgpt-example" aria-labelledby="chatgpt-title">
           <div class="callout-head">
             <h3 class="section-heading" id="chatgpt-title">Why not just ask ChatGPT?</h3>
-            <span class="callout-badge">Two examples · 20 Dec 2026</span>
+            <span class="callout-badge">Two examples · Dec 2026</span>
           </div>
           <p class="callout-intro">
-            In these two tests, Debrailler v4 on iPhone read each page offline in under a second. Browser timings can differ.
+            With the reader warmed up, Debrailler v4 read each page offline in the browser in under a second on an RTX 5080.
             ChatGPT with Python took minutes, matched Debrailler’s print accuracy in Russian and needed three fewer edits in
             English.
+          </p>
+          <p class="callout-note">
+            Debrailler times are medians of five runs per page, from tapping Translate to seeing text. First scans took about
+            1.5 s.
           </p>
           <div class="callout-controls" hidden>
             <div class="callout-tabs" role="tablist" aria-label="Single-page comparison examples">
@@ -1056,7 +1060,8 @@ Hello, world!</textarea>
           <div class="callout-panels">
             <div class="callout-panel" role="group" tabindex="0" id="example-ru" aria-labelledby="tab-example-ru">
               <p class="example-context">
-                27 lines, 687 Braille cells, 800 print characters. The iPhone time includes automatic corner detection.
+                27 lines, 687 Braille cells, 800 print characters. We accepted the corners Debrailler detected during photo
+                review.
               </p>
               <table class="mini-scores" role="table" aria-labelledby="tab-example-ru">
                 <thead role="rowgroup">
@@ -1087,10 +1092,10 @@ Hello, world!</textarea>
                       <span class="rate"
                         ><span role="img" class="check" aria-label="Faster time in this example"></span>&lt; 1 s</span
                       >
-                      <span class="count">24 tiles</span>
+                      <span class="count">15 tiles</span>
                     </td>
                     <td role="cell" headers="llm-ru-row-1 llm-ru-runs" class="runs">
-                      <span class="runs-title">iPhone 15 Pro · offline</span>
+                      <span class="runs-title">Offline in browser</span>
                     </td>
                   </tr>
                   <tr role="row">
@@ -1165,10 +1170,10 @@ Hello, world!</textarea>
                       <span class="rate"
                         ><span role="img" class="check" aria-label="Faster time in this example"></span>&lt; 1 s</span
                       >
-                      <span class="count">24 tiles</span>
+                      <span class="count">22 tiles</span>
                     </td>
                     <td role="cell" headers="llm-en-row-1 llm-en-runs" class="runs">
-                      <span class="runs-title">iPhone · offline</span>
+                      <span class="runs-title">Offline in browser</span>
                     </td>
                   </tr>
                   <tr role="row">
