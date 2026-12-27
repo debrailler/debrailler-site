@@ -80,8 +80,12 @@ try {
   const urls = {};
   for (const dir of ["inference", "decoder"]) {
     const base = "/app/generated/" + dir + "/";
-    for (const filename of await readdir(site + base).catch(() => []))
+    for (const filename of await readdir(site + base).catch(() => [])) {
+      // The reference tensors and error bounds are FP32. End-to-end scans
+      // exercise the adapter's selected precision with the original RGB input.
+      if (!e2e && filename.endsWith(".fp16.onnx")) continue;
       urls[filename] = origin + base + filename;
+    }
   }
   browser = await chromium.launch(
     gpu
@@ -217,11 +221,11 @@ try {
         .slice(offset)
         .filter((url) => url.endsWith(".onnx"))
         .map((url) => url.split("/").pop());
+      const names = reader === "document" ? ["printed"] : ["stage1", "factorized", "hybrid"];
+      const suffix = stats.timings.fp16 ? ".fp16.onnx" : ".onnx";
       assert.deepEqual(
         models,
-        reader === "document"
-          ? ["printed.onnx"]
-          : ["stage1.onnx", "factorized.onnx", "hybrid.onnx"],
+        names.map((name) => name + suffix),
       );
       if (reference === expected) {
         assert.equal(braille, expected);

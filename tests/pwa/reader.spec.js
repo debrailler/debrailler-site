@@ -1,19 +1,17 @@
 import { test, expect } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { choose, fixtures, gpu, preview, scan } from "./preview.js";
+import { choose, fixtures, gpu, modelFiles, preview, readerStatus, scan } from "./preview.js";
 
 async function install(page, reader) {
   await choose(page, reader);
   await page.locator("#prepare").click();
   await expect(page.locator("#readiness")).toContainText("ready offline");
-  const info = await page.evaluate(async (mode) => {
-    const { getStatus } = await import("/app/reader.js");
-    return getStatus(mode);
-  }, reader);
+  const info = await readerStatus(page, reader);
   expect(info.backend).toBe(gpu ? "webgpu" : "wasm");
   expect(info.cachedBytes).toBe(info.bytes);
   console.log("Verified pack", reader, info);
+  return info;
 }
 
 test("the installable reader fetches only the requested runtime and Signs models", async () => {
@@ -52,19 +50,15 @@ test("the installable reader fetches only the requested runtime and Signs models
     const sign = await scan(page, "signs");
     expect(sign.text.toLowerCase()).toBe("mate");
     expect(sign.cells).toBe("⠍⠁⠞⠑");
+    const plan = await readerStatus(page, "signs");
     const expected = [
-      "stage1.onnx",
-      "hybrid.onnx",
-      "factorized.onnx",
+      ...modelFiles("signs", plan, true),
       "ort.wasm.min.mjs",
       "ort-wasm-simd-threaded.mjs",
       "ort-wasm-simd-threaded.wasm",
     ];
     if (gpu) {
-      const variant = await page.evaluate(
-        async () => (await (await import("/app/reader.js")).getStatus("signs")).variant,
-      );
-      if (variant === "jspi")
+      if (plan.variant === "jspi")
         expected.push(
           "ort.jspi.min.mjs",
           "ort-wasm-simd-threaded.jspi.mjs",
@@ -89,7 +83,7 @@ test("open from the website, install two packs, then relaunch without a server",
     let page = await app.open();
     await expect(page.locator("#install")).toBeVisible();
     expect(app.downloads).toEqual([]);
-    await install(page, "document");
+    const documentPlan = await install(page, "document");
     expect(app.downloads).toContain("printed.onnx");
     expect(app.downloads).toContain("ort.wasm.min.mjs");
     expect(app.downloads).toContain("ort-wasm-simd-threaded.wasm");
@@ -98,13 +92,13 @@ test("open from the website, install two packs, then relaunch without a server",
     const doc = await scan(page, "document");
     expect(doc.text.toLowerCase()).toContain("алфавит");
     await page.locator("#again").click();
-    await install(page, "signs");
-    expect(app.downloads.filter((f) => f.endsWith(".onnx")).sort()).toEqual([
-      "factorized.onnx",
-      "hybrid.onnx",
-      "printed.onnx",
-      "stage1.onnx",
-    ]);
+    const signsPlan = await install(page, "signs");
+    expect(app.downloads.filter((f) => f.endsWith(".onnx")).sort()).toEqual(
+      [
+        ...modelFiles("document", documentPlan, true),
+        ...modelFiles("signs", signsPlan, true),
+      ].sort(),
+    );
     expect(new Set(app.downloads).size).toBe(app.downloads.length);
     const sign = await scan(page, "signs");
     expect(sign.text.toLowerCase()).toBe("mate");
@@ -198,7 +192,7 @@ async function observePages(page) {
         const entry = { side: data.side };
         globalThis.pageCalls.push(entry);
         const received = ({ data }) => {
-          if (data.progress) return;
+          if (data.progress || data.warmed !== undefined) return;
           this.removeEventListener("message", received);
           entry.runs = data.result?.timings.runs;
           entry.quarterTurns = data.result?.quarterTurns;
@@ -245,9 +239,12 @@ test("paired Linux Core and Liblouis reference for all three Document modes", as
         worker: calls[index],
       });
       expect.soft({ raw, text }).toEqual({ raw: 0, text: 0 });
+      // RC2 is the unmodified reference. The staged browser decoder prunes
+      // redundant tiles on this fixed frame while preserving the full reading.
+      expect.soft(tiles).toBe(side === "double" ? 28 : 38);
       expect.soft(calls[index]).toEqual({
         side: index,
-        runs: tiles,
+        runs: 17,
         quarterTurns: expected.quarterTurns,
         orientationRetried: expected.orientationRetried,
       });

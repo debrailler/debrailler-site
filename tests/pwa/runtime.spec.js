@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choose, gpu, importPhoto, preview, scan } from "./preview.js";
+import { choose, gpu, importPhoto, preview, readerStatus, scan } from "./preview.js";
 
 // Faults are confined to the disposable test profile's copy of the shell.
 // The published worker contains no environment overrides or test hooks.
@@ -17,11 +17,23 @@ async function inject(page, path, prefix) {
   );
 }
 
-async function install(page) {
-  await choose(page, "signs");
+async function install(page, reader = "signs") {
+  await choose(page, reader);
   await page.locator("#prepare").click();
   await expect(page.locator("#readiness")).toContainText("ready offline");
-  return page.evaluate(async () => (await import("/app/reader.js")).getStatus("signs"));
+  return readerStatus(page, reader);
+}
+
+async function corruptModel(page, file) {
+  await page.evaluate(async (file) => {
+    const { manifest, cacheName } = await (await import("/app/offline/worker.js")).readBuild();
+    const cache = await globalThis.caches.open(cacheName);
+    const key = "objects/" + manifest.files[file].sha256;
+    const saved = await cache.match(key);
+    const data = new Uint8Array(await saved.arrayBuffer());
+    data[23] ^= 17;
+    await cache.put(key, new Response(data, { headers: saved.headers }));
+  }, file);
 }
 
 async function record(page) {
@@ -183,15 +195,7 @@ test("a corrupted local model cannot create a session or silently redownload", a
     await install(await app.open());
     const count = app.downloads.length;
     const offline = await app.open(true);
-    await offline.evaluate(async () => {
-      const { manifest, cacheName } = await (await import("/app/offline/worker.js")).readBuild();
-      const cache = await globalThis.caches.open(cacheName);
-      const key = "objects/" + manifest.files["stage1.onnx"].sha256;
-      const saved = await cache.match(key);
-      const data = new Uint8Array(await saved.arrayBuffer());
-      data[23] ^= 17;
-      await cache.put(key, new Response(data, { headers: saved.headers }));
-    });
+    await corruptModel(offline, "stage1.onnx");
     await importPhoto(offline, "signs");
     await offline.locator("#scan").click();
     await expect(offline.locator("#error")).not.toBeEmpty();
@@ -207,6 +211,127 @@ test("a corrupted local model cannot create a session or silently redownload", a
     await app.close();
   }
 });
+
+// Exercise the optional model path even on hardware without shader-f16.
+// The probe still has to execute on a real GPU. Only override the reader's
+// feature check, leaving ORT's device negotiation and FP32 kernels intact.
+async function installFp16(page, reader) {
+  await inject(
+    page,
+    "offline/probe.js",
+    `
+    const send = globalThis.postMessage.bind(globalThis);
+    globalThis.postMessage = data => send(data?.variant === "jspi" ? {...data, f16: true} : data);
+  `,
+  );
+  await page.reload();
+  expect(await install(page, reader)).toMatchObject({ variant: "jspi", fp16: true });
+}
+
+const selectFp16 = `
+  const has = GPUSupportedFeatures.prototype.has;
+  GPUSupportedFeatures.prototype.has = function(feature) {
+    if (feature !== "shader-f16") return has.call(this, feature);
+    GPUSupportedFeatures.prototype.has = has;
+    return true;
+  };
+`;
+
+test("a corrupt optional Document model falls back offline and repair downloads only that model", async () => {
+  test.skip(!gpu);
+  const app = await preview();
+  try {
+    const page = await app.open();
+    await installFp16(page, "document");
+    const count = app.downloads.length;
+    await page.context().setOffline(true);
+    await corruptModel(page, "printed.fp16.onnx");
+    await inject(page, "inference/worker.js", selectFp16);
+    app.runtime.clear();
+    await record(page);
+    await importPhoto(page, "document");
+    await expect.poll(() => page.evaluate(() => globalThis.testEvents)).toEqual(["jspi", "end"]);
+    await page.locator("#scan").click();
+    await expect(page.locator("#text")).toContainText("алфавит");
+    await expect(page.locator("#cells")).toContainText("⠁⠇⠋⠁⠺⠊⠞");
+    expect([...app.runtime].filter((file) => file.endsWith(".onnx"))).toEqual([
+      "printed.fp16.onnx",
+      "printed.onnx",
+    ]);
+    expect(await page.evaluate(() => globalThis.testEvents)).toEqual([
+      "jspi",
+      "end",
+      "jspi",
+      ["jspi", 17, 1],
+      "end",
+    ]);
+    const status = () => readerStatus(page, "document");
+    expect(await status()).toMatchObject({ ready: true, variant: "jspi", fp16: false });
+    expect(app.downloads).toHaveLength(count);
+    await page.context().setOffline(false);
+    await page.locator("#again").click();
+    await page.locator("#preferences").click();
+    await page.locator('[data-pack="document"] [data-accelerate]').click();
+    await expect.poll(status).toMatchObject({ ready: true, fp16: true });
+    expect(app.downloads.slice(count)).toEqual(["printed.fp16.onnx"]);
+  } finally {
+    await app.close();
+  }
+});
+
+for (const both of [false, true]) {
+  test(
+    "offline Signs retries a rejected FP16 session on FP32" + (both ? " then WASM" : ""),
+    async () => {
+      test.skip(!gpu);
+      const app = await preview();
+      try {
+        await installFp16(await app.open(), "signs");
+        const count = app.downloads.length;
+        const offline = await app.open(true);
+        const entry = await offline.evaluate(
+          async () =>
+            (await (await import("/app/offline/index.js")).openReader("signs"))["ort.jspi.min.mjs"],
+        );
+        await inject(
+          offline,
+          "inference/worker.js",
+          selectFp16 +
+            `
+        import { InferenceSession } from ${JSON.stringify(entry)};
+        const create = InferenceSession.create;
+        InferenceSession.create = function(graph, options) {
+          if (${both} || options.externalData[0].path.endsWith(".fp16.onnx")) {
+            throw new Error("Session rejected");
+          }
+          return create.call(this, graph, options);
+        };
+      `,
+        );
+        app.runtime.clear();
+        const final = both ? "wasm" : "jspi";
+        await checkRead(offline, [
+          "jspi",
+          "end",
+          ...(both ? ["jspi", "end"] : []),
+          final,
+          [final, 7, 1],
+          "end",
+        ]);
+        expect([...app.runtime].filter((file) => file.endsWith(".onnx"))).toEqual([
+          "stage1.fp16.onnx",
+          "stage1.onnx",
+          "factorized.onnx",
+          "hybrid.onnx",
+        ]);
+        expect(await readerStatus(offline, "signs")).toMatchObject({ ready: true, fp16: true });
+        expect(app.downloads).toHaveLength(count);
+      } finally {
+        await app.close();
+      }
+    },
+  );
+}
 
 test("a worker that cannot initialize its GPU certifies only a cold-startable CPU reader", async () => {
   test.skip(!gpu);

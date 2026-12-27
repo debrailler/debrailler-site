@@ -27,6 +27,19 @@ export const fixtures = {
   signs: "site/assets/images/field-canberra.webp",
 };
 
+export function readerStatus(page, reader) {
+  return page.evaluate(async (mode) => (await import("/app/reader.js")).getStatus(mode), reader);
+}
+
+// Downloads include the FP32 fallback. A successful scan reads only the selected precision.
+export function modelFiles(reader, { fp16 }, includeFallback = false) {
+  const names = reader === "document" ? ["printed"] : ["stage1", "factorized", "hybrid"];
+  const base = names.map((name) => name + ".onnx");
+  if (!fp16) return base;
+  const half = names.map((name) => name + ".fp16.onnx");
+  return includeFallback ? [...base, ...half] : half;
+}
+
 export async function preview({
   candidate = process.env.PWA_CANDIDATE === "1",
   viewport = { width: 390, height: 844 },

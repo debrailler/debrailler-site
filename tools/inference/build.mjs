@@ -63,15 +63,13 @@ if (needFp16) {
     "uv",
     [
       "run",
-      "--with",
-      "onnx",
-      "--with",
-      "onnxruntime",
-      "--with",
-      "onnxconverter-common",
-      "--with",
-      "numpy",
-      "python3",
+      "--no-project",
+      "--isolated",
+      "--python",
+      "3.13",
+      "--with-requirements",
+      join(root, "tools/inference/requirements.txt"),
+      "python",
       script,
       "--src",
       target,
@@ -81,10 +79,7 @@ if (needFp16) {
     { stdio: "inherit" },
   );
   if (uv.status !== 0) {
-    const py = spawnSync("python3", [script, "--src", target, "--out", target], {
-      stdio: "inherit",
-    });
-    if (py.status !== 0) throw new Error("Failed to derive FP16 ONNX models.");
+    throw new Error("Failed to derive FP16 models. Check uv and Python 3.13.", { cause: uv.error });
   }
 }
 for (const key of fp16Models) {
