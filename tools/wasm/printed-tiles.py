@@ -137,10 +137,27 @@ def main() -> None:
     }""",
         "reuse the base view",
     )
+    # 5. A double-sided page can produce strong but inverted cells from the
+    # opposite face. Only consider a lower retry cutoff on explicitly single-
+    # sided pages with good geometry and consistent top lighting.
+    header.write_text(
+        replace_once(
+            header.read_text(),
+            "    bool registered = false;",
+            "    bool registered = false;\n    bool clearFront = false;",
+            "orientation guard",
+        )
+    )
+    vtext = replace_once(
+        vtext,
+        "    page.verificationSign = mixed ? sign : 0;",
+        """    page.verificationSign = mixed ? sign : 0;
+    page.clearFront = side == DB_SIDE_SINGLE && confident && magnified && !view.reflected &&
+                      field && field->above >= .95;""",
+        "single-face evidence",
+    )
     views.write_text(vtext)
 
-    # 5. Keep the existing retry for weak, short or repetitive pages. Only
-    # lower the 4:1 cutoff to 2:1 on long, diverse, uniformly strong readings.
     rtext = replace_once(
         rtext,
         "static bool diverse(const Page &page)",
@@ -156,7 +173,8 @@ def main() -> None:
     rtext = replace_once(
         rtext,
         "if (initial < std::log(confidentUpright) * page.cells.size()) {",
-        """bool strong = page.cells.size() >= 3 * minOrientationCells && diverse(page, 3 * minOrientationPatterns) &&
+        """bool strong = page.clearFront && page.cells.size() >= 3 * minOrientationCells &&
+                      diverse(page, 3 * minOrientationPatterns) &&
                       std::all_of(page.cells.begin(), page.cells.end(), [](const Cell &c) { return c.score >= .6; });
         if (initial < std::log(strong ? 2. : confidentUpright) * page.cells.size()) {""",
         "confidence for upright pages",
