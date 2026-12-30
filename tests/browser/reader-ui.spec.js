@@ -336,6 +336,13 @@ test("CPU fallback is explained only for the reader or scan using it", async ({ 
     await expect(notice).toHaveText(text);
     await check(page);
   }
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(notice).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).include("#cpu-note").withRules(["color-contrast"]).analyze())
+      .violations,
+  ).toEqual([]);
   await page.evaluate(() => {
     Object.defineProperty(navigator, "gpu", { value: {}, configurable: true });
     globalThis.packBackend = "wasm";
