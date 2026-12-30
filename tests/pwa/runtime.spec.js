@@ -46,6 +46,7 @@ async function record(page) {
         this.reader = String(url).endsWith("/inference/worker.js");
         if (this.reader)
           this.addEventListener("message", ({ data }) => {
+            if (data.warmed) globalThis.readerReady = true;
             if (data.result)
               events.push([
                 data.result.timings.runtime,
@@ -55,7 +56,9 @@ async function record(page) {
           });
       }
       postMessage(data, ...rest) {
-        if (this.reader) events.push(data.variant || data.backend);
+        // Count each backend attempt once even if Translate adopts a review worker.
+        if (this.reader && !this.warming) events.push(data.variant || data.backend);
+        this.warming = !!data.warm;
         super.postMessage(data, ...rest);
       }
       terminate() {
@@ -74,6 +77,66 @@ async function checkRead(page, expected) {
   expect(await page.evaluate(() => globalThis.testEvents)).toEqual(expected);
   await expect.poll(() => page.workers().length).toBe(0);
 }
+
+test("Signs review prepares only the detector, releases on Retake and reuses it on Translate", async () => {
+  const app = await preview();
+  try {
+    const { variant: backend } = await install(await app.open());
+    const count = app.downloads.length;
+    const page = await app.open(true);
+    test.skip(process.env.PWA_NO_ISOLATION === "1", "Requires an isolated desktop");
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "deviceMemory", { value: 8 });
+      Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
+    });
+    await record(page);
+    app.runtime.clear();
+    const events = () => page.evaluate(() => globalThis.testEvents);
+    await importPhoto(page, "signs");
+    await expect.poll(events).toEqual([backend]);
+    await page.locator("#retake").click();
+    await expect.poll(() => page.workers().length).toBe(0);
+    await expect.poll(events).toEqual([backend, "end"]);
+
+    await page.evaluate(() => {
+      globalThis.testEvents.length = 0;
+      globalThis.readerReady = false;
+    });
+    app.runtime.clear();
+    await importPhoto(page, "signs");
+    await page.waitForFunction(() => globalThis.readerReady);
+    expect([...app.runtime].filter((f) => f.endsWith(".onnx"))).toEqual([
+      expect.stringMatching(/^stage1(\.fp16)?\.onnx$/),
+    ]);
+    await page.locator("#scan").click();
+    await expect(page.locator("#cells")).toHaveText("⠍⠁⠞⠑");
+    await expect(page.locator("#text")).toHaveText(/mate/i);
+    await page.locator("#again").click();
+    await expect.poll(() => page.workers().length).toBe(0);
+    expect(await events()).toEqual([backend, [backend, 7, expect.any(Number)], "end"]);
+    expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("Signs does not prepare a session during review with unknown memory", async () => {
+  const app = await preview();
+  try {
+    const page = await app.open();
+    await install(page);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "deviceMemory", { value: undefined });
+    });
+    await record(page);
+    await importPhoto(page, "signs");
+    await page.evaluate(async () => (await import("/app/reader.js")).prewarm("signs"));
+    expect(await page.evaluate(() => globalThis.testEvents)).toEqual([]);
+    await expect.poll(() => page.workers().length).toBe(0);
+  } finally {
+    await app.close();
+  }
+});
 
 test("a worker without JSPI installs only Asyncify and plain CPU and reads from a cold offline process", async () => {
   test.skip(!gpu);

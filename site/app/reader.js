@@ -7,9 +7,11 @@ export const getStatus = packs.getStatus;
 
 let current;
 let operation;
+let warmRequest = 0;
 const translations = new Set();
 
 export async function dispose() {
+  warmRequest++;
   operation?.abort();
   for (const cancel of translations) cancel();
   operation = undefined;
@@ -23,9 +25,11 @@ export async function clear(reader) {
 }
 
 export async function prewarm(reader) {
-  if (reader !== "document" || operation) return;
+  if (operation) return;
+  // A mode change or Retake can dispose the reader during the pack lookup.
+  const request = ++warmRequest;
   const urls = await packs.openReader(reader).catch(() => null);
-  if (!urls || operation) return;
+  if (!urls || operation || request !== warmRequest) return;
   engine.prewarm(reader, { urls });
 }
 
@@ -175,6 +179,7 @@ export async function recognize(reader, file, options = {}) {
   if (operation) throw new Error("Finish the current scan first.");
   if (current && current.reader !== reader) await dispose();
   const controller = new AbortController();
+  warmRequest++;
   operation = controller;
   const cancel = () => controller.abort();
   signal?.addEventListener("abort", cancel, { once: true });

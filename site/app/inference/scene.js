@@ -1,6 +1,7 @@
 // Port of NaturalSceneImage.swift, Debrailler iOS 0ef5962 (MIT).
 // The detector and both cell readers expect OpenCV-style uint8 interpolation.
 const f = Math.fround;
+const normalized = Float32Array.from({ length: 256 }, (_, i) => i / 255);
 const clamp = (x, hi) => Math.max(0, Math.min(x, hi));
 
 function even(x) {
@@ -19,13 +20,24 @@ function cubic(t) {
   return [left, middle, right, f(f(f(1 - left) - middle) - right)];
 }
 
-function axis(source, destination, filter, flip, horizontal) {
+// All three views, and often several consecutive windows, use the same
+// coefficients. Retain one pair of axes, never the source pixels.
+const axes = [];
+function axis(source, destination, filter, horizontal) {
+  const slot = horizontal ? 0 : 1;
+  const last = axes[slot];
+  if (last?.source === source && last.destination === destination && last.filter === filter)
+    return last;
   const ratio = source / destination;
-  const taps = [];
-  const offsets = [0];
+  // Area taps partition the source, with at most one extra tap per boundary.
+  const length = filter === "area" ? source + destination : destination * 4;
+  const indices = new Int32Array(length);
+  const weights = new Float32Array(length);
+  const offsets = new Int32Array(destination + 1);
+  let count = 0;
   const append = (i, w) => {
-    const clipped = clamp(i, source - 1);
-    taps.push({ index: flip ? source - 1 - clipped : clipped, weight: f(w) });
+    indices[count] = clamp(i, source - 1);
+    weights[count++] = w;
   };
   for (let out = 0; out < destination; out++) {
     if (filter === "area") {
@@ -53,9 +65,10 @@ function axis(source, destination, filter, flip, horizontal) {
         }
       }
     }
-    offsets.push(taps.length);
+    offsets[out + 1] = count;
   }
-  return { offsets, taps };
+  axes[slot] = { source, destination, filter, offsets, indices, weights };
+  return axes[slot];
 }
 
 // Keep four horizontal rows, enough for all bicubic taps. Write channels directly
@@ -86,8 +99,11 @@ export function sceneTensor(raster, { model, canvas, crop, view }, buffer) {
   const linear = filter === "linear" || filter === "areaLinear";
   const area = filter === "area";
   const halve = area && sw === 2 * w && sh === 2 * h;
-  const xt = axis(sw, w, filter, view === "hflip", true);
-  const yt = axis(sh, h, filter, view === "vflip", false);
+  const xt = axis(sw, w, filter, true);
+  const yt = axis(sh, h, filter, false);
+  const step = view === "hflip" ? -4 : 4;
+  const left = step < 0 ? x1 - 1 : x0;
+  const pixels = new Uint8ClampedArray(3 * w);
   const keys = [-1, -1, -1, -1];
   const rows = keys.map(() => new Float32Array(w * 3));
   const sum = new Float32Array(w * 3);
@@ -103,14 +119,23 @@ export function sceneTensor(raster, { model, canvas, crop, view }, buffer) {
     const row = rows[slot];
     if (keys[slot] === sy) return row;
     keys[slot] = sy;
-    row.fill(0);
-    const begin = ((y0 + sy) * raster.width + x0) * 4;
+    const begin = ((y0 + sy) * raster.width + left) * 4;
+    const data = raster.data;
     for (let x = 0; x < w; x++) {
-      for (let i = xt.offsets[x]; i < xt.offsets[x + 1]; i++) {
-        const { index, weight } = xt.taps[i];
-        const src = begin + index * 4;
-        for (let c = 0; c < 3; c++) row[3 * x + c] += raster.data[src + c] * weight;
+      let red = 0,
+        green = 0,
+        blue = 0;
+      const stop = xt.offsets[x + 1];
+      for (let i = xt.offsets[x]; i < stop; i++) {
+        const src = begin + xt.indices[i] * step;
+        const weight = xt.weights[i];
+        red = f(red + data[src] * weight);
+        green = f(green + data[src + 1] * weight);
+        blue = f(blue + data[src + 2] * weight);
       }
+      row[x * 3] = red;
+      row[x * 3 + 1] = green;
+      row[x * 3 + 2] = blue;
     }
     return row;
   }
@@ -120,23 +145,29 @@ export function sceneTensor(raster, { model, canvas, crop, view }, buffer) {
     const start = yt.offsets[y],
       stop = yt.offsets[y + 1];
     for (let i = start; i < stop; i++) {
-      const { index, weight } = yt.taps[filter === "cubic" ? stop - 1 - (i - start) : i];
-      const row = rowAt(index);
-      for (let k = 0; k < sum.length; k++) {
-        if (linear) sum[k] += (Math.floor(row[k] * 128) * (weight * 2048)) >> 16;
-        else if (area && k < end) sum[k] += f(row[k] * weight);
-        else sum[k] += row[k] * weight;
+      const tap = filter === "cubic" ? stop - 1 - (i - start) : i;
+      const index = yt.indices[tap],
+        weight = yt.weights[tap];
+      const row = rowAt(view === "vflip" ? sh - 1 - index : index);
+      if (linear) {
+        for (let k = 0; k < sum.length; k++)
+          sum[k] += (Math.floor(row[k] * 128) * (weight * 2048)) >> 16;
+      } else {
+        // The vectorized area filter rounds its products before addition.
+        const split = area ? end : 0;
+        for (let k = 0; k < split; k++) sum[k] += f(row[k] * weight);
+        for (let k = split; k < sum.length; k++) sum[k] += row[k] * weight;
       }
     }
+    // Uint8ClampedArray uses ties-to-even and saturates to the RGB8 range.
+    if (linear) {
+      for (let i = 0; i < sum.length; i++) pixels[i] = Math.floor((sum[i] + 2) / 4);
+    } else if (halve) {
+      for (let i = 0; i < sum.length; i++) pixels[i] = Math.floor(sum[i] + 0.5);
+    } else pixels.set(sum);
     for (let c = 0; c < 3; c++) {
       const dest = c * size + (y + padY) * width + padX;
-      for (let x = 0; x < w; x++) {
-        const value = sum[x * 3 + c];
-        let pixel = even(value);
-        if (linear) pixel = Math.floor((value + 2) / 4);
-        else if (halve) pixel = Math.floor(value + 0.5);
-        output[dest + x] = clamp(pixel, 255) / 255;
-      }
+      for (let x = 0; x < w; x++) output[dest + x] = normalized[pixels[3 * x + c]];
       if (replicate) {
         output.fill(output[dest], dest - padX, dest);
         output.fill(output[dest + w - 1], dest + w, dest - padX + width);

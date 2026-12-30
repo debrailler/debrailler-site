@@ -299,7 +299,7 @@ async function run(message, operation, fallback, cancellable = true) {
       if (!result) {
         const edges = photo ? findEdges() : Promise.resolve();
         Promise.all([refreshPack(), edges]).then(() => {
-          if (ready && photo && !result && !task && reader === "document")
+          if (ready && photo && !result && !task && !failure && !current.signal.aborted)
             readerApi.prewarm?.(reader);
         });
       }

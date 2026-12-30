@@ -64,6 +64,54 @@ test("Signs view flips precede cubic resize, constant and replicated borders", (
   assert.deepEqual(hybrid(511, 159), [140, 147, 154]);
 });
 
+test("Signs shares resize geometry across views without reusing crop pixels", () => {
+  const width = 13,
+    height = 11;
+  const data = Uint8ClampedArray.from(
+    { length: width * height * 4 },
+    (_, i) => (i * 73 + 29) % 256,
+  );
+  const buffer = new Float32Array(20 * 16 * 3);
+  for (const [model, sw, sh, w, h] of [
+    ["hybrid", 9, 7, 5, 4], // area with partial source pixels
+    ["factorized", 10, 8, 5, 4], // 2x reduction uses half-up rounding
+    ["stage1", 5, 4, 12, 9], // linear
+    ["factorized", 5, 4, 12, 9], // same dimensions, cubic
+    ["hybrid", 7, 3, 5, 5], // area-linear
+  ]) {
+    const canvas = {
+      width: 20,
+      height: 16,
+      resizedWidth: w,
+      resizedHeight: h,
+      padX: 2,
+      padY: 3,
+      scale: Math.min(w / sw, h / sh),
+    };
+    for (const x0 of [0, 3]) {
+      const crop = { x0, y0: 1, x1: x0 + sw, y1: 1 + sh };
+      for (const view of ["orig", "hflip", "vflip"]) {
+        const flipped = data.slice();
+        for (let y = 0; y < sh; y++) {
+          for (let x = 0; x < sw; x++) {
+            const sx = view === "hflip" ? sw - x - 1 : x;
+            const sy = view === "vflip" ? sh - y - 1 : y;
+            const src = 4 * ((sy + 1) * width + x0 + sx);
+            flipped.set(data.subarray(src, src + 4), 4 * ((y + 1) * width + x0 + x));
+          }
+        }
+        const expected = sceneTensor(
+          { width, height, data: flipped },
+          { model, canvas, crop, view: "orig" },
+        );
+        const actual = sceneTensor({ width, height, data }, { model, canvas, crop, view }, buffer);
+        assert.equal(actual, buffer);
+        assert.deepEqual(actual, expected);
+      }
+    }
+  }
+});
+
 import { rasterSize, rectify } from "../site/app/inference/image.js";
 
 test("Bound decoded pixels and reject unreasonable source dimensions", () => {

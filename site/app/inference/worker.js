@@ -17,18 +17,20 @@ function retryTarget(error, timings, runtime) {
 }
 
 async function prewarm({ warm, backend, urls, threads, variant, warmKey }) {
-  if (warm !== "document" || backend !== "webgpu") return false;
+  const signs = warm === "signs";
+  if (!signs && (warm !== "document" || backend !== "webgpu")) return false;
   if (warmState?.key === warmKey) return true;
   if (warmState) {
     await warmState.runtime?.dispose().catch(() => {});
     warmState = undefined;
   }
   const timings = { loadMs: 0, sessionMs: 0, inferenceMs: 0, runs: 0 };
-  const decoderPreload = preloadDecoder("document", urls).catch(() => {});
+  const decoderPreload = preloadDecoder(signs ? "scene" : "document", urls).catch(() => {});
   let runtime;
   try {
     runtime = await createRuntime(backend, urls, timings, threads, variant);
-    await runtime.warmup("printed");
+    if (signs) await runtime.select("stage1");
+    else await runtime.warmup("printed");
     await decoderPreload;
     warmState = { key: warmKey, runtime, decoderPreload };
     return true;
@@ -58,7 +60,7 @@ async function recognize({
   if (warmPending) await warmPending;
   let reused = null;
   if (warmState) {
-    if (documentMode && warmKey && warmState.key === warmKey) {
+    if (warmKey && warmState.key === warmKey) {
       reused = warmState;
     } else {
       await warmState.runtime?.dispose().catch(() => {});
