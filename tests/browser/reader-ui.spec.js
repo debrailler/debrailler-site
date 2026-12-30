@@ -350,13 +350,18 @@ test("CPU fallback is explained only for the reader or scan using it", async ({ 
   await page.getByRole("radio", { name: "Signs" }).check();
   await expect(page.locator("#readiness")).toContainText("Signs reader");
   await expect(notice).toBeVisible(); // CPU-only pack even on a GPU-capable window.
+  const footerY = () => page.locator("footer").evaluate((el) => el.getBoundingClientRect().top);
+  const cpuFooter = await footerY();
   await page.evaluate(() => {
     globalThis.packBackend = "webgpu";
   });
   await page.getByRole("radio", { name: "Document" }).check();
   await expect(page.locator("#readiness")).toContainText("Document reader");
   await expect(notice).toBeHidden();
+  await expect(page.locator("#scan")).toHaveAttribute("aria-describedby", "readiness");
+  expect(await footerY()).toBe(cpuFooter);
   await importPhoto(page);
+  await expect(notice).toHaveCSS("display", "none");
   await page.evaluate(() => {
     globalThis.scanBackend = "wasm";
     globalThis.wait = true;
