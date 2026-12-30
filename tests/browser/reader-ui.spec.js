@@ -327,7 +327,7 @@ test("CPU fallback is explained only for the reader or scan using it", async ({ 
   for (const [language, text] of [
     ["de", /Ohne GPU-Beschleunigung/],
     ["zh", /没有 GPU 加速/],
-    ["ru", /Без ускорения на GPU/],
+    ["ru", /Режим CPU\. Без ускорения на GPU/],
     ["en", /Without GPU acceleration/],
   ]) {
     await page.locator("#preferences").click();

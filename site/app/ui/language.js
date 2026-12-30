@@ -2,7 +2,7 @@
 // native order here and never feed recognized content through this lookup.
 const translations = {
   "CPU mode. Without GPU acceleration, scans may take longer.": [
-    "Режим ЦП. Без ускорения на GPU сканирование может занять больше времени.",
+    "Режим CPU. Без ускорения на GPU сканирование может занять больше времени.",
     "CPU-Modus. Ohne GPU-Beschleunigung kann das Scannen länger dauern.",
     "CPU 模式。没有 GPU 加速，扫描可能需要更长时间。",
   ],
