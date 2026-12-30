@@ -225,6 +225,9 @@ dialog button,
 .open-app {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
+  width: max-content;
+  overflow-wrap: normal;
   max-width: 100%;
   min-height: 44px;
   padding: 0.875rem 1.35rem;

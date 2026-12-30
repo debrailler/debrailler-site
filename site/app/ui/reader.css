@@ -3,6 +3,7 @@
   --panel: #eef2f1;
   --stroke: #838b8c;
   --danger: #912d16;
+  --danger-tint: #fff0ed;
 }
 :root.dark {
   color-scheme: dark;
@@ -15,6 +16,7 @@
   --rule: #404848;
   --stroke: #788e90;
   --danger: #ffb2a3;
+  --danger-tint: #3b2623;
 }
 :root:has(dialog:modal) {
   overflow: hidden;
@@ -144,6 +146,7 @@ button {
 button svg,
 #precision svg,
 #edge-status svg,
+.cpu-notice svg,
 #mode svg,
 footer svg {
   flex: none;
@@ -384,6 +387,26 @@ dialog p,
   display: grid;
   align-items: center;
   min-height: max(44px, 3em);
+}
+.cpu-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  text-align: start;
+  color: var(--danger);
+  background: var(--danger-tint);
+}
+.cpu-notice svg {
+  margin-top: 0.1em;
+}
+#cpu-note {
+  flex-basis: 100%;
+}
+#cpu-scan-note {
+  margin-top: 0.75rem;
 }
 #pack[aria-busy] button {
   pointer-events: none;

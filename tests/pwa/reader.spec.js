@@ -9,6 +9,8 @@ async function install(page, reader) {
   await expect(page.locator("#readiness")).toContainText("ready offline");
   const info = await readerStatus(page, reader);
   expect(info.backend).toBe(gpu ? "webgpu" : "wasm");
+  if (gpu) await expect(page.locator("#cpu-note")).toBeHidden();
+  else await expect(page.locator("#cpu-note")).toBeVisible();
   expect(info.cachedBytes).toBe(info.bytes);
   console.log("Verified pack", reader, info);
   return info;
