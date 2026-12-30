@@ -18,7 +18,7 @@ uv run --no-project --isolated --python 3.13 --with-requirements tools/inference
   python tools/inference/fp16.py --src "$DEBRAILLER_MODELS_DIR" --out node_modules/.inference/derived
 ```
 
-The converter preserves FP32 outputs. The half-precision Document model takes normalized NHWC input from the RGB8 compute shader. Signs uses FP32 inputs. Both retain their original decoder interfaces. The FP16 models are optional for a reader installation.
+The converter preserves FP32 outputs. The half-precision Document model takes normalized NHWC input from the RGB8 compute shader. Signs uses FP32 inputs. In `stage1.fp16.onnx`, the four attention `GlobalAveragePool` operations cast their inputs to FP32 and return their results to FP16. This prevents overflow in the spatial reductions on WebGPU. The largest map has 320 × 320 entries per channel, more than the FP16 finite limit of 65,504. Both retain their original decoder interfaces. The FP16 models are optional for a reader installation.
 
 ## Export from checkpoints
 

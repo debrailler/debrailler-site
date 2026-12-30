@@ -1,7 +1,7 @@
 """Audit the staged in-memory descriptors with the independent ONNX parser.
 
-Run after the normal private build. Requires the same onnx package as the
-reference tools. Never writes models, external files, images or tensor data.
+Run after the normal private build. Use the pinned conversion
+requirements. Never writes models, external files, images or tensor data.
 """
 
 from hashlib import sha256
@@ -9,6 +9,8 @@ from pathlib import Path
 import subprocess
 
 import onnx
+
+from fp16 import convert_graph
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,10 +29,30 @@ def require(valid, name):
         raise ValueError(f"External data mismatch for {name}")
 
 
+def verify_detector(graph):
+    pools = [node for node in graph.node if node.op_type == "GlobalAveragePool"]
+    if len(pools) != 4:
+        raise ValueError(f"Expected four stage1 attention pools, found {len(pools)}")
+    casts = [node for node in graph.node if node.op_type == "Cast"]
+    for pool in pools:
+        before, = (node for node in casts if node.output[0] == pool.input[0])
+        after, = (node for node in casts if node.input[0] == pool.output[0])
+        targets = [a.i for node in (before, after) for a in node.attribute if a.name == "to"]
+        if targets != [onnx.TensorProto.FLOAT, onnx.TensorProto.FLOAT16]:
+            raise ValueError(f"Expected FP32 pooling between FP16 activations at {pool.name}")
+
+
 def verify(name):
     file = name + ".onnx"
     data = (ASSETS / file).read_bytes()
     original = onnx.load_from_string(data)
+    if name.endswith(".fp16"):
+        base = name.removesuffix(".fp16")
+        derived = convert_graph(ASSETS / f"{base}.onnx", base)
+        if derived.SerializeToString() != data:
+            raise ValueError(f"Cannot reproduce {file} from the staged FP32 model")
+        if base == "stage1":
+            verify_detector(original.graph)
     encoded = subprocess.check_output(
         ["node", "--input-type=module", "-e", DESCRIPTOR, name], cwd=ROOT
     )

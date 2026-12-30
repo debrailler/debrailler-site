@@ -172,10 +172,8 @@ test("one installed Signs pack survives a real pack-version upgrade and a siblin
     expect(app.downloads).toHaveLength(count);
     await after.locator("#again").click();
     if (!gpu) return;
-    expect(
-      (await after.evaluate(async () => (await import("/app/reader.js")).getStatus("signs")))
-        .variant,
-    ).toBe("webgpu");
+    const active = await readerStatus(after, "signs");
+    expect(active.backend).toBe("webgpu");
     await app.upgrade();
     await after.context().setOffline(false);
     const other = await after.context().newPage();
@@ -185,20 +183,27 @@ test("one installed Signs pack survives a real pack-version upgrade and a siblin
     const plan = await other.evaluate(async () =>
       (await import("/app/reader.js")).getStatus("signs", { backend: "webgpu" }),
     );
-    const added = [...next.manifest.jspi, ...(plan.fp16 ? next.manifest.fp16.signs : [])];
+    // A previous JSPI installation can need just one replacement FP16 file.
+    const installed = new Set(app.downloads.map((key) => previous.manifest.files[key].sha256));
+    const wanted = [...next.manifest.jspi, ...(plan.fp16 ? next.manifest.fp16.signs : [])];
+    const added = wanted.filter((key) => !installed.has(next.manifest.files[key].sha256));
+    if (!added.length) {
+      expect(active).toMatchObject({ variant: "jspi", fp16: plan.fp16 });
+      await expect(update).toHaveCount(0);
+      return;
+    }
     const bytes = added.reduce((sum, key) => sum + next.manifest.files[key].bytes, 0);
     await expect(update).toContainText(`Update acceleration (${Math.ceil(bytes / 1000000)} MB)`);
     await expect(other.locator("#signs-state")).toHaveText("Ready offline");
     await update.click();
     await expect
-      .poll(() =>
-        other.evaluate(
-          async () => (await (await import("/app/reader.js")).getStatus("signs")).variant,
-        ),
-      )
-      .toBe("jspi");
+      .poll(() => readerStatus(other, "signs"))
+      .toMatchObject({ variant: "jspi", fp16: plan.fp16 });
     await expect(update).toHaveCount(0);
-    const old = previous.manifest.gpu.map((key) => previous.manifest.files[key].sha256);
+    const kept = [...next.manifest.readers.signs, ...wanted].map(
+      (key) => next.manifest.files[key].sha256,
+    );
+    const old = [...installed].filter((hash) => !kept.includes(hash));
     expect(
       await other.evaluate(async (hashes) => {
         const cache = await globalThis.caches.open("debrailler:/app/:assets");

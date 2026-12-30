@@ -5,7 +5,7 @@ export const weights = {
   factorized: [40295874, "sha256-GJ/R8sdUJvWpfq5owsqdeP4iH9RaWcg1teej+gXCyVU="],
   hybrid: [31356790, "sha256-DGJuuTPLS88OneYx3k09rerrYFUqI3bMt5WZAqYR7/w="],
   "printed.fp16": [15771392, "sha256-j15IjQXbQVxPnq9ACmnWDWsTBOFmcx3k+qzT/pl/Wnk="],
-  "stage1.fp16": [20308922, "sha256-1mbgAoBD7lwhcMEtgMwlj7qxu0/bVPfcUPCBlI7KJLE="],
+  "stage1.fp16": [20312032, "sha256-prSHR3zk52mv5anD8ayjTLmq+DGBDyxI5qgJ0Xsd56g="],
   "factorized.fp16": [20285697, "sha256-RBwDlqpBQ2FXPoZMqEaOt8Lc3f+EtckC3PY39Vmvre0="],
   "hybrid.fp16": [15715000, "sha256-VACLRbVq+YLvi+gmIIBJM5vaWmmOh0M0HyFOyBkwmNY="],
 };
