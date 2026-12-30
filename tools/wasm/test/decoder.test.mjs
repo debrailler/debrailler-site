@@ -90,7 +90,7 @@ test("Document reuses a reliable pitch view and keeps the half-turn for ambiguou
         const x = 68 + col * 10;
         for (let j = y - 1; j <= y + 1; j++)
           for (let i = x - 1; i <= x + 1; i++)
-            maps[(2 * 256 + j) * 256 + i] = j === y && i === x ? peak : 0.6;
+            maps[(2 * 256 + j) * 256 + i] = j === y && i === x ? 1 : 0.6;
         for (let b = 0; b < 6; b++) {
           if (!(mask & (1 << b))) continue;
           const dy = spacing * ((b % 3) - 1);
@@ -100,11 +100,19 @@ test("Document reuses a reliable pitch view and keeps the half-turn for ambiguou
         }
       }
     }
+    // Vary only the first cell in the first tile. Keep its neighbors below the peak.
+    const first = maps.slice();
+    if (peak < 1) {
+      for (let y = 19; y <= 21; y++)
+        for (let x = 67; x <= 69; x++)
+          first[(2 * 256 + y) * 256 + x] = y === 20 && x === 68 ? peak : 0.5;
+    }
+    const tiles = [first, maps];
     let calls = 0;
     const checkpoints = [];
     const result = await readDocument(frame, {
       side,
-      predict: async () => (++calls <= 2 ? maps : blank),
+      predict: async () => tiles[calls++] ?? blank,
       onProgress: () => checkpoints.push(calls),
     });
     return { result, calls, checkpoints };
@@ -116,9 +124,6 @@ test("Document reuses a reliable pitch view and keeps the half-turn for ambiguou
   assert.equal(ambiguous.result.orientationRetried, true);
   assert.equal(ambiguous.calls, 20);
   assert.equal(ambiguous.checkpoints[0], 2);
-
-  const weak = await scan(masks, { peak: 0.8 });
-  assert.equal(weak.result.orientationRetried, true);
 
   // Strong bit scores alone cannot confirm a pitch that is off by 2x.
   const wrongSpacing = await scan(masks, { spacing: 2 });
@@ -138,6 +143,13 @@ test("Document reuses a reliable pitch view and keeps the half-turn for ambiguou
   assert.equal(lit.result.text, ambiguous.result.text);
   assert.equal(lit.result.orientationRetried, false);
   assert.equal(lit.calls, 5);
+  for (const peak of [0.59, 0.6]) {
+    const { result } = await scan(masks, { peak });
+    assert.equal(result.cells[0].score, peak);
+    assert.equal(result.cells.length, 48);
+    assert.equal(result.text, lit.result.text);
+    assert.equal(result.orientationRetried, peak < 0.6);
+  }
   const unknown = await scan(masks, { side: 0 });
   assert.equal(unknown.result.orientationRetried, true);
   const repeated = await scan(masks.map(() => 29));

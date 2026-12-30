@@ -176,12 +176,20 @@ function createWarmTranslator(language, urls, signal) {
 export async function recognize(reader, file, options = {}) {
   const { signal, onProgress, language = defaultLanguage, backend = "auto" } = options;
   signal?.throwIfAborted();
+  if (!operation && current && current.reader !== reader) {
+    await dispose();
+    signal?.throwIfAborted();
+  }
   if (operation) throw new Error("Finish the current scan first.");
-  if (current && current.reader !== reader) await dispose();
   const controller = new AbortController();
   warmRequest++;
   operation = controller;
-  const cancel = () => controller.abort();
+  const cancel = () => {
+    if (operation !== controller) return;
+    // The scan may still be waiting for the pack lock, before engine.recognize.
+    engine.releaseInactiveWorkers();
+    controller.abort();
+  };
   signal?.addEventListener("abort", cancel, { once: true });
   const active = controller.signal;
   const failedModels = new Set();

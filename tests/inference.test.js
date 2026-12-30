@@ -106,6 +106,15 @@ test("Signs shares resize geometry across views without reusing crop pixels", ()
         );
         const actual = sceneTensor({ width, height, data }, { model, canvas, crop, view }, buffer);
         assert.equal(actual, buffer);
+        // OpenCV INTER_LINEAR and INTER_CUBIC at (3, 3) in the same 12 x 9 resize.
+        // Both tensors above share the coefficient cache, so check an independent pixel.
+        if (w === 12 && x0 === 0 && view === "orig") {
+          const index = (canvas.padY + 3) * canvas.width + canvas.padX + 3;
+          const rgb = [0, 1, 2].map((c) =>
+            Math.round(actual[c * canvas.width * canvas.height + index] * 255),
+          );
+          assert.deepEqual(rgb, model === "stage1" ? [229, 47, 119] : [244, 44, 117]);
+        }
         assert.deepEqual(actual, expected);
       }
     }

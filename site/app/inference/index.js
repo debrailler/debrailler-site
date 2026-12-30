@@ -91,7 +91,11 @@ export function prewarm(reader, { backend = "auto", urls = {} } = {}) {
   globalThis.addEventListener("pagehide", stopWarm, { once: true });
   worker.onmessage = ({ data }) => {
     if (warm !== entry) return;
-    if (data.retry === "fp32" || (reader === "signs" && data.retry === "wasm")) {
+    if (threads > 1 && data.retry === "wasm") {
+      // Retake can discard this warmup before Translate observes the failure.
+      threadedFailure = true;
+      stopWarm();
+    } else if (data.retry === "fp32" || (reader === "signs" && data.retry === "wasm")) {
       // Keep only the failure until Translate or the prewarm timeout. A
       // rejected warmup must not repeat the same model on the first scan.
       worker.terminate();
@@ -127,10 +131,14 @@ export async function init(options = {}) {
   defaults = { ...options };
 }
 
-export async function dispose() {
-  active?.abort();
+export function releaseInactiveWorkers() {
   stopWarm();
   stopIdle();
+}
+
+export async function dispose() {
+  active?.abort();
+  releaseInactiveWorkers();
   defaults = {};
 }
 
@@ -223,8 +231,7 @@ export async function recognize(reader, image, options = {}) {
   const operation = new AbortController();
   active = operation;
   const cancel = () => {
-    stopWarm();
-    stopIdle();
+    releaseInactiveWorkers();
     operation.abort();
   };
   signal?.addEventListener("abort", cancel, { once: true });

@@ -80,18 +80,22 @@ async function checkRead(page, expected) {
   await expect.poll(() => page.workers().length).toBe(0);
 }
 
+async function recordDesktop(page) {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 8 });
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
+  });
+  await record(page);
+}
+
 test("Signs review prepares only the detector, releases on Retake and reuses it on Translate", async () => {
+  test.skip(process.env.PWA_NO_ISOLATION === "1", "Requires an isolated desktop");
   const app = await preview();
   try {
     const { variant: backend } = await install(await app.open());
     const count = app.downloads.length;
     const page = await app.open(true);
-    test.skip(process.env.PWA_NO_ISOLATION === "1", "Requires an isolated desktop");
-    await page.evaluate(() => {
-      Object.defineProperty(navigator, "deviceMemory", { value: 8 });
-      Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
-    });
-    await record(page);
+    await recordDesktop(page);
     app.runtime.clear();
     const events = () => page.evaluate(() => globalThis.testEvents);
     await importPhoto(page, "signs");
@@ -116,6 +120,83 @@ test("Signs review prepares only the detector, releases on Retake and reuses it 
     await page.locator("#again").click();
     await expect.poll(() => page.workers().length).toBe(0);
     expect(await events()).toEqual([backend, [backend, 7, expect.any(Number)], "end"]);
+    expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});
+
+async function refuseSharedHeap(page) {
+  await inject(
+    page,
+    "inference/worker.js",
+    `globalThis.addEventListener("message", ({ data }) => {
+        if (data.threads > 1) {
+          WebAssembly.Memory = class { constructor() { throw new RangeError("Shared heap refused"); } };
+        }
+      });`,
+  );
+}
+
+test("a failed threaded Signs prewarm stays downgraded across Retake offline", async () => {
+  test.skip(gpu || process.env.PWA_NO_ISOLATION === "1");
+  const app = await preview();
+  try {
+    await install(await app.open());
+    const count = app.downloads.length;
+    const page = await app.open(true);
+    await recordDesktop(page);
+    await refuseSharedHeap(page);
+    const events = () => page.evaluate(() => globalThis.testEvents);
+    await importPhoto(page, "signs");
+    await expect.poll(events).toEqual(["wasm", "end"]);
+    await page.locator("#retake").click();
+    await importPhoto(page, "signs");
+    // Wait for the pack lookup before checking that no new pool was started.
+    await page.evaluate(async () => (await import("/app/reader.js")).prewarm("signs"));
+    expect(await events()).toEqual(["wasm", "end"]);
+    await page.locator("#scan").click();
+    await expect(page.locator("#text")).toHaveText(/mate/i);
+    expect(await events()).toEqual(["wasm", "end", "wasm", ["wasm", 7, 1], "end"]);
+    await expect.poll(() => page.workers().length).toBe(0);
+    expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("cancelling while queued for the scan lock releases the warm detector before retry", async () => {
+  test.skip(process.env.PWA_NO_ISOLATION === "1", "Requires an isolated desktop");
+  const app = await preview();
+  try {
+    const { variant } = await install(await app.open());
+    const count = app.downloads.length;
+    const page = await app.open(true);
+    await recordDesktop(page);
+    await importPhoto(page, "signs");
+    await page.waitForFunction(() => globalThis.readerReady);
+    await page.evaluate(() => {
+      navigator.locks.request(
+        "debrailler:scan:/app/",
+        () =>
+          new Promise((release) => {
+            globalThis.releaseLock = release;
+          }),
+      );
+    });
+    await page.locator("#scan").click();
+    await page.waitForFunction(async () =>
+      (await navigator.locks.query()).pending.some(
+        (lock) => lock.name === "debrailler:scan:/app/" && lock.mode === "shared",
+      ),
+    );
+    await page.locator("#cancel").click();
+    await expect(page.locator("#scan")).toBeEnabled();
+    expect(await page.evaluate(() => globalThis.testEvents)).toEqual([variant, "end"]);
+    await expect.poll(() => page.workers().length, { timeout: 5000 }).toBe(0);
+    await page.evaluate(() => globalThis.releaseLock());
+    await page.locator("#scan").click();
+    await expect(page.locator("#text")).toHaveText(/mate/i);
     expect(app.downloads).toHaveLength(count);
   } finally {
     await app.close();
@@ -667,15 +748,7 @@ test("a cancelled threaded scan can retry and a failed pool downgrades the page 
     const events = () => page.evaluate(() => globalThis.poolEvents);
     expect(await events()).toEqual([4, "end 4"]);
 
-    await inject(
-      page,
-      "inference/worker.js",
-      `globalThis.addEventListener("message", ({ data }) => {
-        if (data.threads > 1) {
-          WebAssembly.Memory = class { constructor() { throw new RangeError("Shared heap refused"); } };
-        }
-      });`,
-    );
+    await refuseSharedHeap(page);
     await page.locator("#scan").click();
     await expect(page.locator("#text")).toHaveText(/mate/i);
     const first = [4, "end 4", 4, "end 4", 1, "read 1", "end 1"];
