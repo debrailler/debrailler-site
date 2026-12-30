@@ -167,9 +167,16 @@ test("WebGL holds the opening on pause and restores the camera on skip", async (
   await page.goto("/");
   await expect(page.locator(".webgl #paper")).toBeVisible();
   for (const reader of ["doc", "signs"]) {
-    await page.locator("#" + reader).check();
-    await expect(page.locator(".camera")).toHaveClass(/opening/);
-    await page.locator("#play").click();
+    // Start and pause in one page task: actionability checks can outlast the opening on SwiftShader.
+    const opening = await page.locator("#" + reader).evaluate((radio) => {
+      const document = radio.ownerDocument;
+      if (radio.checked) document.getElementById("reset").click();
+      else radio.click();
+      const started = document.querySelector(".camera").classList.contains("opening");
+      document.getElementById("play").click();
+      return started;
+    });
+    expect(opening).toBe(true);
     await expect(page.locator("#play")).toHaveText("Continue");
     const mount = page.locator("#stack");
     const held = await mount.evaluate((element) => element.style.transform);
