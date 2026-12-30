@@ -5,6 +5,7 @@ let defaults = {};
 let active;
 let idle;
 let warm;
+let threadedFailure = false;
 
 function releaseIdle() {
   if (!idle) return;
@@ -38,23 +39,35 @@ function onWarmVisibility() {
   if (document.hidden) stopWarm();
 }
 
-function warmCacheKey(reader, backend, variant, urls) {
-  return JSON.stringify([reader, backend, variant, urls]);
+function warmCacheKey({ reader, backend, variant, urls, threads }) {
+  return JSON.stringify([reader, backend, variant, urls, threads]);
 }
 
 function workerError(data) {
   return Object.assign(new Error(data.error), { retry: data.retry, asset: data.asset });
 }
 
-// Speculatively initialize the WebGPU worker, compile shaders, and capture the
-// command graph during photo review so tapping Translate begins inference at once.
+// During review, prepare only the first session. Signs never has to keep a
+// detector and a cell reader resident together. Avoid speculative allocation
+// on mobile devices or when the memory estimate is missing.
 export function prewarm(reader, { backend = "auto", urls = {} } = {}) {
-  if (reader !== "document" || backend === "wasm" || active || document.hidden || !navigator.gpu) {
-    return;
-  }
+  if (active || document.hidden) return;
   const variant = ["jspi", "webgpu"].find((v) => runtimeFiles(v).every((k) => urls[k]));
-  if (!variant) return;
-  const key = warmCacheKey(reader, "webgpu", variant, urls);
+  const gpu = backend !== "wasm" && variant && navigator.gpu;
+  let threads = 1;
+  if (reader === "signs") {
+    const count = cpuThreads(
+      navigator,
+      globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined",
+    );
+    if (count === 1 || !(navigator.deviceMemory > 4)) return;
+    if (!gpu) {
+      if (threadedFailure || variant || !runtimeFiles("wasm").every((k) => urls[k])) return;
+      threads = count;
+    }
+  } else if (reader !== "document" || !gpu) return;
+  const config = { backend: gpu ? "webgpu" : "wasm", variant, urls, threads };
+  const key = warmCacheKey({ reader, ...config });
   if (warm?.key === key) {
     clearTimeout(warm.timer);
     warm.timer = setTimeout(stopWarm, 15_000);
@@ -78,7 +91,7 @@ export function prewarm(reader, { backend = "auto", urls = {} } = {}) {
   globalThis.addEventListener("pagehide", stopWarm, { once: true });
   worker.onmessage = ({ data }) => {
     if (warm !== entry) return;
-    if (data.retry === "fp32") {
+    if (data.retry === "fp32" || (reader === "signs" && data.retry === "wasm")) {
       // Keep only the failure until Translate or the prewarm timeout. A
       // rejected warmup must not repeat the same model on the first scan.
       worker.terminate();
@@ -89,14 +102,7 @@ export function prewarm(reader, { backend = "auto", urls = {} } = {}) {
   worker.onerror = worker.onmessageerror = () => {
     if (warm === entry) stopWarm();
   };
-  worker.postMessage({
-    warm: reader,
-    backend: "webgpu",
-    variant,
-    threads: 1,
-    urls,
-    warmKey: key,
-  });
+  worker.postMessage({ warm: reader, ...config, warmKey: key });
 }
 
 // A new multithreaded worker can allocate a second WebAssembly shared heap
@@ -133,10 +139,7 @@ async function attempt(payload, signal, onProgress) {
   signal.throwIfAborted();
   const key =
     payload.threads > 1 ? JSON.stringify([payload.reader, payload.threads, payload.urls]) : null;
-  const warmKey =
-    payload.reader === "document" && payload.backend === "webgpu"
-      ? warmCacheKey(payload.reader, payload.backend, payload.variant, payload.urls)
-      : null;
+  const warmKey = warm ? warmCacheKey(payload) : null;
   const worker = takeWorker(key, warmKey);
   const message = warmKey ? { ...payload, warmKey } : payload;
   let reusable = false;
@@ -144,10 +147,8 @@ async function attempt(payload, signal, onProgress) {
   let timeout;
   try {
     return await new Promise((resolve, reject) => {
-      cancel = () => {
-        worker.terminate();
-        reject(signal.reason);
-      };
+      // The finally block terminates the worker before control returns to the caller.
+      cancel = () => reject(signal.reason);
       signal.addEventListener("abort", cancel, { once: true });
       const watch = () => {
         clearTimeout(timeout);
@@ -173,7 +174,11 @@ async function attempt(payload, signal, onProgress) {
           }
         } else if (data.error) reject(workerError(data));
         else {
-          reusable = !!key;
+          // ORT can silently drop to one thread if the worker cannot share
+          // WASM memory. Keep its valid result but do not retain or retry that pool.
+          if (key && data.result?.timings?.threads === 1) threadedFailure = true;
+          // Without a RAM estimate, free the shared heap while the user reads.
+          reusable = !!key && !threadedFailure && navigator.deviceMemory !== undefined;
           resolve(data.result);
         }
       };
@@ -218,6 +223,7 @@ export async function recognize(reader, image, options = {}) {
   const operation = new AbortController();
   active = operation;
   const cancel = () => {
+    stopWarm();
     stopIdle();
     operation.abort();
   };
@@ -263,12 +269,15 @@ export async function recognize(reader, image, options = {}) {
       navigator,
       globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined",
     );
-    if (!hadGpu && threads > 1) {
+    if (!hadGpu && !threadedFailure && threads > 1) {
       const accelerated = { backend: "wasm", threads };
       try {
         return await run(accelerated);
       } catch (error) {
         if (!error.retry) throw error;
+        // Avoid repeatedly allocating a shared heap after a worker failure.
+        // Keep the downgrade only for this page, across New scan and reader changes.
+        threadedFailure = true;
       }
     }
     return await run({ backend: "wasm", threads: 1 });

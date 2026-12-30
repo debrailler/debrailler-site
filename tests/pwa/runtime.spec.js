@@ -46,6 +46,7 @@ async function record(page) {
         this.reader = String(url).endsWith("/inference/worker.js");
         if (this.reader)
           this.addEventListener("message", ({ data }) => {
+            if (data.warmed) globalThis.readerReady = true;
             if (data.result)
               events.push([
                 data.result.timings.runtime,
@@ -55,7 +56,9 @@ async function record(page) {
           });
       }
       postMessage(data, ...rest) {
-        if (this.reader) events.push(data.variant || data.backend);
+        // Count each backend attempt once even if Translate adopts a review worker.
+        if (this.reader && !this.warming) events.push(data.variant || data.backend);
+        this.warming = !!data.warm;
         super.postMessage(data, ...rest);
       }
       terminate() {
@@ -74,6 +77,66 @@ async function checkRead(page, expected) {
   expect(await page.evaluate(() => globalThis.testEvents)).toEqual(expected);
   await expect.poll(() => page.workers().length).toBe(0);
 }
+
+test("Signs review prepares only the detector, releases on Retake and reuses it on Translate", async () => {
+  const app = await preview();
+  try {
+    const { variant: backend } = await install(await app.open());
+    const count = app.downloads.length;
+    const page = await app.open(true);
+    test.skip(process.env.PWA_NO_ISOLATION === "1", "Requires an isolated desktop");
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "deviceMemory", { value: 8 });
+      Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
+    });
+    await record(page);
+    app.runtime.clear();
+    const events = () => page.evaluate(() => globalThis.testEvents);
+    await importPhoto(page, "signs");
+    await expect.poll(events).toEqual([backend]);
+    await page.locator("#retake").click();
+    await expect.poll(() => page.workers().length).toBe(0);
+    await expect.poll(events).toEqual([backend, "end"]);
+
+    await page.evaluate(() => {
+      globalThis.testEvents.length = 0;
+      globalThis.readerReady = false;
+    });
+    app.runtime.clear();
+    await importPhoto(page, "signs");
+    await page.waitForFunction(() => globalThis.readerReady);
+    expect([...app.runtime].filter((f) => f.endsWith(".onnx"))).toEqual([
+      expect.stringMatching(/^stage1(\.fp16)?\.onnx$/),
+    ]);
+    await page.locator("#scan").click();
+    await expect(page.locator("#cells")).toHaveText("⠍⠁⠞⠑");
+    await expect(page.locator("#text")).toHaveText(/mate/i);
+    await page.locator("#again").click();
+    await expect.poll(() => page.workers().length).toBe(0);
+    expect(await events()).toEqual([backend, [backend, 7, expect.any(Number)], "end"]);
+    expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("Signs does not prepare a session during review with unknown memory", async () => {
+  const app = await preview();
+  try {
+    const page = await app.open();
+    await install(page);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "deviceMemory", { value: undefined });
+    });
+    await record(page);
+    await importPhoto(page, "signs");
+    await page.evaluate(async () => (await import("/app/reader.js")).prewarm("signs"));
+    expect(await page.evaluate(() => globalThis.testEvents)).toEqual([]);
+    await expect.poll(() => page.workers().length).toBe(0);
+  } finally {
+    await app.close();
+  }
+});
 
 test("a worker without JSPI installs only Asyncify and plain CPU and reads from a cold offline process", async () => {
   test.skip(!gpu);
@@ -515,7 +578,7 @@ test("failed first JSPI download still boots and scans Document on CPU after an 
     const plan = await offline.evaluate(async () =>
       (await import("/app/reader.js")).getStatus("document"),
     );
-    expect(plan).toMatchObject({ variant: "wasm", ready: true, bytes: 59693868 });
+    expect(plan).toMatchObject({ variant: "wasm", ready: true, bytes: 59699212 });
     const result = await scan(offline, "document");
     expect(result.text).toContain("алфавит");
     expect(app.downloads).toHaveLength(count);
@@ -542,6 +605,100 @@ test("a missing receipt can be rebuilt offline from verified files without a dow
     await expect(offline.locator("#prepare")).toBeDisabled();
     await expect(offline.locator("#readiness")).toContainText("needs a connection");
     expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a cancelled threaded scan can retry and a failed pool downgrades the page offline", async () => {
+  test.skip(gpu || process.env.PWA_NO_ISOLATION === "1");
+  const app = await preview();
+  try {
+    await install(await app.open());
+    const count = app.downloads.length;
+    const page = await app.open(true);
+    await page.evaluate(() => {
+      Object.defineProperties(navigator, {
+        hardwareConcurrency: { value: 16 },
+        deviceMemory: { value: 8 },
+      });
+      const events = (globalThis.poolEvents = []);
+      globalThis.Worker = class extends globalThis.Worker {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener("message", ({ data }) => {
+            if (!this.pool) return;
+            if (data.progress?.phase === "inference") globalThis.inferenceStarted = true;
+            if (data.result) events.push("read " + data.result.timings.threads);
+          });
+        }
+        postMessage(input, ...args) {
+          if (input.warm === "signs" && events.includes("read 1"))
+            events.push("unexpected prewarm");
+          if (input.reader && input.backend === "wasm") {
+            this.pool = input.threads;
+            events.push(input.threads);
+          }
+          super.postMessage(input, ...args);
+        }
+        terminate() {
+          if (this.pool) events.push("end " + this.pool);
+          super.terminate();
+        }
+      };
+    });
+    await importPhoto(page, "signs");
+    await page.locator("#scan").click();
+    await page.waitForFunction(() => globalThis.inferenceStarted);
+    await page.locator("#cancel").click();
+    await expect(page.locator("#scan")).toBeEnabled();
+    await expect.poll(() => page.workers().length).toBe(0);
+    const events = () => page.evaluate(() => globalThis.poolEvents);
+    expect(await events()).toEqual([4, "end 4"]);
+
+    await inject(
+      page,
+      "inference/worker.js",
+      `globalThis.addEventListener("message", ({ data }) => {
+        if (data.threads > 1) {
+          WebAssembly.Memory = class { constructor() { throw new RangeError("Shared heap refused"); } };
+        }
+      });`,
+    );
+    await page.locator("#scan").click();
+    await expect(page.locator("#text")).toHaveText(/mate/i);
+    const first = [4, "end 4", 4, "end 4", 1, "read 1", "end 1"];
+    expect(await events()).toEqual(first);
+    await page.locator("#again").click();
+    await page.evaluate(async () => (await import("/app/reader.js")).prewarm("signs"));
+    expect(await events()).toEqual(first);
+    expect((await scan(page, "signs")).cells).toBe("⠍⠁⠞⠑");
+    expect(await events()).toEqual([...first, 1, "read 1", "end 1"]);
+    await expect.poll(() => page.workers().length).toBe(0);
+    expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a threaded desktop without a memory estimate releases its worker on result", async () => {
+  test.skip(gpu || process.env.PWA_NO_ISOLATION === "1");
+  const app = await preview();
+  try {
+    await install(await app.open());
+    const page = await app.open(true);
+    await page.evaluate(() => {
+      Object.defineProperties(navigator, {
+        hardwareConcurrency: { value: 16 },
+        deviceMemory: { value: undefined },
+        maxTouchPoints: { value: 0 },
+        platform: { value: "Linux x86_64" },
+        userAgent: {
+          value: "Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0",
+        },
+      });
+    });
+    await checkRead(page, ["wasm", ["wasm", 7, 4], "end"]);
   } finally {
     await app.close();
   }
