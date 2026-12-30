@@ -56,8 +56,9 @@
 .surface {
   overflow: hidden;
 }
-[data-mode="document"] .webgl,
-[data-mode="document"]:is([data-stage="orient"], [data-stage="output"]) .diagram {
+/* Keep the flat overlays outside a filtered compositing layer: WebKit can
+   retain an outdated SVG raster when the document pose does not change. */
+[data-mode="document"]:is([data-stage="orient"], [data-stage="output"]) :is(.webgl, .diagram) {
   filter: drop-shadow(0 1px 0.6px #242b3933) drop-shadow(3px 25px 20px #19253126);
 }
 #curved-sheet,
@@ -109,11 +110,9 @@
 .reduce-motion #relief {
   visibility: visible;
 }
-/* Replace the painted overlay, rather than fading SVG groups inside the
-   composited 3D paper. WebKit can otherwise retain the previous heatmap. */
 .overlay > g {
-  display: none;
   opacity: 0;
+  transition: opacity 0.32s ease;
   fill: none;
 }
 #tiles {
@@ -138,21 +137,17 @@
   stroke-width: 1.8;
 }
 [data-stage="heatmap"] #tiles {
-  display: block;
   opacity: 0.54;
 }
 [data-stage="heatmap"] #heatmap,
 [data-stage="locate"] #crop,
 :is([data-stage="decode"], [data-stage="cells"]) #cell-outlines {
-  display: block;
   opacity: 1;
 }
 :is([data-stage="fit-grid"], [data-stage="crop"]) #grid-lines {
-  display: block;
   opacity: 0.9;
 }
 :is([data-stage="fit-grid"], [data-stage="crop"]) #ring-marks {
-  display: block;
   opacity: 0.8;
 }
 .candidate {
