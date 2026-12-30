@@ -190,6 +190,10 @@ export async function recognize(reader, file, options = {}) {
   async function scan(urls) {
     active.throwIfAborted();
     current = { reader, urls };
+    // On memory-constrained WebKit, starting Liblouis alongside the Signs
+    // detector can exhaust WASM memory when the region reader starts.
+    // With a low or unknown budget, translate after the scan worker exits.
+    const warmTranslation = reader !== "signs" || navigator.deviceMemory > 4;
     const translator = createWarmTranslator(language, urls, active);
     try {
       const {
@@ -205,7 +209,7 @@ export async function recognize(reader, file, options = {}) {
         urls,
         onModelError: (asset) => failedModels.add(asset),
         onProgress(progress) {
-          if (progress?.phase === "inference") translator.start();
+          if (warmTranslation && progress?.phase === "inference") translator.start();
           onProgress?.(progress);
         },
       });

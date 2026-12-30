@@ -36,8 +36,8 @@ async function corruptModel(page, file) {
   }, file);
 }
 
-async function record(page) {
-  await page.evaluate(() => {
+async function record(page, includeTranslation = false) {
+  await page.evaluate((trackTranslation) => {
     const Original = globalThis.Worker;
     const events = (globalThis.testEvents = []);
     globalThis.Worker = class extends Original {
@@ -58,6 +58,8 @@ async function record(page) {
       postMessage(data, ...rest) {
         // Count each backend attempt once even if Translate adopts a review worker.
         if (this.reader && !this.warming) events.push(data.variant || data.backend);
+        if (trackTranslation && ["warm", "translate"].includes(data.action))
+          events.push(data.action);
         this.warming = !!data.warm;
         super.postMessage(data, ...rest);
       }
@@ -66,7 +68,7 @@ async function record(page) {
         super.terminate();
       }
     };
-  });
+  }, includeTranslation);
 }
 
 async function checkRead(page, expected) {
@@ -120,7 +122,7 @@ test("Signs review prepares only the detector, releases on Retake and reuses it 
   }
 });
 
-test("Signs does not prepare a session during review with unknown memory", async () => {
+test("Signs with unknown memory waits for inference to finish before starting translation", async () => {
   const app = await preview();
   try {
     const page = await app.open();
@@ -128,10 +130,19 @@ test("Signs does not prepare a session during review with unknown memory", async
     await page.evaluate(() => {
       Object.defineProperty(navigator, "deviceMemory", { value: undefined });
     });
-    await record(page);
+    await record(page, true);
     await importPhoto(page, "signs");
     await page.evaluate(async () => (await import("/app/reader.js")).prewarm("signs"));
     expect(await page.evaluate(() => globalThis.testEvents)).toEqual([]);
+    await expect.poll(() => page.workers().length).toBe(0);
+    await page.locator("#scan").click();
+    await expect(page.locator("#cells")).toHaveText("⠍⠁⠞⠑");
+    await expect(page.locator("#text")).toHaveText(/mate/i);
+    expect(await page.evaluate(() => globalThis.testEvents.slice(-2))).toEqual([
+      "end",
+      "translate",
+    ]);
+    expect(await page.evaluate(() => globalThis.testEvents)).not.toContain("warm");
     await expect.poll(() => page.workers().length).toBe(0);
   } finally {
     await app.close();
