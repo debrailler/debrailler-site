@@ -405,6 +405,12 @@ dialog p,
 #cpu-note {
   flex-basis: 100%;
 }
+/* Reserve the translated notice while choosing a reader. Keep it out of
+   the accessibility tree and leave photo review compact on GPU devices. */
+[data-view="read"] #cpu-note[hidden] {
+  display: flex !important;
+  visibility: hidden;
+}
 #cpu-scan-note {
   margin-top: 0.75rem;
 }

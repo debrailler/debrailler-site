@@ -137,7 +137,7 @@ def use_nhwc_fp16_input(converted: onnx.ModelProto, original: onnx.ModelProto) -
     dims[0].dim_value, dims[1].dim_value, dims[2].dim_value, dims[3].dim_value = 1, 1024, 1024, 3
 
 
-def convert_model(source: Path, target: Path, name: str) -> tuple[int, str]:
+def convert_graph(source: Path, name: str) -> onnx.ModelProto:
     model = onnx.load(str(source))
     # Allow Resize to execute in native FP16 NHWC (eliminating 6 Cast + 6 Transpose ops
     # in the FPN), while keeping Resize's roi/scales constants in FP32 per ONNX spec.
@@ -160,6 +160,9 @@ def convert_model(source: Path, target: Path, name: str) -> tuple[int, str]:
         node_block = list(dict.fromkeys(head_fp32 + node_block))
 
     op_block = [op for op in float16.DEFAULT_OP_BLOCK_LIST if op != "Resize"]
+    if name == "stage1":
+        # At 320 x 320 even the divisor exceeds FP16 range on WebGPU.
+        op_block.append("GlobalAveragePool")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         converted = float16.convert_float_to_float16(
@@ -181,6 +184,11 @@ def convert_model(source: Path, target: Path, name: str) -> tuple[int, str]:
         node.ClearField("metadata_props")
         node.doc_string = ""
     onnx.checker.check_model(converted)
+    return converted
+
+
+def convert_model(source: Path, target: Path, name: str) -> tuple[int, str]:
+    converted = convert_graph(source, name)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(".onnx.tmp")
     onnx.save(converted, str(tmp))

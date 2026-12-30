@@ -64,6 +64,63 @@ test("Signs view flips precede cubic resize, constant and replicated borders", (
   assert.deepEqual(hybrid(511, 159), [140, 147, 154]);
 });
 
+test("Signs shares resize geometry across views without reusing crop pixels", () => {
+  const width = 13,
+    height = 11;
+  const data = Uint8ClampedArray.from(
+    { length: width * height * 4 },
+    (_, i) => (i * 73 + 29) % 256,
+  );
+  const buffer = new Float32Array(20 * 16 * 3);
+  for (const [model, sw, sh, w, h] of [
+    ["hybrid", 9, 7, 5, 4], // area with partial source pixels
+    ["factorized", 10, 8, 5, 4], // 2x reduction uses half-up rounding
+    ["stage1", 5, 4, 12, 9], // linear
+    ["factorized", 5, 4, 12, 9], // same dimensions, cubic
+    ["hybrid", 7, 3, 5, 5], // area-linear
+  ]) {
+    const canvas = {
+      width: 20,
+      height: 16,
+      resizedWidth: w,
+      resizedHeight: h,
+      padX: 2,
+      padY: 3,
+      scale: Math.min(w / sw, h / sh),
+    };
+    for (const x0 of [0, 3]) {
+      const crop = { x0, y0: 1, x1: x0 + sw, y1: 1 + sh };
+      for (const view of ["orig", "hflip", "vflip"]) {
+        const flipped = data.slice();
+        for (let y = 0; y < sh; y++) {
+          for (let x = 0; x < sw; x++) {
+            const sx = view === "hflip" ? sw - x - 1 : x;
+            const sy = view === "vflip" ? sh - y - 1 : y;
+            const src = 4 * ((sy + 1) * width + x0 + sx);
+            flipped.set(data.subarray(src, src + 4), 4 * ((y + 1) * width + x0 + x));
+          }
+        }
+        const expected = sceneTensor(
+          { width, height, data: flipped },
+          { model, canvas, crop, view: "orig" },
+        );
+        const actual = sceneTensor({ width, height, data }, { model, canvas, crop, view }, buffer);
+        assert.equal(actual, buffer);
+        // OpenCV INTER_LINEAR and INTER_CUBIC at (3, 3) in the same 12 x 9 resize.
+        // Both tensors above share the coefficient cache, so check an independent pixel.
+        if (w === 12 && x0 === 0 && view === "orig") {
+          const index = (canvas.padY + 3) * canvas.width + canvas.padX + 3;
+          const rgb = [0, 1, 2].map((c) =>
+            Math.round(actual[c * canvas.width * canvas.height + index] * 255),
+          );
+          assert.deepEqual(rgb, model === "stage1" ? [229, 47, 119] : [244, 44, 117]);
+        }
+        assert.deepEqual(actual, expected);
+      }
+    }
+  }
+});
+
 import { rasterSize, rectify } from "../site/app/inference/image.js";
 
 test("Bound decoded pixels and reject unreasonable source dimensions", () => {
@@ -109,7 +166,7 @@ test("Perspective correction validates winding and preserves the full frame", ()
   assert.ok(cropped.width * cropped.height <= 6000);
 });
 
-test("Only a known, roomy isolated desktop may accelerate CPU inference", () => {
+test("Reported memory and mobile safeguards limit CPU inference", () => {
   const desktop = {
     deviceMemory: 8,
     hardwareConcurrency: 16,
@@ -134,4 +191,52 @@ test("Only a known, roomy isolated desktop may accelerate CPU inference", () => 
     },
   ])
     assert.equal(cpuThreads({ ...desktop, ...override }, true), 1);
+});
+
+test("Desktop Firefox with no RAM estimate gets a smaller, isolated CPU budget", () => {
+  const firefox = {
+    hardwareConcurrency: 16,
+    platform: "Linux x86_64",
+    maxTouchPoints: 0,
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0",
+  };
+  assert.equal(cpuThreads(firefox, true), 4);
+  assert.equal(cpuThreads(firefox, false), 1);
+  assert.equal(cpuThreads({ ...firefox, hardwareConcurrency: 8 }, true), 2);
+  assert.equal(cpuThreads({ ...firefox, hardwareConcurrency: 12 }, true), 2);
+  for (const [platform, os] of [
+    ["Win32", "Windows NT 10.0; Win64; x64"],
+    ["MacIntel", "Macintosh; Intel Mac OS X 10.15"],
+  ]) {
+    const userAgent = firefox.userAgent.replace("X11; Linux x86_64", os);
+    assert.equal(cpuThreads({ ...firefox, platform, userAgent }, true), 4);
+  }
+  for (const override of [
+    { deviceMemory: 4 },
+    { deviceMemory: null },
+    { deviceMemory: NaN },
+    { hardwareConcurrency: 4 },
+    { hardwareConcurrency: 7 },
+    { hardwareConcurrency: 8.5 },
+    { maxTouchPoints: 1 },
+    { maxTouchPoints: undefined },
+    { platform: "Linux armv8l" },
+    { platform: undefined },
+    { userAgentData: { mobile: true } },
+    { userAgent: "Mozilla/5.0 (Android 15; Tablet; rv:151.0) Gecko/151.0 Firefox/151.0" },
+    { userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/149.0 Safari/537.36" },
+    { platform: "MacIntel", userAgent: "Mozilla/5.0 (Macintosh) AppleWebKit/605.1 Safari/605.1" },
+    { platform: "MacIntel", maxTouchPoints: 5, userAgent: "Mozilla/5.0 (Macintosh) FxiOS/151.0" },
+  ])
+    assert.equal(cpuThreads({ ...firefox, ...override }, true), 1);
+});
+
+test("Only a large reported CPU and memory budget lifts the four-thread cap", () => {
+  const roomy = { deviceMemory: 16, hardwareConcurrency: 16 };
+  assert.equal(cpuThreads(roomy, true), 8);
+  assert.equal(cpuThreads({ ...roomy, hardwareConcurrency: 64 }, true), 8);
+  assert.equal(cpuThreads({ ...roomy, hardwareConcurrency: 12 }, true), 4);
+  assert.equal(cpuThreads({ ...roomy, deviceMemory: 8 }, true), 4);
+  assert.equal(cpuThreads({ ...roomy, userAgent: "Android 15" }, true), 1);
+  assert.equal(cpuThreads(roomy, false), 1);
 });

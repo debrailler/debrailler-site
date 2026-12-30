@@ -7,9 +7,11 @@ export const getStatus = packs.getStatus;
 
 let current;
 let operation;
+let warmRequest = 0;
 const translations = new Set();
 
 export async function dispose() {
+  warmRequest++;
   operation?.abort();
   for (const cancel of translations) cancel();
   operation = undefined;
@@ -23,9 +25,11 @@ export async function clear(reader) {
 }
 
 export async function prewarm(reader) {
-  if (reader !== "document" || operation) return;
+  if (operation) return;
+  // A mode change or Retake can dispose the reader during the pack lookup.
+  const request = ++warmRequest;
   const urls = await packs.openReader(reader).catch(() => null);
-  if (!urls || operation) return;
+  if (!urls || operation || request !== warmRequest) return;
   engine.prewarm(reader, { urls });
 }
 
@@ -172,11 +176,20 @@ function createWarmTranslator(language, urls, signal) {
 export async function recognize(reader, file, options = {}) {
   const { signal, onProgress, language = defaultLanguage, backend = "auto" } = options;
   signal?.throwIfAborted();
+  if (!operation && current && current.reader !== reader) {
+    await dispose();
+    signal?.throwIfAborted();
+  }
   if (operation) throw new Error("Finish the current scan first.");
-  if (current && current.reader !== reader) await dispose();
   const controller = new AbortController();
+  warmRequest++;
   operation = controller;
-  const cancel = () => controller.abort();
+  const cancel = () => {
+    if (operation !== controller) return;
+    // The scan may still be waiting for the pack lock, before engine.recognize.
+    engine.releaseInactiveWorkers();
+    controller.abort();
+  };
   signal?.addEventListener("abort", cancel, { once: true });
   const active = controller.signal;
   const failedModels = new Set();
@@ -185,6 +198,10 @@ export async function recognize(reader, file, options = {}) {
   async function scan(urls) {
     active.throwIfAborted();
     current = { reader, urls };
+    // On memory-constrained WebKit, starting Liblouis alongside the Signs
+    // detector can exhaust WASM memory when the region reader starts.
+    // With a low or unknown budget, translate after the scan worker exits.
+    const warmTranslation = reader !== "signs" || navigator.deviceMemory > 4;
     const translator = createWarmTranslator(language, urls, active);
     try {
       const {
@@ -200,7 +217,7 @@ export async function recognize(reader, file, options = {}) {
         urls,
         onModelError: (asset) => failedModels.add(asset),
         onProgress(progress) {
-          if (progress?.phase === "inference") translator.start();
+          if (warmTranslation && progress?.phase === "inference") translator.start();
           onProgress?.(progress);
         },
       });

@@ -5,7 +5,7 @@ export const weights = {
   factorized: [40295874, "sha256-GJ/R8sdUJvWpfq5owsqdeP4iH9RaWcg1teej+gXCyVU="],
   hybrid: [31356790, "sha256-DGJuuTPLS88OneYx3k09rerrYFUqI3bMt5WZAqYR7/w="],
   "printed.fp16": [15771392, "sha256-j15IjQXbQVxPnq9ACmnWDWsTBOFmcx3k+qzT/pl/Wnk="],
-  "stage1.fp16": [20308922, "sha256-1mbgAoBD7lwhcMEtgMwlj7qxu0/bVPfcUPCBlI7KJLE="],
+  "stage1.fp16": [20312032, "sha256-prSHR3zk52mv5anD8ayjTLmq+DGBDyxI5qgJ0Xsd56g="],
   "factorized.fp16": [20285697, "sha256-RBwDlqpBQ2FXPoZMqEaOt8Lc3f+EtckC3PY39Vmvre0="],
   "hybrid.fp16": [15715000, "sha256-VACLRbVq+YLvi+gmIIBJM5vaWmmOh0M0HyFOyBkwmNY="],
 };
@@ -27,21 +27,29 @@ export function outputShape(model, width, height) {
   throw new Error("Invalid reader input shape");
 }
 
-// deviceMemory can be missing on mobile Safari. Treat unknown memory and
-// desktop-style iPad identifiers conservatively even on isolated origins.
+// Isolation and shared memory are checked by the caller. Keep touch tablets,
+// including iPads reporting a desktop platform, out of the threaded path.
 export function cpuThreads(device, isolated) {
   const { deviceMemory, hardwareConcurrency, maxTouchPoints, userAgentData } = device;
-  if (
-    !isolated ||
-    !Number.isFinite(deviceMemory) ||
-    deviceMemory <= 4 ||
-    !Number.isInteger(hardwareConcurrency) ||
-    hardwareConcurrency < 4
-  )
-    return 1;
+  if (!isolated || !Number.isInteger(hardwareConcurrency) || hardwareConcurrency < 4) return 1;
   const agent = device.userAgent || "";
-  const mobile = userAgentData?.mobile || /android|mobile|iphone|ipad|ipod/i.test(agent);
+  const mobile = userAgentData?.mobile || /android|mobile|iphone|ipad|ipod|tablet/i.test(agent);
   const macTouch = maxTouchPoints > 1 && /mac/i.test(device.platform || agent);
   if (mobile || macTouch) return 1;
-  return Math.min(4, Math.floor(hardwareConcurrency / 2));
+
+  // Firefox omits deviceMemory. Require a recognizable, non-touch desktop
+  // and budget only a quarter of its logical CPUs. Unknown devices stay at one.
+  if (deviceMemory === undefined) {
+    const desktop =
+      maxTouchPoints === 0 &&
+      /^(Linux x86_64|Win32|MacIntel)$/.test(device.platform) &&
+      /Gecko\/\d+ Firefox\//.test(agent) &&
+      /X11; Linux x86_64|Windows NT .+Win64|Macintosh/.test(agent);
+    if (!desktop || hardwareConcurrency < 8) return 1;
+    return hardwareConcurrency >= 16 ? 4 : 2;
+  }
+
+  if (!Number.isFinite(deviceMemory) || deviceMemory <= 4) return 1;
+  const cap = deviceMemory >= 16 && hardwareConcurrency >= 16 ? 8 : 4;
+  return Math.min(cap, Math.floor(hardwareConcurrency / 2));
 }

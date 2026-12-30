@@ -76,6 +76,86 @@ test("Async printed provider propagates cancellation and accepts another scan", 
   }
 });
 
+test("Document reuses a reliable pitch view and keeps the half-turn for ambiguous pages", async () => {
+  // A flat 196 x 100 frame uses the fallback pitch of 2. Its canonical view
+  // has two tiles. Give only that view a signal, with two rows per tile.
+  const frame = { width: 196, height: 100, data: new Uint8Array(196 * 100 * 4).fill(255) };
+  const blank = new Float32Array(9 * 256 * 256);
+  // Twelve distinct patterns with upright evidence between 2:1 and 4:1.
+  const masks = [49, 55, 11, 4, 29, 2, 36, 26, 50, 30, 39, 6];
+  async function scan(patterns, { side = 1, peak = 1, spacing = 4 } = {}) {
+    const maps = blank.slice();
+    for (const y of [20, 36]) {
+      for (const [col, mask] of patterns.entries()) {
+        const x = 68 + col * 10;
+        for (let j = y - 1; j <= y + 1; j++)
+          for (let i = x - 1; i <= x + 1; i++)
+            maps[(2 * 256 + j) * 256 + i] = j === y && i === x ? 1 : 0.6;
+        for (let b = 0; b < 6; b++) {
+          if (!(mask & (1 << b))) continue;
+          const dy = spacing * ((b % 3) - 1);
+          maps[(y + dy) * 256 + x + (b < 3 ? -spacing : spacing) / 2] = 1;
+          for (let j = y - 1; j <= y + 1; j++)
+            for (let i = x - 1; i <= x + 1; i++) maps[((3 + b) * 256 + j) * 256 + i] = 1;
+        }
+      }
+    }
+    // Vary only the first cell in the first tile. Keep its neighbors below the peak.
+    const first = maps.slice();
+    if (peak < 1) {
+      for (let y = 19; y <= 21; y++)
+        for (let x = 67; x <= 69; x++)
+          first[(2 * 256 + y) * 256 + x] = y === 20 && x === 68 ? peak : 0.5;
+    }
+    const tiles = [first, maps];
+    let calls = 0;
+    const checkpoints = [];
+    const result = await readDocument(frame, {
+      side,
+      predict: async () => tiles[calls++] ?? blank,
+      onProgress: () => checkpoints.push(calls),
+    });
+    return { result, calls, checkpoints };
+  }
+  // Confidence alone can be misleading on inverted pages. Without clear
+  // lighting evidence keep the half-turn, even for long, diverse output.
+  const ambiguous = await scan(masks);
+  assert.equal(ambiguous.result.cells.length, 48);
+  assert.equal(ambiguous.result.orientationRetried, true);
+  assert.equal(ambiguous.calls, 20);
+  assert.equal(ambiguous.checkpoints[0], 2);
+
+  // Strong bit scores alone cannot confirm a pitch that is off by 2x.
+  const wrongSpacing = await scan(masks, { spacing: 2 });
+  assert.equal(wrongSpacing.checkpoints[0], 10);
+  const empty = await scan([]);
+  assert.equal(empty.result.text, "");
+  // No reliable geometry. Keep all eight pitch probes and both fusion
+  // views, and use the original two tiles exactly once.
+  assert.equal(empty.checkpoints[0], 10);
+  assert.equal(empty.calls, 14);
+
+  // A consistent top-to-bottom light gradient supports the fast path only
+  // with an explicit single-sided choice and enough distinct patterns.
+  const row = frame.width * 4;
+  for (let y = 0; y < frame.height; y++) frame.data.fill(255 - y * 2, y * row, (y + 1) * row);
+  const lit = await scan(masks);
+  assert.equal(lit.result.text, ambiguous.result.text);
+  assert.equal(lit.result.orientationRetried, false);
+  assert.equal(lit.calls, 5);
+  for (const peak of [0.59, 0.6]) {
+    const { result } = await scan(masks, { peak });
+    assert.equal(result.cells[0].score, peak);
+    assert.equal(result.cells.length, 48);
+    assert.equal(result.text, lit.result.text);
+    assert.equal(result.orientationRetried, peak < 0.6);
+  }
+  const unknown = await scan(masks, { side: 0 });
+  assert.equal(unknown.result.orientationRetried, true);
+  const repeated = await scan(masks.map(() => 29));
+  assert.equal(repeated.result.orientationRetried, true);
+});
+
 test("Swift scene reader schedules views by model and preserves raw geometry", async () => {
   const names = [];
   const result = await readSigns(scene, {
