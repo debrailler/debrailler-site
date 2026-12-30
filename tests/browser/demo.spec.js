@@ -194,6 +194,41 @@ test("WebGL holds the opening on pause and restores the camera on skip", async (
   expect(errors).toEqual([]);
 });
 
+test("the flattened document paints distinct heatmap, grid and decode stages", async ({ page }) => {
+  await page.goto("/");
+  const scene = page.locator("#scene");
+  const images = [];
+  for (const [step, layers] of [
+    ["heatmap", ["tiles", "heatmap"]],
+    ["fit-grid", ["grid-lines", "ring-marks"]],
+    ["decode", ["cell-outlines"]],
+  ]) {
+    await page.locator(`[data-step="${step}"]`).click();
+    await expect(page.locator("#visual")).toHaveAttribute("data-stage", step);
+    await expect(page.locator(".camera")).not.toHaveClass(/opening/);
+    await expect(page.locator("#paper")).not.toHaveClass(/bending/);
+    for (const id of ["tiles", "heatmap", "grid-lines", "ring-marks", "cell-outlines", "crop"]) {
+      const layer = page.locator("#" + id);
+      if (layers.includes(id)) await expect(layer).not.toHaveCSS("display", "none");
+      else await expect(layer).toHaveCSS("display", "none");
+    }
+    // Capture the rendered graphic, not just its stage label or SVG styles.
+    const image = await scene.screenshot({ animations: "disabled" });
+    for (const previous of images) expect(image.equals(previous)).toBe(false);
+    images.push(image);
+  }
+  await page.locator("#signs").check();
+  for (const [step, layer] of [
+    ["locate", "crop"],
+    ["crop", "grid-lines"],
+    ["cells", "cell-outlines"],
+  ]) {
+    await page.locator(`[data-step="${step}"]`).click();
+    await expect(page.locator("#" + layer)).not.toHaveCSS("display", "none");
+    await expect(page.locator("#heatmap")).toHaveCSS("display", "none");
+  }
+});
+
 test("losing the WebGL context leaves a working diagram until restoration", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".webgl #paper")).toBeVisible();

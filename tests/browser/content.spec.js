@@ -208,6 +208,24 @@ test("all six linked app screenshots retain captions, credits and reading order"
   }
 });
 
+test("the three app links keep their labels on one line when there is room", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => globalThis.document.fonts.ready);
+  const links = page.locator(".open-app");
+  await expect(links).toHaveCount(3);
+  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const lines = await links.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const range = globalThis.document.createRange();
+        range.selectNodeContents(node);
+        return range.getClientRects().length;
+      }),
+    );
+    expect(lines, width + "px").toEqual([1, 1, 1]);
+  }
+});
+
 test("the page fits a narrow phone, tablet and desktop without horizontal scrolling", async ({
   page,
 }) => {

@@ -385,6 +385,17 @@ dialog p,
   align-items: center;
   min-height: max(44px, 3em);
 }
+#cpu-note,
+#cpu-scan-note {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+#cpu-note {
+  flex-basis: 100%;
+}
+#cpu-scan-note {
+  margin-top: 0.75rem;
+}
 #pack[aria-busy] button {
   pointer-events: none;
 }

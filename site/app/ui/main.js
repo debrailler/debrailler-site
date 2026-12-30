@@ -145,6 +145,11 @@ function unavailable(reason) {
 }
 
 function setPack(info) {
+  // The download plan is not a GPU execution guarantee. Report CPU mode
+  // when the verified pack is CPU-only or WebGPU is missing in this window.
+  const cpu = info?.backend === "wasm" || (info?.backend === "webgpu" && !navigator.gpu);
+  show("cpu-note", cpu);
+  scan.setAttribute("aria-describedby", cpu ? "readiness cpu-note" : "readiness");
   if (info?.waiting && !navigator.serviceWorker.controller) {
     ready = false;
     scan.disabled = true;
@@ -214,6 +219,8 @@ async function refreshPack() {
 function changeReader() {
   reader = mode.querySelector(":checked").value;
   ready = false;
+  show("cpu-note", false);
+  scan.setAttribute("aria-describedby", "readiness");
   status.textContent = error.textContent = "";
   selectMode(reader);
   el("reader").dataset.mode = reader;
@@ -221,8 +228,10 @@ function changeReader() {
   refreshPack();
 }
 
-function report({ phase, loaded, total }) {
+function report({ phase, loaded, total, backend }) {
   if (!task || task.signal.aborted) return;
+  // Report the attempt in progress, including a GPU-to-CPU retry after load.
+  if (backend) show("cpu-scan-note", backend === "wasm");
   const labels = {
     download: "Downloading reader…",
     accelerate: "Reader saved. Adding optional acceleration…",
@@ -254,6 +263,7 @@ async function run(message, operation, fallback, cancellable = true) {
   status.textContent = error.textContent = "";
   announce(t(message));
   progress.removeAttribute("value");
+  show("cpu-scan-note", false);
   blockReader(true);
   scan.disabled = true;
   show("cancel", cancellable);
@@ -277,6 +287,7 @@ async function run(message, operation, fallback, cancellable = true) {
     clearTimeout(current.patience);
     clearTimeout(showProgress);
     show("patience", false);
+    show("cpu-scan-note", false);
     if (task === current) {
       task = null;
       busy.close();

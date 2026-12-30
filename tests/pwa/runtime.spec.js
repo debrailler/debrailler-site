@@ -483,6 +483,7 @@ test("the single-thread watchdog resets on progress and releases a hung reader f
     await page.evaluate(() => globalThis.notifyProgress());
     await page.clock.fastForward(120000);
     await expect(page.locator("#busy")).toBeVisible();
+    await expect(page.locator("#cpu-scan-note")).toBeVisible();
     await expect(page.locator("#patience")).toBeHidden();
     await page.clock.fastForward(61000);
     await expect(page.locator("#error")).toContainText("stopped responding");

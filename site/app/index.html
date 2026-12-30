@@ -206,6 +206,7 @@
             <p id="readiness" role="status" aria-atomic="true"></p>
             <button id="prepare" aria-describedby="readiness" hidden>Download</button>
             <button id="remove" aria-describedby="readiness" hidden>Remove</button>
+            <p id="cpu-note" role="status" hidden>CPU mode. Without GPU acceleration, scans may take longer.</p>
           </div>
           <button id="retake" hidden>Retake or import another photo</button>
         </div>
@@ -389,6 +390,7 @@
     <dialog id="busy" aria-labelledby="phase">
       <p id="phase" role="status" aria-atomic="true"></p>
       <progress aria-label="Reader progress" aria-describedby="phase"></progress>
+      <p id="cpu-scan-note" role="status" hidden>CPU mode. Without GPU acceleration, scans may take longer.</p>
       <p id="patience" hidden>Keep this tab open. Large pages can take a few minutes.</p>
       <button id="cancel">Cancel</button>
     </dialog>

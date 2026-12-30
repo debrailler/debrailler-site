@@ -227,7 +227,9 @@ export async function recognize(reader, image, options = {}) {
     const payload = { reader, image, size, rotation, corners, urls, side: sideId };
     async function run(config) {
       try {
-        const result = await attempt({ ...payload, ...config }, operation.signal, onProgress);
+        const result = await attempt({ ...payload, ...config }, operation.signal, (progress) =>
+          onProgress?.({ ...progress, backend: config.backend }),
+        );
         return { ...result, side: pageSide };
       } catch (error) {
         operation.signal.throwIfAborted();

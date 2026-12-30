@@ -16,7 +16,7 @@ const reader = `
   window.events = [];
   export async function getStatus(mode) {
     if(window.holdStatus) await new Promise(resolve=>window.resumeStatus=resolve);
-    return {ready:packs.has(mode),removable:packs.has(mode),bytes:9000000,cachedBytes:packs.size?1000000:0};
+    return {ready:packs.has(mode),removable:packs.has(mode),bytes:9000000,cachedBytes:packs.size?1000000:0,backend:window.packBackend};
   }
   export async function prepare(mode,{signal,onProgress}) {
     window.events.push("prepare");
@@ -32,7 +32,8 @@ const reader = `
     const {signal,onProgress,language,rotation,corners}=options;
     window.scans.push({mode,rotation,corners,language,bytes:file.size,side:options.side});
     if (!packs.has(mode)) throw new Error("Missing reader");
-    onProgress({phase:"inference",loaded:3,total:4});
+    if(window.scanBackend) onProgress({phase:"load",backend:"webgpu"});
+    onProgress({phase:"inference",loaded:3,total:4,backend:window.scanBackend});
     if (window.wait) await new Promise((resolve,reject) => signal.addEventListener("abort",()=>reject(signal.reason)));
     if(window.empty)return {cells:"⠀"};
     const cells="⠁⠃";
@@ -311,6 +312,55 @@ test("cancel one in-flight scan, retry and remove the downloaded reader", async 
   await page.getByRole("button", { name: "Remove reader" }).press("Enter");
   await expect(page.locator("#readiness")).toContainText("9 MB");
   await expect(page.locator("#remove")).toBeHidden();
+});
+
+test("CPU fallback is explained only for the reader or scan using it", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.addInitScript(() => {
+    globalThis.packBackend = "webgpu";
+    Object.defineProperty(navigator, "gpu", { value: undefined, configurable: true });
+  });
+  await open(page);
+  const notice = page.locator("#cpu-note");
+  const scanning = page.locator("#cpu-scan-note");
+  await expect(notice).toBeVisible(); // Installed GPU files do not mean WebGPU is available now.
+  for (const [language, text] of [
+    ["de", /Ohne GPU-Beschleunigung/],
+    ["zh", /没有 GPU 加速/],
+    ["ru", /Без ускорения на GPU/],
+    ["en", /Without GPU acceleration/],
+  ]) {
+    await page.locator("#preferences").click();
+    await page.locator("#language").selectOption(language);
+    await page.locator("#back").click();
+    await expect(notice).toHaveText(text);
+    await check(page);
+  }
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "gpu", { value: {}, configurable: true });
+    globalThis.packBackend = "wasm";
+  });
+  await page.getByRole("radio", { name: "Signs" }).check();
+  await expect(page.locator("#readiness")).toContainText("Signs reader");
+  await expect(notice).toBeVisible(); // CPU-only pack even on a GPU-capable window.
+  await page.evaluate(() => {
+    globalThis.packBackend = "webgpu";
+  });
+  await page.getByRole("radio", { name: "Document" }).check();
+  await expect(page.locator("#readiness")).toContainText("Document reader");
+  await expect(notice).toBeHidden();
+  await importPhoto(page);
+  await page.evaluate(() => {
+    globalThis.scanBackend = "wasm";
+    globalThis.wait = true;
+  });
+  await page.locator("#scan").click();
+  await expect(page.locator("#busy")).toBeVisible();
+  await expect(scanning).toBeVisible(); // The actual retry can use CPU even with a GPU plan.
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator("#busy")).toBeHidden();
+  await expect(scanning).toBeHidden();
+  await expect(notice).toBeHidden();
 });
 
 test("only deliberate backdrop clicks close the top dialog and preserve settings", async ({
