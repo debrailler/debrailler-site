@@ -633,6 +633,8 @@ test("a cancelled threaded scan can retry and a failed pool downgrades the page 
           });
         }
         postMessage(input, ...args) {
+          if (input.warm === "signs" && events.includes("read 1"))
+            events.push("unexpected prewarm");
           if (input.reader && input.backend === "wasm") {
             this.pool = input.threads;
             events.push(input.threads);
@@ -668,6 +670,8 @@ test("a cancelled threaded scan can retry and a failed pool downgrades the page 
     const first = [4, "end 4", 4, "end 4", 1, "read 1", "end 1"];
     expect(await events()).toEqual(first);
     await page.locator("#again").click();
+    await page.evaluate(async () => (await import("/app/reader.js")).prewarm("signs"));
+    expect(await events()).toEqual(first);
     expect((await scan(page, "signs")).cells).toBe("⠍⠁⠞⠑");
     expect(await events()).toEqual([...first, 1, "read 1", "end 1"]);
     await expect.poll(() => page.workers().length).toBe(0);

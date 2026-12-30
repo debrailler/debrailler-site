@@ -62,7 +62,7 @@ export function prewarm(reader, { backend = "auto", urls = {} } = {}) {
     );
     if (count === 1 || !(navigator.deviceMemory > 4)) return;
     if (!gpu) {
-      if (variant || !runtimeFiles("wasm").every((k) => urls[k])) return;
+      if (threadedFailure || variant || !runtimeFiles("wasm").every((k) => urls[k])) return;
       threads = count;
     }
   } else if (reader !== "document" || !gpu) return;
