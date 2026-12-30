@@ -76,6 +76,61 @@ test("Async printed provider propagates cancellation and accepts another scan", 
   }
 });
 
+test("Document reuses a reliable pitch view and keeps the half-turn for ambiguous pages", async () => {
+  // A flat 196 x 100 frame uses the fallback pitch of 2. Its canonical view
+  // has two tiles. Give only that view a signal, with two rows per tile.
+  const frame = { width: 196, height: 100, data: new Uint8Array(196 * 100 * 4).fill(255) };
+  const blank = new Float32Array(9 * 256 * 256);
+  // Twelve distinct patterns with upright evidence between 2:1 and 4:1.
+  const masks = [49, 55, 11, 4, 29, 2, 36, 26, 50, 30, 39, 6];
+  async function scan(patterns, height = 1, spacing = 4) {
+    const maps = blank.slice();
+    for (const y of [20, 36]) {
+      for (const [col, mask] of patterns.entries()) {
+        const x = 68 + col * 10;
+        for (let j = y - 1; j <= y + 1; j++)
+          for (let i = x - 1; i <= x + 1; i++)
+            maps[(2 * 256 + j) * 256 + i] = j === y && i === x ? height : 0.6;
+        for (let b = 0; b < 6; b++) {
+          if (!(mask & (1 << b))) continue;
+          const dy = spacing * ((b % 3) - 1);
+          maps[(y + dy) * 256 + x + (b < 3 ? -spacing : spacing) / 2] = 1;
+          for (let j = y - 1; j <= y + 1; j++)
+            for (let i = x - 1; i <= x + 1; i++) maps[((3 + b) * 256 + j) * 256 + i] = 1;
+        }
+      }
+    }
+    let calls = 0;
+    const checkpoints = [];
+    const result = await readDocument(frame, {
+      side: 1,
+      predict: async () => (++calls <= 2 ? maps : blank),
+      onProgress: () => checkpoints.push(calls),
+    });
+    return { result, calls, checkpoints };
+  }
+  const upright = await scan(masks);
+  assert.equal(upright.result.cells.length, 48);
+  assert.equal(upright.result.orientationRetried, false);
+  assert.equal(upright.calls, 6);
+  assert.equal(upright.checkpoints[0], 2);
+
+  const repeated = await scan(masks.map(() => 29));
+  assert.equal(repeated.result.orientationRetried, true);
+  const weak = await scan(masks, 0.8);
+  assert.equal(weak.result.orientationRetried, true);
+
+  // Strong bit scores alone cannot confirm a pitch that is off by 2x.
+  const wrongSpacing = await scan(masks, 1, 2);
+  assert.equal(wrongSpacing.checkpoints[0], 10);
+  const empty = await scan([]);
+  assert.equal(empty.result.text, "");
+  // No reliable geometry. Keep all eight pitch probes and both fusion
+  // views, and use the original two tiles exactly once.
+  assert.equal(empty.checkpoints[0], 10);
+  assert.equal(empty.calls, 14);
+});
+
 test("Swift scene reader schedules views by model and preserves raw geometry", async () => {
   const names = [];
   const result = await readSigns(scene, {
