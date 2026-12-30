@@ -109,7 +109,7 @@ test("Perspective correction validates winding and preserves the full frame", ()
   assert.ok(cropped.width * cropped.height <= 6000);
 });
 
-test("Only a known, roomy isolated desktop may accelerate CPU inference", () => {
+test("Reported memory and mobile safeguards limit CPU inference", () => {
   const desktop = {
     deviceMemory: 8,
     hardwareConcurrency: 16,
@@ -134,4 +134,52 @@ test("Only a known, roomy isolated desktop may accelerate CPU inference", () => 
     },
   ])
     assert.equal(cpuThreads({ ...desktop, ...override }, true), 1);
+});
+
+test("Desktop Firefox with no RAM estimate gets a smaller, isolated CPU budget", () => {
+  const firefox = {
+    hardwareConcurrency: 16,
+    platform: "Linux x86_64",
+    maxTouchPoints: 0,
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0",
+  };
+  assert.equal(cpuThreads(firefox, true), 4);
+  assert.equal(cpuThreads(firefox, false), 1);
+  assert.equal(cpuThreads({ ...firefox, hardwareConcurrency: 8 }, true), 2);
+  assert.equal(cpuThreads({ ...firefox, hardwareConcurrency: 12 }, true), 2);
+  for (const [platform, os] of [
+    ["Win32", "Windows NT 10.0; Win64; x64"],
+    ["MacIntel", "Macintosh; Intel Mac OS X 10.15"],
+  ]) {
+    const userAgent = firefox.userAgent.replace("X11; Linux x86_64", os);
+    assert.equal(cpuThreads({ ...firefox, platform, userAgent }, true), 4);
+  }
+  for (const override of [
+    { deviceMemory: 4 },
+    { deviceMemory: null },
+    { deviceMemory: NaN },
+    { hardwareConcurrency: 4 },
+    { hardwareConcurrency: 7 },
+    { hardwareConcurrency: 8.5 },
+    { maxTouchPoints: 1 },
+    { maxTouchPoints: undefined },
+    { platform: "Linux armv8l" },
+    { platform: undefined },
+    { userAgentData: { mobile: true } },
+    { userAgent: "Mozilla/5.0 (Android 15; Tablet; rv:151.0) Gecko/151.0 Firefox/151.0" },
+    { userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/149.0 Safari/537.36" },
+    { platform: "MacIntel", userAgent: "Mozilla/5.0 (Macintosh) AppleWebKit/605.1 Safari/605.1" },
+    { platform: "MacIntel", maxTouchPoints: 5, userAgent: "Mozilla/5.0 (Macintosh) FxiOS/151.0" },
+  ])
+    assert.equal(cpuThreads({ ...firefox, ...override }, true), 1);
+});
+
+test("Only a large reported CPU and memory budget lifts the four-thread cap", () => {
+  const roomy = { deviceMemory: 16, hardwareConcurrency: 16 };
+  assert.equal(cpuThreads(roomy, true), 8);
+  assert.equal(cpuThreads({ ...roomy, hardwareConcurrency: 64 }, true), 8);
+  assert.equal(cpuThreads({ ...roomy, hardwareConcurrency: 12 }, true), 4);
+  assert.equal(cpuThreads({ ...roomy, deviceMemory: 8 }, true), 4);
+  assert.equal(cpuThreads({ ...roomy, userAgent: "Android 15" }, true), 1);
+  assert.equal(cpuThreads(roomy, false), 1);
 });

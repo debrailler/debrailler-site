@@ -546,3 +546,93 @@ test("a missing receipt can be rebuilt offline from verified files without a dow
     await app.close();
   }
 });
+
+test("a cancelled threaded scan can retry and a failed pool downgrades the page offline", async () => {
+  test.skip(gpu || process.env.PWA_NO_ISOLATION === "1");
+  const app = await preview();
+  try {
+    await install(await app.open());
+    const count = app.downloads.length;
+    const page = await app.open(true);
+    await page.evaluate(() => {
+      Object.defineProperties(navigator, {
+        hardwareConcurrency: { value: 16 },
+        deviceMemory: { value: 8 },
+      });
+      const events = (globalThis.poolEvents = []);
+      globalThis.Worker = class extends globalThis.Worker {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener("message", ({ data }) => {
+            if (!this.pool) return;
+            if (data.progress?.phase === "inference") globalThis.inferenceStarted = true;
+            if (data.result) events.push("read " + data.result.timings.threads);
+          });
+        }
+        postMessage(input, ...args) {
+          if (input.reader && input.backend === "wasm") {
+            this.pool = input.threads;
+            events.push(input.threads);
+          }
+          super.postMessage(input, ...args);
+        }
+        terminate() {
+          if (this.pool) events.push("end " + this.pool);
+          super.terminate();
+        }
+      };
+    });
+    await importPhoto(page, "signs");
+    await page.locator("#scan").click();
+    await page.waitForFunction(() => globalThis.inferenceStarted);
+    await page.locator("#cancel").click();
+    await expect(page.locator("#scan")).toBeEnabled();
+    await expect.poll(() => page.workers().length).toBe(0);
+    const events = () => page.evaluate(() => globalThis.poolEvents);
+    expect(await events()).toEqual([4, "end 4"]);
+
+    await inject(
+      page,
+      "inference/worker.js",
+      `globalThis.addEventListener("message", ({ data }) => {
+        if (data.threads > 1) {
+          WebAssembly.Memory = class { constructor() { throw new RangeError("Shared heap refused"); } };
+        }
+      });`,
+    );
+    await page.locator("#scan").click();
+    await expect(page.locator("#text")).toHaveText(/mate/i);
+    const first = [4, "end 4", 4, "end 4", 1, "read 1", "end 1"];
+    expect(await events()).toEqual(first);
+    await page.locator("#again").click();
+    expect((await scan(page, "signs")).cells).toBe("⠍⠁⠞⠑");
+    expect(await events()).toEqual([...first, 1, "read 1", "end 1"]);
+    await expect.poll(() => page.workers().length).toBe(0);
+    expect(app.downloads).toHaveLength(count);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a threaded desktop without a memory estimate releases its worker on result", async () => {
+  test.skip(gpu || process.env.PWA_NO_ISOLATION === "1");
+  const app = await preview();
+  try {
+    await install(await app.open());
+    const page = await app.open(true);
+    await page.evaluate(() => {
+      Object.defineProperties(navigator, {
+        hardwareConcurrency: { value: 16 },
+        deviceMemory: { value: undefined },
+        maxTouchPoints: { value: 0 },
+        platform: { value: "Linux x86_64" },
+        userAgent: {
+          value: "Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0",
+        },
+      });
+    });
+    await checkRead(page, ["wasm", ["wasm", 7, 4], "end"]);
+  } finally {
+    await app.close();
+  }
+});

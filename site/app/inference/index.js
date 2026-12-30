@@ -5,6 +5,7 @@ let defaults = {};
 let active;
 let idle;
 let warm;
+let threadedFailure = false;
 
 function releaseIdle() {
   if (!idle) return;
@@ -144,10 +145,8 @@ async function attempt(payload, signal, onProgress) {
   let timeout;
   try {
     return await new Promise((resolve, reject) => {
-      cancel = () => {
-        worker.terminate();
-        reject(signal.reason);
-      };
+      // The finally block terminates the worker before control returns to the caller.
+      cancel = () => reject(signal.reason);
       signal.addEventListener("abort", cancel, { once: true });
       const watch = () => {
         clearTimeout(timeout);
@@ -173,7 +172,11 @@ async function attempt(payload, signal, onProgress) {
           }
         } else if (data.error) reject(workerError(data));
         else {
-          reusable = !!key;
+          // ORT can silently drop to one thread if the worker cannot share
+          // WASM memory. Keep its valid result but do not retain or retry that pool.
+          if (key && data.result?.timings?.threads === 1) threadedFailure = true;
+          // Without a RAM estimate, free the shared heap while the user reads.
+          reusable = !!key && !threadedFailure && navigator.deviceMemory !== undefined;
           resolve(data.result);
         }
       };
@@ -263,12 +266,15 @@ export async function recognize(reader, image, options = {}) {
       navigator,
       globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined",
     );
-    if (!hadGpu && threads > 1) {
+    if (!hadGpu && !threadedFailure && threads > 1) {
       const accelerated = { backend: "wasm", threads };
       try {
         return await run(accelerated);
       } catch (error) {
         if (!error.retry) throw error;
+        // Avoid repeatedly allocating a shared heap after a worker failure.
+        // Keep the downgrade only for this page, across New scan and reader changes.
+        threadedFailure = true;
       }
     }
     return await run({ backend: "wasm", threads: 1 });
