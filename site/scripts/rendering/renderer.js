@@ -72,8 +72,16 @@ export function createRelief(canvas, context) {
   let fromCurl = 0;
   let foldStart = 0;
 
-  function setCurl(curved) {
+  function setCurl(curved, immediate = false) {
     const target = curved ? 1 : 0;
+    if (immediate) {
+      if (target === targetCurl && uniforms.curl.value === target) return;
+      // Reduced motion still renders the same complete 3D surface and pose.
+      stopFrame();
+      targetCurl = uniforms.curl.value = target;
+      draw(performance.now());
+      return;
+    }
     if (target === targetCurl) return;
     fromCurl = uniforms.curl.value;
     targetCurl = target;

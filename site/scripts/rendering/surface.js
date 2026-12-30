@@ -4,7 +4,7 @@ const LOAD_GRACE_MS = 450;
 const REDUCED_NOTE = "Reduced motion is on. Choose any step to inspect it.";
 const FALLBACK_NOTE = "WebGL is unavailable. The static 2D diagram shows the same steps.";
 
-// The SVG is always populated. Load Three.js only when the scene can animate.
+// The SVG is always populated as a fallback. Load Three.js only when visible.
 export function createSurface(canvas, note, prefersReducedMotion) {
   const container = canvas.parentElement;
   let renderer = null;
@@ -16,13 +16,20 @@ export function createSurface(canvas, note, prefersReducedMotion) {
   let request = null;
   let graceTimer;
   let onReady;
+  let message = "";
+  let reduced = prefersReducedMotion();
 
-  function useDiagram(message) {
+  function describe(next = message) {
+    message = next;
+    note.textContent = [message, reduced && REDUCED_NOTE].filter(Boolean).join(" ");
+  }
+
+  function useDiagram(reason) {
     renderer?.dispose();
     renderer = null;
     container.classList.remove("webgl");
     container.classList.add("diagram");
-    note.textContent = message;
+    describe(reason);
   }
 
   function paint() {
@@ -40,7 +47,7 @@ export function createSurface(canvas, note, prefersReducedMotion) {
   }
 
   async function loadRenderer() {
-    // A preference change or page exit can invalidate a pending import.
+    // Context loss or page exit can invalidate a pending import.
     const currentRequest = Symbol("renderer request");
     request = currentRequest;
     // A slow module load must not stall the controls or the static diagram.
@@ -58,7 +65,7 @@ export function createSurface(canvas, note, prefersReducedMotion) {
       renderer.setHidden(!visible);
       container.classList.remove("diagram");
       container.classList.add("webgl");
-      note.textContent = "The page uses a local Three.js scene for the raised dots.";
+      describe("The page uses a local Three.js scene for the raised dots.");
       // After the grace period the SVG is already playing. Join at full view.
       if (ready) paint();
     } catch (error) {
@@ -80,7 +87,7 @@ export function createSurface(canvas, note, prefersReducedMotion) {
       renderer?.setHidden(true);
       renderer?.finish();
       onReady(false);
-    } else if (!prefersReducedMotion() && !request) {
+    } else if (!request) {
       loadRenderer();
     } else {
       activate();
@@ -88,20 +95,21 @@ export function createSurface(canvas, note, prefersReducedMotion) {
   }
 
   function motionChanged() {
-    request = null;
-    clearTimeout(graceTimer);
-    pendingPlan = null;
-    if (prefersReducedMotion()) {
-      useDiagram(REDUCED_NOTE);
-      activate();
-    } else if (visible) {
-      loadRenderer();
+    const next = prefersReducedMotion();
+    if (next === reduced) return;
+    reduced = next;
+    if (reduced) {
+      // Settle the current stage once, without discarding the renderer or
+      // restarting an in-flight lazy import.
+      pendingPlan = null;
+      paint();
     }
+    describe();
   }
 
   function observe(scene, callback) {
     onReady = callback;
-    if (prefersReducedMotion()) useDiagram(REDUCED_NOTE);
+    describe();
     let inView = false;
     function updateVisibility() {
       setVisible(inView && !document.hidden);
@@ -114,7 +122,10 @@ export function createSurface(canvas, note, prefersReducedMotion) {
     document.addEventListener("visibilitychange", updateVisibility);
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
-      useDiagram(prefersReducedMotion() ? REDUCED_NOTE : FALLBACK_NOTE);
+      request = null;
+      clearTimeout(graceTimer);
+      useDiagram(FALLBACK_NOTE);
+      activate();
     });
     canvas.addEventListener("webglcontextrestored", () => {
       request = null;
@@ -137,7 +148,7 @@ export function createSurface(canvas, note, prefersReducedMotion) {
     const previousIds = new Set(page?.dots.map((dot) => dot.id));
     page = nextPage;
     pendingPlan = null;
-    if (!prefersReducedMotion() && page.dots.length) {
+    if (!reduced && page.dots.length) {
       pendingPlan = opening ? planOpening(page) : planReveal(page, previousIds);
     }
     paint();
@@ -147,7 +158,7 @@ export function createSurface(canvas, note, prefersReducedMotion) {
     show,
     setCurved(value) {
       curved = value;
-      renderer?.setCurl(value);
+      renderer?.setCurl(value, reduced);
     },
     observe,
     motionChanged,

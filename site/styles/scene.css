@@ -106,8 +106,7 @@
 #relief {
   visibility: hidden;
 }
-.surface.diagram #relief,
-.reduce-motion #relief {
+.surface.diagram #relief {
   visibility: visible;
 }
 .overlay > g {
@@ -382,12 +381,6 @@
   .scene {
     margin-bottom: 3.2rem;
   }
-}
-.reduce-motion [data-mode="signs"] .scene .mount {
-  transform: translate(4%, -4%) rotateY(-12deg) scale(0.8);
-}
-.reduce-motion [data-mode="signs"]:is([data-stage="crop"], [data-stage="cells"]) .scene .mount {
-  transform: translate(var(--offset-x), var(--offset-y)) scale(var(--zoom));
 }
 
 @media (forced-colors: active) {

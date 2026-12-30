@@ -159,7 +159,6 @@ export function setupDemo(prefersReducedMotion) {
 
   return function motionChanged() {
     surface.motionChanged();
-    if (result && prefersReducedMotion()) playback.showOutput();
-    else playback.refresh();
+    playback.refresh();
   };
 }
